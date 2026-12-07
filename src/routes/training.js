@@ -103,16 +103,16 @@ export const TRAINEES = [
 const itemOf = (key) => ITEMS[key];
 
 /* The cycle count on the same wall: a person on their own with a list of bins for
-   the day, counting each as it stands and tapping Bin done. The same rack and
+   the day: the rack, then each pallet in it and its quantity, then Next bin. The same rack and
    pallet labels; the list is these bins, in this order. */
 export const CYCLE_NAME = 'Training cycle count — not real stock';
 export const CYCLE_LIST = [
-  { bin: 'T01A002', lesson: 'Two pallets in one bin: count both — rack, pallet, quantity, each time — then tap Bin done. The next bin on the list comes up.' },
-  { bin: 'T01A003', lesson: 'Nothing in it: scan the rack, Bin is EMPTY, Yes. An empty bin finishes by itself.' },
-  { bin: 'T01A007', lesson: 'TRN-1007 and TRN-9999: count TRN-1007, then TRN-9999 asks Count it anyway? — YES, count it. Then Bin done.' },
-  { bin: 'T01B001', lesson: 'The torn label: Label will not scan → I can read it — let me type it → TRN-1010 on the scanner’s keys. Then Bin done.' },
-  { bin: 'T02A004', lesson: 'Scan the rack of T02A005 first, by mistake: the scanner refuses it — this cycle count is for T02A004. Then count both pallets and tap Bin done.' },
-  { bin: 'T02A006', lesson: 'The last bin on the list. Count it and tap Bin done: the list is empty. Sign off this scanner, and the next trainee signs on with their own badge.' },
+  { bin: 'T01A002', lesson: 'Two pallets in one bin: scan the rack once, then each pallet and its quantity — the scanner stays in the bin — then tap Next bin. The next bin on the list comes up.' },
+  { bin: 'T01A003', lesson: 'Nothing in it: scan the rack, then Bin is EMPTY, Yes. An empty bin finishes by itself.' },
+  { bin: 'T01A007', lesson: 'TRN-1007 and TRN-9999: count both. TRN-9999 is not on the stock list, and a cycle count takes it without asking — the office sees it afterwards. Then Next bin.' },
+  { bin: 'T01B001', lesson: 'The torn label: Label will not scan → I can read it — let me type it → TRN-1010 on the scanner’s keys. Then Next bin.' },
+  { bin: 'T02A004', lesson: 'Scan the rack of T02A005 first, by mistake: the scanner refuses it — this cycle count is for T02A004. Then scan T02A004, count both pallets and tap Next bin.' },
+  { bin: 'T02A006', lesson: 'The last bin on the list. Count it and tap Next bin: the list is empty. Sign off this scanner, and the next trainee signs on with their own badge.' },
 ];
 /** The pallets of the report: a label the class scans may be hanging under another rack than the report says. */
 export const palletsOnReport = () => WALL.flatMap((b) => b.report.map(([id, item, qty, lot]) => ({ id, item, qty, lot, bin: b.bin })));

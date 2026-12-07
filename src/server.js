@@ -50,9 +50,9 @@ import {
 import { sourcesOf, progress, palletReport, uncountedBins, rawCounts, exceptions, mapData, findLot, labelsToReplace, fixLabel, movedPallets, movedRows, MOVED_COLUMNS, flaggedLines, valueReconciliation, VALUE_COLUMNS } from './routes/reports.js';
 import {
   listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle,
-  tasksForTeam, takeRecount, finishRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
+  tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
   assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
-import { generateBatch, previewBatch, binList, listBatches, deleteBatch, coverage, runSchedules, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
+import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, listResults, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
 import {
   listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers,
   listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee,
@@ -696,6 +696,11 @@ async function handleHandheld(req, res, url, m) {
     openSession(m[1]);
     const body = await readJson(req);
     return sendJson(req, res, 200, takeRecount(m[1], m[2], body.team));
+  }
+  if ((m = p.match(/^\/api\/sessions\/(\d+)\/recounts\/(\d+)\/leave$/)) && method === 'POST') {
+    openSession(m[1]);
+    const body = await readJson(req);
+    return sendJson(req, res, 200, leaveRecount(m[1], m[2], body.team));
   }
   if ((m = p.match(/^\/api\/sessions\/(\d+)\/recounts\/(\d+)\/done$/)) && method === 'POST') {
     openSession(m[1]);
@@ -1993,8 +1998,9 @@ async function handleAdmin(req, res, url, m) {
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches$/)) && method === 'GET') {
     return sendJson(req, res, 200, {
       batches: listBatches(m[1]),
-      coverage: coverage(m[1], url.searchParams.get('days') || 90),
-      strategies: STRATEGIES,
+      strategies: { ...STRATEGIES, list: 'A list of bins' },
+      bins: db.prepare('SELECT COUNT(*) n FROM locations WHERE session_id = ?').get(Number(m[1])).n,
+      pallets: db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(Number(m[1])).n,
       siteDate: localDate(), siteTimezone: siteTimezone(), siteHour: localHour(),
     });
   }
@@ -2129,36 +2135,29 @@ async function handleAdmin(req, res, url, m) {
     audit(actor, 'generated a cycle batch', `${made.created} bins, ${body.strategy || 'oldest'}, due ${made.batch.due_date}`, m[1]);
     return sendJson(req, res, 200, made);
   }
+  /* A cycle count is a list of bins an admin sends out: typed, pasted, or a file */
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/lists$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const made = createList(m[1], body);
+    audit(actor, 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);
+    return sendJson(req, res, 200, made);
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/results(\.csv)?$/)) && method === 'GET') {
+    const r = listResults(m[1], m[2]);
+    if (!m[3]) return sendJson(req, res, 200, r);
+    const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Counted at'];
+    const out = r.rows.map((x) => ({ Bin: x.bin, Pallet: x.pallet, 'Counted qty': x.qty ?? '', Item: x.item, Description: x.description, UOM: x.uom,
+      'Report qty': x.expected ?? '', 'Report bin': x.expectedBin, Difference: x.difference ?? '', Note: x.note || '', 'Counted by': x.countedBy, 'Counted at': x.at || '' }));
+    // a bin on the list nobody has counted yet is in the file too, so the file is the whole list
+    const seen = new Set(r.rows.map((x) => x.bin));
+    for (const b of r.bins) if (!seen.has(b.bin)) out.push({ Bin: b.bin, Pallet: '', 'Counted qty': '', Note: b.status === 'done' ? 'Bin done with nothing recorded' : 'Not counted yet', 'Counted by': '', 'Counted at': '' });
+    const file = `cycle-count-${String(r.batch.name).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')}.csv`;
+    return sendCsv(req, res, file, toCsv(out, cols));
+  }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'DELETE') {
-    audit(actor, 'removed a cycle batch', `batch ${m[2]}`, m[1]);
+    audit(actor, 'removed a cycle count list', `list ${m[2]}`, m[1]);
     return sendJson(req, res, 200, { deleted: deleteBatch(m[1], m[2]) });
   }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const plan = body && body.every ? JSON.stringify({
-      every: body.every === 'week' ? 'week' : 'day',
-      bins: Math.max(1, Math.min(5000, Number(body.bins) || 40)),
-      strategy: STRATEGIES[body.strategy] ? body.strategy : 'oldest',
-      hour: Math.max(0, Math.min(23, Number(body.hour ?? 6))),
-      weekday: Number(body.weekday ?? 1),
-      weekdays: Array.isArray(body.weekdays) ? body.weekdays.map(Number) : [1, 2, 3, 4, 5],
-      zone: body.zone || '', aisle: body.aisle || '', levels: body.levels || '',
-      face: ['front', 'back'].includes(body.face) ? body.face : '',
-    }) : null;
-    audit(actor, plan ? 'set the cycle schedule' : 'turned the cycle schedule off', plan || '', m[1]);
-    db.prepare('UPDATE sessions SET cycle_schedule = ? WHERE id = ?').run(plan, Number(m[1]));
-    return sendJson(req, res, 200, getSession(m[1]));
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/run-schedule$/)) && method === 'POST') {
-    return sendJson(req, res, 200, { generated: runSchedules() });
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/export\/coverage\.csv$/))) {
-    const rows = db.prepare(
-      `SELECT l.aisle, l.code AS bin, l.level, COALESCE(l.zone,'') AS zone, COALESCE(l.last_counted,'') AS last_counted
-         FROM locations l WHERE l.session_id = ? ORDER BY COALESCE(l.last_counted,''), l.code`).all(Number(m[1]));
-    return sendCsv(req, res, `bin-coverage-session-${m[1]}.csv`, toCsv(rows, ['aisle', 'bin', 'level', 'zone', 'last_counted']));
-  }
-
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/open$/)) && method === 'GET') {
     const rows = db.prepare(
       `SELECT r.id, r.bin, r.team, r.status, r.detail, r.batch_id, b.due_date, b.name AS batch,
@@ -2817,12 +2816,6 @@ location.replace(${JSON.stringify(path)});
     return sendJson(req, res, status, err.code ? { error: err.message, code: err.code, ...(err.blockers ? { blockers: err.blockers } : {}) } : { error: err.message || 'server error' });
   }
 });
-
-// Scheduled cycle batches. Checked every 15 minutes; generation is keyed on the
-// due date, so a restart or a missed window cannot produce two batches for a day.
-setInterval(() => {
-  try { runSchedules(); } catch (err) { console.warn('[cycle] schedule check failed:', err.message); }
-}, 15 * 60 * 1000).unref();
 
 // Teams that have stopped scanning, checked every minute
 setInterval(() => {

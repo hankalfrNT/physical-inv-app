@@ -28,7 +28,7 @@ export const ACCESS = [
 export const TABS = {
   dashboard: [['progress', 'Progress'], ['map', 'Map'], ['teams', 'Team plan'], ['alerts', 'Alerts'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
   inventory: [['overview', 'Overview'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
-  cycle: [['today', 'Today'], ['open', 'Still open'], ['coverage', 'Coverage'], ['setup', 'Program & data']],
+  cycle: [['today', 'Lists'], ['open', 'Still open'], ['results', 'Results'], ['setup', 'Program & data']],
   teams: [['crew', 'Teams & employees'], ['gear', 'Gear sizes'], ['rules', 'Equipment rules']],
   front: [['moves', 'Pallets to move back'], ['desk', 'Move desk'], ['bins', 'Front-placed bins']],
 };
@@ -39,7 +39,8 @@ export const PAGE_KEY = { '/admin': 'dashboard', '/inventory': 'inventory', '/cy
 /** A stored list, or null for "everything a supervisor can". */
 export function parseAccess(raw) {
   if (raw == null || raw === '') return null;
-  try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter((k) => ACCESS_KEYS.includes(k)) : null; } catch { return null; }
+  // the cycle page's Coverage tab became its Results tab: a login given the one has the other
+  try { const a = JSON.parse(raw); return Array.isArray(a) ? a.map((k) => (k === 'cycle.coverage' ? 'cycle.results' : k)).filter((k) => ACCESS_KEYS.includes(k)) : null; } catch { return null; }
 }
 
 /** What an admin sent, checked. undefined keeps what is there; null clears it. */
@@ -94,8 +95,10 @@ function tabOf(p, method) {
     if (rest === 'inventory-control') return 'inventory.overview';
     if (/^recounts(\/|$)/.test(rest) || rest === 'export/recounts.csv') return 'dashboard.second';
     if (/^adjustments(\/|$)/.test(rest) || rest === 'export/adjustments.csv' || rest === 'export/approved-not-keyed.csv') return 'dashboard.adjust';
-    if (/^(pallets|labels|fixlist|moved|flagged|value|crew-metrics|lot|uncounted|issues|archives)(\/|$)/.test(rest) || /^export\//.test(rest) || /^print\//.test(rest)) return rest === 'export/coverage.csv' ? 'cycle.coverage' : 'dashboard.reports';
+    if (/^(pallets|labels|fixlist|moved|flagged|value|crew-metrics|lot|uncounted|issues|archives)(\/|$)/.test(rest) || /^export\//.test(rest) || /^print\//.test(rest)) return 'dashboard.reports';
     if (rest === 'cycle/open') return 'cycle.open';
+    if (/^cycle\/batches\/\d+\/results(\.csv)?$/.test(rest)) return 'cycle.results';
+    if (rest === 'cycle/lists') return 'cycle.today';
     if (rest === 'cycle/batches' && !w) return 'cycle.today';
     if (/^cycle\//.test(rest)) return w ? 'cycle.setup' : 'cycle.today';
     if (/^moves(\.csv|\/|$)/.test(rest)) return /\/(done|skip)$/.test(rest) ? 'front.desk' : 'front.moves';
@@ -145,7 +148,7 @@ export function routeNeed(p, method) {
   if (p.startsWith('/api/admin/people')) return 'teams';
   if (p.startsWith('/api/admin/missing')) return 'missing';
   if (p.startsWith('/api/admin/front/') || /\/moves(\.csv|\/|$)/.test(p)) return 'front';
-  if (/\/cycle\//.test(p) || /\/export\/coverage\.csv$/.test(p)) return 'cycle';
+  if (/\/cycle\//.test(p)) return 'cycle';
   if (/\/export\//.test(p) || /\/print\//.test(p) || /\.csv$/.test(p)) return 'export';
   return null;
 }

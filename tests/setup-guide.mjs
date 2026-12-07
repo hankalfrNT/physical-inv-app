@@ -40,8 +40,9 @@ const cyc = await j(await fetch(`${BASE}/api/admin/sessions`, { method: 'POST', 
 const cst = await j(await fetch(`${BASE}/api/admin/sessions/${cyc.id}/setup`, { headers: A }));
 check('A cycle count gets its own steps — a batch, no aisle plan',
   cst.steps.map((x) => x.key).join(',') === 'bins,pallets,scanners,batch', cst.steps.map((x) => x.key).join(','));
-check('...and the inventory report IS required there, for the last-counted dates',
-  cst.steps.find((x) => x.key === 'pallets').need === 'required' && cst.blocking.includes('pallets'));
+check('...and the bin list and the inventory report are optional there: a list of bins is all a cycle count needs',
+  cst.steps.find((x) => x.key === 'pallets').need === 'optional' && cst.steps.find((x) => x.key === 'bins').need === 'optional'
+  && !cst.blocking.includes('pallets') && !cst.blocking.includes('bins') && cst.blocking.includes('batch'));
 check('The setup of a session that does not exist is a 404',
   (await fetch(`${BASE}/api/admin/sessions/999999/setup`, { headers: A })).status === 404);
 check('It needs a sign-in like everything else', (await fetch(`${BASE}/api/admin/sessions/${cyc.id}/setup`)).status === 401);

@@ -491,7 +491,7 @@
     const how = el('div', 'how');
     if (modeSel === 'cycle') {
       const c = m.cycle;
-      how.innerHTML = 'On the gun: tap <b>Cycle count</b> at the top of the sign-on screen, click a clock-in number below (on a cycle count the person is the team), then <b>Sign on &amp; load list</b> and <b>Start counting the list</b>. The gun takes you bin by bin: scan every pallet in the bin, then tap <b>Bin done</b> — or <b>Bin is EMPTY</b> when there is nothing there.';
+      how.innerHTML = 'On the gun: tap <b>Cycle count</b> at the top of the sign-on screen, click a clock-in number below (on a cycle count the person is the team), then <b>Sign on &amp; load list</b> and <b>Start counting the list</b>. The gun takes you bin by bin: scan the bin, then every pallet in it with its quantity, then tap <b>Next bin</b> — or, with the bin scanned, <b>Bin is EMPTY</b> when there is nothing there.';
       pane.appendChild(how);
       const so = el('div', 'signon');
       const crewBox = el('div');
@@ -1008,7 +1008,11 @@
   let lastStepNo = 0;
   let inHand = '';
   function noteLineSaved(g) {
-    if (g.stepNo === 1 && lastStepNo > 1 && inHand) { walked.set(inHand, Date.now() + 30000); inHand = ''; scheduleRefresh(); }
+    /* a cycle count stays in the bin after a pallet: the line is saved when the gun goes
+       from the last question back to the pallet, not back to the first question */
+    const saved = (g.stepNo === 1 && lastStepNo > 1)
+      || (g.recountKind === 'cycle' && g.stepNo > 0 && lastStepNo === g.stepCount && g.stepNo < lastStepNo);
+    if (saved && inHand) { walked.set(inHand, Date.now() + 30000); inHand = ''; scheduleRefresh(); }
     lastStepNo = g.stepNo || 0;
     if (g.screen === 'scrSignon' && walked.size) { walked.clear(); inHand = ''; }   // signed off: nothing is "just counted" any more
   }
@@ -1109,20 +1113,19 @@
         const b = m.bins.find((x) => x.bin === g.recountBin);
         if (!b) return null;
         const next = b.shelf.find((p) => !p.counted && !justCounted(p.id));
-        const p = /PALLET/i.test(g.prompt), q = /QUANTITY/i.test(g.prompt), bn = /BIN/i.test(g.prompt), c = /Comments/i.test(g.prompt);
-        const first = g.stepNo === 1;
+        /* a cycle count asks the bin first, then pallet after pallet in it, then Next bin */
+        const p = /PALLET/i.test(g.prompt), q = /QUANTITY/i.test(g.prompt), bn = /BIN/i.test(g.prompt) && !p;
         const row = next ? $('modePane').querySelector(`tr[data-pallet="${next.id}"]`) : null;
-        if (c) return { key: 'comments', target: GUN(), step: 'Comments', pos: 'left', text: 'Optional. Tap a reason on the gun, or <b>Skip</b> — or just wait, it moves on by itself.' };
+        const where = `Cycle count · bin ${b.bin}`;
+        if (bn) return { key: 'cyc:bin:' + b.bin, target: paneChip(b.bin), step: where,
+          text: next || b.shelf.length ? `First, the <b>bin</b> — click <b>${b.bin}</b>. Then each pallet in it.` : `Click <b>${b.bin}</b>, the bin. Nothing is in it: the gun then offers <b>Bin is EMPTY</b>.` };
         if (!next) {
-          if (b.shelf.length) return { key: 'cyc:done:' + b.bin, target: GUN(), step: `Cycle count · bin ${b.bin}`, pos: 'left', text: `Everything in <b>${b.bin}</b> is counted. Tap <b>Bin done — nothing more here</b> on the gun; it moves to the next bin on the list.` };
-          if (p && !b.recordedEmpty) return { key: 'cyc:empty:' + b.bin, target: paneChip(b.bin), step: `Cycle count · bin ${b.bin}`, text: `Nothing is in <b>${b.bin}</b>. On the gun tap <b>Bin is EMPTY — scan the bin</b>, then click <b>${b.bin}</b>.` };
-          if (bn && !b.recordedEmpty) return { key: 'cyc:bin:' + b.bin, target: paneChip(b.bin), step: `Cycle count · bin ${b.bin}`, text: `Click <b>${b.bin}</b>, the bin. Nothing is in it: at the pallet step the gun offers <b>Bin is EMPTY</b>.` };
+          if (b.shelf.length) return { key: 'cyc:done:' + b.bin, target: GUN(), step: where, pos: 'left', text: `Everything in <b>${b.bin}</b> is counted. Tap <b>Next bin</b> on the gun; it moves to the next bin on the list.` };
+          if (p && !b.recordedEmpty) return { key: 'cyc:empty:' + b.bin, target: GUN(), step: where, pos: 'left', text: `Nothing is in <b>${b.bin}</b>. On the gun tap <b>Bin is EMPTY</b>, then <b>Yes</b>.` };
           return null;
         }
-        if (p && row) return { key: 'cyc:pal:' + next.id, target: row.querySelector(`.scan[data-code="${next.id}"]`), step: `Cycle count · bin ${b.bin}`, text: `The gun is on bin <b>${b.bin}</b>. Click <b>${next.id}</b>, the pallet on that shelf.` };
-        if (q && row) return { key: 'cyc:qty:' + next.id, target: row.querySelector('.scan.qty'), step: `Cycle count · bin ${b.bin}`, text: 'Now the <b>quantity</b>.' };
-        if (bn) return { key: 'cyc:bin:' + next.id, target: paneChip(b.bin), step: `Cycle count · bin ${b.bin}`, saves: g.stepNo === g.stepCount,
-          text: first ? `First, the <b>bin</b> — click <b>${b.bin}</b>. Then the pallet on that shelf.` : `And the <b>bin</b> — click <b>${b.bin}</b>.` };
+        if (p && row) return { key: 'cyc:pal:' + next.id, target: row.querySelector(`.scan[data-code="${next.id}"]`), step: where, text: `The gun is in bin <b>${b.bin}</b>. Click <b>${next.id}</b>, a pallet on that shelf.` };
+        if (q && row) return { key: 'cyc:qty:' + next.id, target: row.querySelector('.scan.qty'), step: where, saves: g.stepNo === g.stepCount, text: 'Now the <b>quantity</b>. The gun stays in the bin for the next pallet.' };
       }
       if (g.screen === 'scrScan' && !g.recountBin) return { key: 'cyc:back', target: GUN(), step: 'Cycle count', pos: 'left', text: 'Tap <b>My list</b> on the gun, then <b>Start counting the list</b>, to count off today\'s list.' };
       return null;

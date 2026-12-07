@@ -145,7 +145,7 @@ before anybody signs in:
 | Setting | Set it to | Why |
 |---|---|---|
 | `DB_PATH` | A path on the persistent volume, e.g. `/data/inventory.db` | Otherwise a redeploy loses the count |
-| `SITE_TIMEZONE` | `America/New_York` | Dates on reports and cycle-count due dates |
+| `SITE_TIMEZONE` | `America/New_York` | Dates on reports and the date a cycle-count list is sent out under |
 | `SUPERADMIN_USER` | e.g. `sitelead` (defaults to `ADMIN`) | The one admin login the site starts with, made at start-up |
 | `SUPERADMIN_NAME` | That person's name, as it should appear in the log | Shown against everything they do |
 | `SUPERADMIN_PASSWORD` | A strong password, at least 8 characters | Its password; `ADMIN_PASSWORD` is read as the same thing |
@@ -1005,7 +1005,7 @@ cycle count in the picker at the top of any page, and a cycle-counter login sees
 1. **Name** it something you will recognize later: `Q3 2026 wall-to-wall`.
 2. **Type**:
    - **Full count** — teams work whole aisles. This is a wall-to-wall.
-   - **Cycle count** — a batch of bins per day or week; see Part 6.
+   - **Cycle count** — a list of bins sent out to be counted blind; see Part 6.
 3. **Bin list** — attach it here, or upload it later in Settings.
 4. **Inventory report** — what the ERP thinks is on hand. **Attach it.** With it you get
    variances, second counts and an ERP adjustment file. Without it the count still
@@ -2490,51 +2490,66 @@ kept — only a sign-in token that lets the app write to that account's files.
 ## Part 6 — The cycle-count program
 
 A cycle count is the same app with a different rhythm: instead of stopping the warehouse,
-a handful of bins are counted every day.
+the office sends out a **list of bins** and somebody counts them, blind.
 
-1. **Create one count session of type "Cycle count"** and keep using it. It runs for the
-   year — do not create a new one each week, or you lose the history of when each bin was
-   last counted.
-2. Upload the bin list and the inventory report. If your ERP export has a
-   *last physical inventory date* column it is read automatically, and the program
-   picks up where the ERP left off.
-3. Go to **`/cycle` → Today's bins**. Choose:
-   - **how many bins** in the batch,
-   - **which bins**: *longest since it was counted*, *never counted*, or a *random sample*,
-   - optionally a **zone, aisle or levels** to stay inside.
-   - optionally only **front** or only **back** bins (*Face*).
-4. **Preview**, then **Generate**. The bins appear on the handhelds as tasks.
+1. **Create one cycle-count program** — *Cycle counts → Program & data → New program* — and
+   keep using it. It runs for the year; every list is sent out of it.
+2. **Nothing has to be uploaded.** The bin list and the inventory report are both optional
+   here (*Program & data*):
+   - the **bin list** adds zones and descriptions to the bins — without it, the bins on each
+     list are added as the list goes out, with the aisle and level read from the code;
+   - the **inventory report** lets the Results tab say, beside every count, what the report
+     says. Re-upload it with *Replace existing* ticked whenever you want current quantities.
+3. Go to **Cycle counts → Lists** and fill in **Send out a list of bins**:
+   - **Bins**: type or paste the codes, one a line or separated by commas — or choose a
+     **file** (CSV or Excel) with a *Bin*, *Bin Location* or *Location* column, or just the
+     codes in its first column;
+   - **Name** (optional) — *Freezer recheck*, *F01 after the spill*;
+   - **For** (optional): a clock-in number keeps the list for that person; blank, anyone
+     signed on to the cycle count takes the bins;
+   - **Walk them in the order given** — otherwise the gun walks them in bin order.
+4. **Send to the scanners.** The page says how many bins went out, which were new to the
+   program, and any it left alone because they are already waiting on another list.
 
 ![](images/cycle-counts.png)
 
-*`/cycle` &rarr; Today's bins: how many, which ones, and optionally the zone or aisles to stay inside.*
+*`/cycle` &rarr; Lists: the bins to count, typed, pasted or from a file.*
 
-**Front-placed bins.** The **Front bins** tab lists the bins on the aisle face of the racking —
-narrow it by zone, aisle or level — to look at, **download**, or send to the scanners in one go
-with **Count these — make a batch**. Which face a bin is on comes from the bin list's own
-description (*… Position # 001 – Front*), or, where the list does not say, from the site drawing
-(odd positions front, even back).
+5. **On the gun**, the counter picks **Cycle count** at sign-on and scans **their clock-in
+   number only — no team**. A cycle count is one person with a gun; several people can work
+   at once, each signed on as themselves, and a bin one person has taken is not offered to
+   the next. **Start counting the list**, then for each bin:
+   - **Go to the bin and scan it** — the gun names it (*Go to F01A001 — scan the BIN*) and
+     refuses any other;
+   - **scan a pallet, type its quantity** — and again for the next pallet in the same bin;
+     the gun stays in the bin. **Any pallet ID is taken**: there is no *not on the list*
+     question, and the gun never shows what the system thinks is there;
+   - **Next bin** when every pallet in it is counted. Nothing in the bin: with the bin
+     scanned, **Bin is EMPTY**, then Yes. Cannot get to it: **Leave for someone else**.
+     *Next bin* will not leave a bin with nothing recorded in it.
 
 > **The cycle counter's training film.** `docs/training/scanner-training-cycle-en.mp4` (Spanish:
-> `-cycle-es.mp4`), under ten minutes: signing on with a badge alone, the list of bins for the day,
-> counting a bin — the rack, the pallet, the quantity, Bin done — the wrong bin refused, several
-> pallets in one bin, an empty bin, a label that will not scan, a pallet not on the list, the
-> fixes and the SOS, and signing off. The scanner in it offers the cycle count alone.
+> `-cycle-es.mp4`) was filmed on the earlier flow — the pallet first and the bin after it,
+> then *Bin done*. The steps above are the current ones; re-film with `npm run training`.
 
-5. Counters pick **Cycle count** at sign-on. A cycle count is one person with a gun, so the
-   gun asks for **their clock-in number only — no team**. Several people can be on the same
-   program at once: each signs on as themselves and takes their own bins; a bin one person
-   has taken is not offered to the next. The dashboard shows each by clock-in number and name.
-   They then work the list. Each bin is counted as it
-   stands — it is *the* count for that bin, not a second opinion.
-6. **Coverage** shows how much of the warehouse has been counted in the period, and what
-   has not been touched. Export it for the auditors.
-7. A **schedule** generates the batch automatically each day or week so nobody has to
-   remember.
+6. **Still open** lists the bins sent out and not yet counted, by list, with who has them.
+7. **Results** — pick a list: every line counted on it (bin, pallet, quantity, who, when),
+   the empty bins, and **Download CSV** (bins not yet counted are in the file too, marked
+   *Not counted yet*). With an inventory report on the program, each line also shows the
+   report's item, quantity and bin and the difference, a pallet the report does not know is
+   marked *Not on the inventory report*, one it puts in another bin says where, and a pallet
+   the report puts in a counted bin that was not found there is listed with its whole
+   quantity short.
+8. A list can come off the scanners: **Remove** on the Lists tab, or **Clear rest** once some
+   of it is counted. Counts already recorded are kept.
+
+Each cycle count is *the* count for its bins, not a second opinion. With an inventory report
+on the program and automatic second counts on, a disagreement raises a second count as on a
+full count, and the adjustments and the ERP file work the same way on the cycle program.
 
 ![](images/cycle-batches.png)
 
-*The batches that have been generated, and the program's own bin list and inventory report.*
+*Results: what a list found — each pallet and quantity, and, with an inventory report, what the report says beside it.*
 
 ---
 
@@ -2748,6 +2763,6 @@ Dates are read in either order — `2027-03-15` and `03/15/2027` both work.
 | `DB_PATH` | `data/inventory.db` | Put this on a persistent volume |
 | `BACKUP_DIR` | `data/backups` | Where the daily backups go |
 | `BACKUP_KEEP` | 14 | How many backups to keep |
-| `SITE_TIMEZONE` | `America/New_York` | Dates on reports and cycle-count due dates |
+| `SITE_TIMEZONE` | `America/New_York` | Dates on reports and the date a cycle-count list is sent out under |
 | `PORT` / `HOST` | 3000 / 0.0.0.0 | Where the server listens |
 | `MAX_UPLOAD_MB` | 64 | Largest file an upload will accept |

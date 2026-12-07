@@ -86,8 +86,8 @@ Small sites give one person both. What to keep separate:
 
 ## 5 — Between counts
 
-- **Cycle counts**: today's batch, what is still open, coverage; counters sign on with a
-  badge alone. One session for the year.
+- **Cycle counts**: send out a list of bins to count blind, see what is still open and what
+  each list found; counters sign on with a badge alone. One program for the year.
 - **Front bins**: the front-placed list after a count, the move list built from it, the
   move desk (and the gun's Front2Back, with the pallet system framed on both).
 - **Not in Location**: the ERP's lost pallets; any scan anywhere finds them; close the rest.
@@ -110,7 +110,7 @@ Small sites give one person both. What to keep separate:
 | sign off differences | Dashboard → Adjustments |
 | download the whole count | Dashboard → Reports → Export everything |
 | add a counter or a team, build the plan | Teams & crew |
-| run today's cycle batch | Cycle counts → Today |
+| send out a list of bins to cycle count | Cycle counts → Lists |
 | move front pallets back | Front bins → Pallets to move back, Move desk |
 | find a pallet the ERP lost | Not in Location |
 | try something on a gun without touching a real count | Testing Suite |

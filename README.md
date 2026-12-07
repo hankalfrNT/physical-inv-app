@@ -109,7 +109,7 @@ Scanners need internet access for this option, not just warehouse Wi-Fi.
 | `SCANNER_AUTH` | `required` | `off` lets any client post counts — closed networks only |
 | `SUPERADMIN_USER` | `ADMIN` | Username of the admin login created at startup, e.g. `SITEADMIN` |
 | `SUPERADMIN_NAME` | the username | The name shown for it, e.g. `Site Administrator` |
-| `SITE_TIMEZONE` | `America/New_York` | The warehouse's clock — dates a cycle batch is due, and the hour a schedule fires |
+| `SITE_TIMEZONE` | `America/New_York` | The warehouse's clock — the date a cycle-count list is sent out under |
 | `SYSTEM_NAME` | `LIVE` | This system's name in the switcher and on its banner — `TEST` on the TEST deployment |
 | `SYSTEM_HOME_URL` | — | On TEST (or any other linked system): the home (LIVE) system's address. Unset means this is the home |
 | `SYSTEM_LINK_KEY` | — | The key the home signs hand-offs with: copy it from LIVE's Settings → Site & systems → Systems |
@@ -128,7 +128,7 @@ sign-in covers all of them.
 |---|---|
 | **Dashboard** (`/admin`) | Progress (with the clock on the count: time on the clock since the first sign-on, downtime, counting time, pace and *done about*, ticking; each team's downtime and lines an hour) · Map · Team plan · Alerts · Second counts · Adjustments (with *Entered in the ERP*: mark lines keyed into the ERP by hand, from the table or by uploading the ERP worksheet back with its In ERP column filled, so nothing is keyed twice) · Reports — the live view of the count in the picker |
 | **Full Counts** (`/full`) | Counts · New count · Set-up — every wall-to-wall, open and closed; which one the scanners land on; start one; what it still needs |
-| **Cycle counts** (`/cycle`) | Today · Still open · Coverage · Program & data |
+| **Cycle counts** (`/cycle`) | Lists · Still open · Results · Program & data |
 | **Teams & crew** (`/teams`) | Teams · Employees · Gear sizes · Equipment rules |
 | **Settings** (`/settings`) | Count setup · Lists & racking · Scanners · Integrations · Backups & log · Logins · Site & systems |
 | **Front bins** (`/front`) | Pallets to move back · Move desk · Front-placed bins. The gun has the same desk: Front2Back at sign-on with a badge alone, pick the aisle, the pallet and its two bins, the pallet system framed under them (plain, or through this app so its sign-in sticks), Moved — next |
@@ -168,9 +168,9 @@ or proxy as everything else — it is open by design.
 
 ## Cycle counts — `/cycle`
 
-Its own page, on the same sign-in: create the program, upload the bin list
-once and the inventory report whenever it changes, watch coverage, generate today's bins
-and see what is still open. Details under *Cycle counting* below.
+Its own page, on the same sign-in: create the program, send out a list of bins to count
+blind (typed, pasted or a file), see what is still open and what each list found. The bin
+list and the inventory report are optional. Details under *Cycle counting* below.
 
 ## Teams & crew — `/teams`
 
@@ -212,9 +212,10 @@ on the page, so a new machine or a changed policy does not need a deploy.
 
 | | **Full count** | **Cycle count** |
 |---|---|---|
-| Scope | wall-to-wall | a batch of bins per day or week |
-| Teams get | whole aisles, by level | a generated list of bins |
-| Lives | for one count | for the year — re-upload the report whenever |
+| Scope | wall-to-wall | a list of bins, whenever one is sent out |
+| Teams get | whole aisles, by level | the bins on the list, one person to a gun |
+| Needs | the bin list, the report, a team plan | a list of bins — nothing else |
+| Lives | for one count | for the year |
 
 ## Setting up a count
 
@@ -262,8 +263,8 @@ says what it is, **why it matters**, what is there now, and has a button that ta
 the place that does it.
 
 A full count wants: bin list, inventory report, scanners, rack drawing, racking blocks,
-crew and teams, and a team plan. A cycle count wants a different set, ending in its first
-batch. Steps are marked **needed to start**, **recommended** or **optional**, and the card
+crew and teams, and a team plan. A cycle count wants only scanners and its first list of bins;
+the bin list and the inventory report are optional there. Steps are marked **needed to start**, **recommended** or **optional**, and the card
 says how many things are still blocking anyone from scanning.
 
 Per-session settings:
@@ -358,28 +359,39 @@ of files.
 
 ### 6. Cycle counting
 
-In a **cycle count** session the manager uploads a fresh inventory report whenever they
-want current quantities (tick *Replace existing*), then generates a batch: how many bins,
-how to pick them, and optionally a zone, aisle or level to stay inside.
+A cycle count is a **list of bins** an admin sends out to be counted blind. Create one
+program for the year (`/cycle` → Program & data → New program), then under **Lists**:
 
-Bins are picked by how long they have gone without a count. That date starts from the
-**Last Phys. Invt. Date** column in your ERP export and moves forward as lines land, so a
-batch never re-picks what was counted yesterday and the oldest corners come up first.
-*Preview* shows what would be picked without generating anything. The other strategies are
-*never counted* and *random sample*.
+- **type or paste** the bins — one a line, or separated by commas, spaces or semicolons —
+  or **choose a file** (CSV or Excel) with a *Bin* / *Bin Location* / *Location* column, or
+  just the codes in its first column;
+- optionally a **name**, and **For**: a clock-in number keeps the list for that person;
+  blank, anyone signed on to the cycle count takes the bins;
+- **Send to the scanners**. The bins are walked in bin order, or in the order given with
+  *Walk them in the order given*.
 
-Tick **Generate automatically** for a standing schedule — 40 bins every weekday from 6am,
-or a weekly batch on a chosen day. The server checks every 15 minutes and creates at most
-one scheduled batch per day, so a restart or a missed window cannot double up.
+Nothing else is needed. A bin the program has never seen is added to its bin list as the
+list is sent out (aisle and level read from the code); a bin already waiting on another
+list is left there and the page says so; a repeated bin is counted once.
 
-The card shows coverage: what share of bins have been counted in the last 90 days, how many
-have never been counted, the oldest count on record, and progress per batch. **Coverage CSV**
-lists every bin oldest-first.
+**On the gun** the counter picks *Cycle count*, signs on with their clock-in number, and
+*Start counting the list*. For each bin: **Go to F01A001 — scan the BIN** (any other bin is
+refused), then **scan a pallet** and **type its quantity**, pallet after pallet in the same
+bin, then **Next bin**. Any pallet ID is taken — there is no "not on the list" question, and
+the gun never shows what the system expects. Nothing in the bin: scan it, then *Bin is
+EMPTY*. Can't get to it: *Leave for someone else*. *Next bin* will not leave a bin with
+nothing recorded in it.
 
-On the gun a cycle session has no aisle plan — the batch *is* the job. The counter sees
-"40 bins", each task naming the bin and where it is; they scan every pallet in it (or mark
-it empty) and move to the next. A cycle-count line is a first count, so anything that
-disagrees with the report raises a second count exactly as in a full count.
+**Results** shows each list's lines — bin, pallet, quantity, who, when — and downloads as
+CSV, with every bin not yet counted marked so. With an **inventory report** uploaded to the
+program (optional, Program & data), each line also shows the report's item, quantity and bin
+and the difference, and the pallets the report puts in a counted bin that were not found
+there are listed too. A cycle-count line is a first count, so with a report and automatic
+second counts on, a disagreement also raises a second count as in a full count.
+
+**Still open** lists the bins sent out and not yet counted. A list can be taken off the
+scanners (*Remove*, or *Clear rest* once some of it is counted); counts already recorded
+are kept.
 
 ### Walking the aisle
 
@@ -581,9 +593,10 @@ Supervisor (`Authorization: Bearer <token>` from `POST /api/admin/login`):
 | `POST` | `/api/admin/devices/:uid/reset` | New link, old token dead |
 | `POST`/`DELETE` | `/api/admin/devices/:uid` | Rename / remove a scanner |
 | `GET`/`POST` | `/api/admin/sessions` | List / create (`mode: full \| cycle`) |
-| `GET`/`POST` | `/api/admin/sessions/:id/cycle/batches` | List / generate cycle batches |
-| `POST` | `/api/admin/sessions/:id/cycle/preview` | What a batch would pick |
-| `POST` | `/api/admin/sessions/:id/cycle/schedule` | Daily/weekly auto-generation |
+| `GET` | `/api/admin/sessions/:id/cycle/batches` | The lists sent out, with progress |
+| `POST` | `/api/admin/sessions/:id/cycle/lists` | Send out a list: `{ text \| csv \| bins, name, team, keepOrder }` |
+| `GET` | `/api/admin/sessions/:id/cycle/batches/:list/results[.csv]` | What a list found, against the report if there is one |
+| `DELETE` | `/api/admin/sessions/:id/cycle/batches/:list` | Take a list's open bins off the scanners |
 | `POST` | `/api/admin/sessions/:id/settings` | Pallet check mode, guided, comments |
 | `POST` | `/api/admin/sessions/:id/master?kind=bins\|pallets\|plan&replace=` | Upload a list |
 | `POST` | `/api/admin/sessions/:id/status` | Open / close |

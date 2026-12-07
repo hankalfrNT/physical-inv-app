@@ -228,11 +228,13 @@ try {
   // everything still to do, which is what a first-time user actually sees
   const blank = await post('/api/admin/sessions', { name: 'October spot check' });
 
-  /* a cycle-count program too, so /cycle has a batch to show */
+  /* a cycle-count program too, so /cycle has a list to show: two lists sent out, one for a person */
   const cyc = await post('/api/admin/sessions', { name: 'Cycle count program 2026', mode: 'cycle' });
   await post(`/api/admin/sessions/${cyc.id}/master?kind=bins`, binCsv, csv);
   await post(`/api/admin/sessions/${cyc.id}/master?kind=pallets`, report, csv);
-  await post(`/api/admin/sessions/${cyc.id}/cycle/batches`, { target: 40, strategy: 'oldest', name: `${new Date().toISOString().slice(0, 10)} · freezer sweep` }).catch(() => {});
+  const cycBins = (n, a) => Array.from({ length: n }, (_, i) => `${a}${String(i + 1).padStart(3, '0')}`).join('\n');
+  await post(`/api/admin/sessions/${cyc.id}/cycle/lists`, { name: 'Freezer F01 recheck', text: cycBins(12, 'F01A') }).catch(() => {});
+  await post(`/api/admin/sessions/${cyc.id}/cycle/lists`, { name: 'F02 after the reslot', text: cycBins(8, 'F02B'), team: 'E1157' }).catch(() => {});
 
   /* ------------------------------------------------------------ capture */
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
@@ -471,9 +473,14 @@ try {
   await sub('crew');
   await desk.goto(BASE + '/cycle');
   await desk.waitForSelector('#scrMain.active', { state: 'attached' }); await wait(2400);
+  await sub('today'); await wait(600);
+  await desk.fill('#fListBins', 'F03A001\nF03A002\nF03A003, F03B001, F03B002').catch(() => {});
+  await desk.fill('#fListName', 'Freezer F03 spot check').catch(() => {});
+  await desk.dispatchEvent('#fListBins', 'input').catch(() => {}); await wait(300);
   await save(desk, 'cycle-counts');
-  await sub('setup'); await wait(800);
+  await sub('results'); await wait(1200);
   await save(desk, 'cycle-batches');
+  await sub('today');
 
   /* ---------- front bins: the pallets to move back, and the desk ---------- */
   await post(`/api/admin/sessions/${sess.id}/moves/build`, { aisle: 'F03 F04' }).catch(() => {});

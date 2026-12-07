@@ -184,7 +184,7 @@ TRN-07, say. **Sign on & load list**, then **Start counting the list**. The bann
 | 2 | T01A003 | nothing | Rack label, **Bin is EMPTY**, **Yes**: an empty bin finishes by itself |
 | 3 | T01A007 | TRN-1007, TRN-9999 | TRN-9999 asks *Count it anyway?* — **YES**. Then **Bin done** |
 | 4 | T01B001 | TRN-1010, torn | **Label will not scan** → **I can read it — let me type it** → TRN-1010 on the scanner's keys |
-| 5 | T02A004 | TRN-2004, TRN-2005 | Scan T02A005's rack first, on purpose: *This cycle count is for bin T02A004*. Then both pallets, **Bin done** |
+| 5 | T02A004 | TRN-2004, TRN-2005 | Scan T02A005's rack first, on purpose: *This cycle count is for bin T02A004*. Then T02A004, both pallets, **Next bin** |
 | 6 | T02A006 | TRN-2007 | The last one: **Bin done**, and the list is empty. **Sign off this scanner**; the next trainee signs on |
 
 On the office side, **Cycle Counts** in the sidebar, with the training cycle count picked, shows the

@@ -106,7 +106,7 @@ await scan('F12311-111');
 await step('…then the quantity', /quantity/i);
 await scan('40'); await wait(600);
 if (await gun(`const b = d.querySelector('#btnSkip'); return !!b && !b.hidden && !!b.offsetParent;`)) await gunClick('#btnSkip');
-await step('Cycle count: Bin done after the last pallet', /Everything in F01A001 is counted.*Bin done/);
+await step('Cycle count: Next bin after the last pallet', /Everything in F01A001 is counted.*Next bin/);
 
 /* ---- the full count, bin first */
 await gunClick('#btnToAssign'); await wait(600); await gunClick('#btnSignoff'); await wait(9500);

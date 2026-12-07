@@ -25,7 +25,7 @@ every tab, download and export on the page is about that count.
 - [5 — Approving the adjustments](#5--approving-the-adjustments)
 - [6 — Exporting the data](#6--exporting-the-data)
 - [7 — The ERP file](#7--the-erp-file)
-- [8 — Cycle counts and coverage](#8--cycle-counts-and-coverage)
+- [8 — Cycle counts and their results](#8--cycle-counts-and-their-results)
 - [9 — Records to keep, and for how long](#9--records-to-keep-and-for-how-long)
 - [10 — A count-close checklist](#10--a-count-close-checklist)
 - [11 — When something looks wrong](#11--when-something-looks-wrong)
@@ -266,18 +266,21 @@ Either way the procedure is:
 A **trial run** refuses to export: the message says to end the trial and count for real.
 A **closed** count still exports, for as long as it exists.
 
-## 8 — Cycle counts and coverage
+## 8 — Cycle counts and their results
 
-If the site runs the cycle-count program, the inventory controller reads it the same way,
-on the **Cycle counts** page (`/cycle`). That page is not in the *Inventory control* profile
-by default; ask for the *Coverage* tab at least, or the whole page.
+If the site runs the cycle-count program, the inventory controller reads it on the **Cycle
+counts** page (`/cycle`). That page is not in the *Inventory control* profile by default; ask
+for the *Results* tab at least, or the whole page.
 
-- **Coverage** shows how much of the warehouse has been counted in the period and what has
-  not been touched, with **Coverage CSV** for the auditors.
-- Each cycle batch is *the* count for its bins: the pallet report, the adjustments and the ERP
-  file work exactly as for a full count, on the cycle-count session.
-- Keep one cycle-count session for the year. A new session loses the history of when each
-  bin was last counted, which is what the picker uses.
+- **Results** shows what each list of bins found — every pallet and quantity, who counted it
+  and when — with **Download CSV**. With an inventory report on the cycle program, each line
+  also carries the report's quantity and bin and the difference, a pallet the report does not
+  know is marked so, and a pallet the report puts in a counted bin that was not found is
+  listed with its whole quantity short.
+- Each list is *the* count for its bins: with a report on the program, the pallet report, the
+  adjustments and the ERP file work exactly as for a full count, on the cycle program.
+- Upload the inventory report to the cycle program (Program & data) before reading Results
+  against it: the comparison is with the report on the program when you read it.
 
 ## 9 — Records to keep, and for how long
 
@@ -346,7 +349,7 @@ After the close:
 | Second counts | Dashboard → Second counts | CSV | floor follow-up |
 | Fix list, Labels only | Dashboard → Reports → Fix list | CSV | floor walk-round |
 | Count sheet | Dashboard → Reports | printable page | paper fallback |
-| Coverage | Cycle counts → Coverage (if given) | CSV | auditors |
+| Cycle count results | Cycle counts → Results (if given) | CSV, one list | auditors |
 | ERP file, per layout and system | Settings → Integrations (admin) | CSV in the ERP's columns | the ERP |
 | Log | Settings → Backups & log (admin) | CSV | auditor |
 | Database backup | Settings → Backups & log (admin) | `.db` file | disaster recovery |

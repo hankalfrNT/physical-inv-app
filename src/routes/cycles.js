@@ -1,19 +1,26 @@
-import { db, norm, getSession } from '../db.js';
+import { db, norm, getSession, bumpMasterVersion } from '../db.js';
 import { loadLayout } from '../util/layouts.js';
-import { localDate, localHour, localWeekday, siteTimezone } from '../util/localtime.js';
+import { localDate } from '../util/localtime.js';
+import { parseBinCode } from '../util/bincode.js';
+import { parseCsv } from '../util/csv.js';
 
 /*
  * Cycle counting.
  *
- * A cycle-count session is long-lived: the manager re-uploads the inventory
- * report whenever they want fresh expected quantities, then generates a batch -
- * "40 bins today" - and the teams work it. Each bin in a batch becomes a task,
- * the same kind of task a second count uses, so the gun, the offline queue and
- * the variance handling are shared.
+ * A cycle count is a list of bins an admin sends out to be counted blind. The
+ * admin types, pastes or uploads the bins - nothing else is needed: a bin the
+ * program has never seen is added to its bin list as the list is made. The
+ * counter goes to each bin in turn, scans it, scans every pallet in it with
+ * its quantity, and moves on. An inventory report is optional; with one, the
+ * results are compared with it.
  *
- * Bins are picked by how long they have gone without a count. That date is
- * seeded from the ERP's "Last Phys. Invt. Date" column and moves forward as
- * lines land, so a batch never re-picks what was counted yesterday.
+ * Each bin on a list becomes a task, the same kind of task a second count
+ * uses, so the gun, the offline queue and the hand-out between counters are
+ * shared. A list is a row in cycle_batches (strategy 'list').
+ *
+ * The older way of making a batch - picking bins by how long they have gone
+ * without a count - is still here for the Front bins page, which sends the
+ * front-placed bins of an aisle out as one batch.
  */
 
 const now = () => new Date().toISOString();
@@ -175,57 +182,171 @@ export function deleteBatch(sessionId, batchId) {
   return db.prepare('DELETE FROM cycle_batches WHERE session_id = ? AND id = ?').run(id, Number(batchId)).changes;
 }
 
-/** How much of the warehouse has been counted lately, and what is still owed. */
-export function coverage(sessionId, days = 90) {
-  const id = Number(sessionId);
-  const cutoff = new Date(Date.now() - Number(days) * 86400000).toISOString();
-  const row = db
-    .prepare(
-      `SELECT COUNT(*) AS bins,
-              SUM(CASE WHEN last_counted IS NOT NULL AND last_counted >= ? THEN 1 ELSE 0 END) AS recent,
-              SUM(CASE WHEN last_counted IS NULL THEN 1 ELSE 0 END) AS never_counted,
-              MIN(last_counted) AS oldest
-         FROM locations WHERE session_id = ?`
-    )
-    .get(cutoff, id);
-  const open = db.prepare("SELECT COUNT(*) n FROM recounts WHERE session_id = ? AND status != 'done'").get(id).n;
-  return { days: Number(days), bins: row.bins, recent: row.recent || 0, never: row.never_counted || 0, oldest: row.oldest, openTasks: open };
-}
+/* ------------------------------------------------------------------ lists */
 
-/* ---------------------------------------------------------------- schedule */
+/* The column a file's bins are in, by its header - the bin list's own names for it */
+const BIN_HEADERS = new Set(['location', 'locations', 'loc', 'bin', 'bins', 'bincode', 'binlocation', 'binlocations',
+  'locationcode', 'slot', 'code', 'warehouselocation', 'binlocationcode']);
+const headerKey = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /**
- * A session can generate its own batches: {every:'day'|'week', bins, strategy,
- * weekdays:[1-5], hour}. Checked on a timer; a batch is only ever created once
- * per due date, so a restart or a missed hour cannot double up.
+ * The bins an admin gave, in the order given, each once. Typed or pasted text
+ * is split on lines, commas, semicolons, tabs and spaces; a file is read by its
+ * bin column (Bin Location, Bin, Location ...), or its first column when no
+ * header says which.
  */
-export function runSchedules() {
-  const rows = db.prepare("SELECT * FROM sessions WHERE status = 'open' AND mode = 'cycle' AND cycle_schedule IS NOT NULL").all();
-  const made = [];
-  for (const s of rows) {
-    let plan;
-    try { plan = JSON.parse(s.cycle_schedule); } catch { continue; }
-    if (!plan || !plan.every) continue;
-    const weekday = localWeekday();                  // 0 Sun .. 6 Sat, at the site
-    const hour = Number(plan.hour ?? 6);
-    if (localHour() < hour) continue;
-    if (plan.every === 'week') {
-      const wanted = Number(plan.weekday ?? 1);
-      if (weekday !== wanted) continue;
-    } else if (Array.isArray(plan.weekdays) && plan.weekdays.length && !plan.weekdays.includes(weekday)) {
-      continue;
+export function readBins({ bins, text, csv } = {}) {
+  let raw = [];
+  if (Array.isArray(bins)) raw = bins;
+  else if (csv != null && String(csv).trim()) {
+    const rows = parseCsv(String(csv)).filter((r) => r.some((c) => String(c).trim()));
+    if (rows.length) {
+      const col = rows[0].findIndex((h) => BIN_HEADERS.has(headerKey(h)));
+      raw = col >= 0 ? rows.slice(1).map((r) => r[col]) : rows.map((r) => r.find((c) => String(c).trim()));
     }
-    const due = today();
-    if (db.prepare('SELECT 1 FROM cycle_batches WHERE session_id = ? AND due_date = ? AND auto = 1').get(s.id, due)) continue;
-    try {
-      const r = generateBatch(s.id, { ...plan, target: plan.bins, due, auto: 1, name: `${due} · scheduled` });
-      made.push({ session: s.id, bins: r.created });
-      console.log(`[cycle] session ${s.id}: generated ${r.created} bins for ${due} (${siteTimezone()})`);
-    } catch (err) {
-      console.warn(`[cycle] session ${s.id}: ${err.message}`);
+  } else if (text != null) raw = String(text).split(/[\s,;]+/);
+  const seen = new Set();
+  const out = [];
+  let repeats = 0;
+  for (const b of raw) {
+    const code = norm(b);
+    if (!code) continue;
+    if (seen.has(code)) { repeats++; continue; }
+    seen.add(code); out.push(code);
+  }
+  return { bins: out, repeats };
+}
+
+/**
+ * Send a list of bins out to be counted. A bin the program does not know yet
+ * is added to its bin list, so a list is all a cycle count needs. A bin that
+ * is already waiting on another list is left where it is, and said so.
+ */
+export function createList(sessionId, opts = {}) {
+  const id = Number(sessionId);
+  const s = getSession(id);
+  if (!s) throw Object.assign(new Error('session not found'), { status: 404 });
+  if (s.status !== 'open') throw Object.assign(new Error('this cycle count is closed - reopen it first'), { status: 409 });
+  if ((s.mode || 'full') !== 'cycle') throw Object.assign(new Error('lists of bins are for a cycle count'), { status: 400 });
+
+  const { bins, repeats } = readBins(opts);
+  if (!bins.length) throw Object.assign(new Error('no bins in that list - type or paste the bin codes, or choose a file with a bin column'), { status: 400 });
+  if (bins.length > 5000) throw Object.assign(new Error(`that is ${bins.length.toLocaleString()} bins - a list takes 5,000 at most`), { status: 400 });
+
+  const known = new Set(db.prepare('SELECT code FROM locations WHERE session_id = ?').all(id).map((r) => r.code));
+  const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
+  const skipped = bins.filter((b) => waiting.has(b));
+  let picked = bins.filter((b) => !waiting.has(b));
+  if (!picked.length) throw Object.assign(new Error(`every bin on that list is already waiting to be counted on another list (${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? ' …' : ''})`), { status: 409 });
+  // the counter walks the list in bin order, unless the admin's order is the walk
+  if (!opts.keepOrder) picked = [...picked].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+  const team = opts.team ? norm(opts.team) : null;
+  const due = String(opts.due || today()).slice(0, 10);
+  const name = String(opts.name || '').trim().slice(0, 80) || `${due} · ${picked.length} bin${picked.length === 1 ? '' : 's'}`;
+  const added = picked.filter((b) => !known.has(b));
+
+  const addBin = db.prepare(
+    `INSERT INTO locations (session_id, code, zone, aisle, level, last_counted, description) VALUES (?, ?, '', ?, ?, NULL, '')
+     ON CONFLICT(session_id, code) DO NOTHING`);
+  const addAisle = db.prepare('INSERT INTO aisles (session_id, aisle, block) VALUES (?, ?, ?) ON CONFLICT(session_id, aisle) DO NOTHING');
+  const ins = db.prepare(
+    `INSERT INTO recounts (session_id, bin, reason, detail, source, team, batch_id, status, created_at)
+     VALUES (?, ?, 'CYCLE', ?, 'cycle', ?, ?, 'open', ?)`);
+  let batchId;
+  db.exec('BEGIN');
+  try {
+    for (const b of added) {
+      const { aisle, level } = parseBinCode(b);
+      addBin.run(id, b, aisle || '', level || '');
+      if (aisle) addAisle.run(id, aisle, aisle);
+    }
+    batchId = db.prepare(
+      `INSERT INTO cycle_batches (session_id, name, due_date, target, strategy, scope, auto, created_at)
+       VALUES (?, ?, ?, ?, 'list', ?, 0, ?)`
+    ).run(id, name, due, picked.length, JSON.stringify({ list: true, team: team || '' }), now()).lastInsertRowid;
+    for (const b of picked) ins.run(id, b, `on the list ${name}`, team, batchId, now());
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  // the guns hold the bin list: a new bin on it has to reach them
+  if (added.length) bumpMasterVersion(id);
+  return { batch: getBatch(id, batchId), created: picked.length, added: added.length, addedBins: added.slice(0, 50), skipped, repeats };
+}
+
+/**
+ * What a list found: every line counted on it, and - when the program has an
+ * inventory report - what the report says beside each, and the pallets the
+ * report puts in a counted bin that were not found there.
+ */
+export function listResults(sessionId, batchId) {
+  const id = Number(sessionId);
+  const batch = getBatch(id, batchId);
+  if (!batch) throw Object.assign(new Error('list not found'), { status: 404 });
+  const hasReport = db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(id).n > 0;
+  const names = new Map(db.prepare('SELECT badge, name FROM employees').all().map((e) => [e.badge, e.name]));
+  const who = (team) => (names.has(team) ? `${names.get(team)} (${team})` : team || '');
+  const tasks = db.prepare(
+    `SELECT r.id, r.bin, r.status, r.team, r.done_by_team, r.done_at, l.aisle, l.level
+       FROM recounts r LEFT JOIN locations l ON l.session_id = r.session_id AND l.code = r.bin
+      WHERE r.session_id = ? AND r.batch_id = ? ORDER BY r.id`).all(id, Number(batchId));
+  const lines = db.prepare(
+    `SELECT c.recount_id, c.location_code AS bin, c.pallet_id, c.qty, c.empty_bin, c.team, c.scanned_at, c.label_issue,
+            p.sku, p.description, p.uom, p.expected_qty, p.expected_location
+       FROM counts c LEFT JOIN pallets p ON p.session_id = c.session_id AND p.pallet_id = c.pallet_id
+      WHERE c.session_id = ? AND c.voided = 0
+        AND c.recount_id IN (SELECT id FROM recounts WHERE session_id = ? AND batch_id = ?)
+      ORDER BY c.scanned_at, c.id`).all(id, id, Number(batchId));
+  const order = new Map(tasks.map((t, i) => [t.bin, i]));
+  const rows = [];
+  const countedIn = new Map();     // bin -> pallets counted there
+  for (const l of lines) {
+    if (!countedIn.has(l.bin)) countedIn.set(l.bin, new Set());
+    const row = { bin: l.bin, pallet: l.empty_bin ? 'EMPTY' : l.pallet_id, qty: l.empty_bin ? 0 : Number(l.qty), countedBy: who(l.team), at: l.scanned_at };
+    if (l.empty_bin) { row.note = 'Bin empty'; rows.push(row); continue; }
+    countedIn.get(l.bin).add(l.pallet_id);
+    if (hasReport) {
+      const onReport = l.expected_qty != null || l.sku != null;
+      Object.assign(row, { item: l.sku || '', description: l.description || '', uom: l.uom || '',
+        expected: onReport ? Number(l.expected_qty || 0) : null, expectedBin: l.expected_location || '',
+        difference: onReport ? Number(l.qty) - Number(l.expected_qty || 0) : null });
+      row.note = !onReport ? 'Not on the inventory report'
+        : l.expected_location && l.expected_location !== l.bin ? `Report puts it in ${l.expected_location}`
+        : row.difference ? 'Quantity differs' : '';
+    }
+    rows.push(row);
+  }
+  // pallets the report puts in a bin that was counted, and nobody found there
+  if (hasReport) {
+    const foundAnywhere = new Set([...countedIn.values()].flatMap((set) => [...set]));
+    const doneBins = tasks.filter((t) => t.status === 'done').map((t) => t.bin);
+    const exp = db.prepare('SELECT pallet_id, sku, description, uom, expected_qty FROM pallets WHERE session_id = ? AND expected_location = ?');
+    for (const bin of doneBins) {
+      for (const p of exp.all(id, bin)) {
+        // found in this bin, or in another bin on the list - that line already says where the report had it
+        if (countedIn.get(bin)?.has(p.pallet_id) || foundAnywhere.has(p.pallet_id)) continue;
+        rows.push({ bin, pallet: p.pallet_id, qty: null, countedBy: '', at: '', item: p.sku || '', description: p.description || '', uom: p.uom || '',
+          expected: Number(p.expected_qty || 0), expectedBin: bin, difference: -Number(p.expected_qty || 0), note: 'On the report in this bin - not found' });
+      }
     }
   }
-  return made;
+  rows.sort((a, b) => (order.get(a.bin) ?? 0) - (order.get(b.bin) ?? 0) || String(a.at || '~').localeCompare(String(b.at || '~')));
+  const bins = tasks.map((t) => ({ bin: t.bin, aisle: t.aisle || '', level: t.level || '', status: t.status,
+    by: who(t.done_by_team || t.team), doneAt: t.done_at || null }));
+  const counted = rows.filter((r) => r.at && r.pallet !== 'EMPTY');
+  return {
+    batch, hasReport, rows, bins,
+    summary: {
+      bins: tasks.length, done: tasks.filter((t) => t.status === 'done').length,
+      pallets: counted.length, empty: rows.filter((r) => r.pallet === 'EMPTY').length,
+      notOnReport: hasReport ? counted.filter((r) => r.expected == null).length : 0,
+      differ: hasReport ? counted.filter((r) => r.difference).length : 0,
+      wrongBin: hasReport ? counted.filter((r) => r.expectedBin && r.expectedBin !== r.bin).length : 0,
+      notFound: rows.filter((r) => !r.at && r.pallet !== 'EMPTY').length,
+    },
+  };
 }
 
 /** Levels a team's open cycle bins sit on — what their equipment has to reach. */

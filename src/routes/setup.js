@@ -39,19 +39,21 @@ export function setupState(sessionId) {
      explains what you lose without it, 'optional' is a nicety. */
   const steps = [
     {
-      key: 'bins', need: 'required', done: bins > 0,
+      key: 'bins', need: cycle ? 'optional' : 'required', done: bins > 0,
       title: 'Upload the bin list',
-      why: 'Every location in the warehouse. It is what a scanned bin is checked against, and it defines the aisles teams get assigned to.',
+      why: cycle
+        ? 'Not needed: the bins on each list are added to the bin list as the list is sent out. Upload the whole list only if you want zones and descriptions on the bins.'
+        : 'Every location in the warehouse. It is what a scanned bin is checked against, and it defines the aisles teams get assigned to.',
       detail: bins ? `${bins.toLocaleString()} bins in ${aisles} aisles` : 'nothing uploaded yet',
       goto: { page: '/settings', sub: 'lists' }, label: 'Upload it',
     },
     {
       key: 'pallets',
-      need: cycle ? 'required' : 'wanted',
+      need: cycle ? 'optional' : 'wanted',
       done: pallets > 0,
       title: 'Upload the inventory report',
       why: cycle
-        ? 'What the system thinks is on hand, and when each bin was last counted — which is what picks the bins for each batch.'
+        ? 'Optional. A cycle count is blind and works from the list of bins alone; with the report uploaded, each list\'s results also show what the report says beside every count.'
         : 'What the system thinks is on hand. Without it a count still records what is there, but nothing is compared, so there are no variances and no second counts.',
       detail: pallets
         ? `${pallets.toLocaleString()} pallets${dated ? ` · ${dated.toLocaleString()} bins carry a last-counted date` : ''}`
@@ -112,10 +114,10 @@ export function setupState(sessionId) {
   } else {
     steps.push({
       key: 'batch', need: 'required', done: batches > 0,
-      title: 'Generate the first batch',
-      why: 'Picks the bins to count today, oldest first. The scanners hand them out at sign-on.',
-      detail: batches ? `${batches} batch(es) generated` : 'none generated yet',
-      goto: { page: '/cycle', sub: 'today' }, label: 'Generate one',
+      title: 'Send out the first list of bins',
+      why: 'Type, paste or upload the bins to count. The scanners hand them out at sign-on, one bin after another.',
+      detail: batches ? `${batches} list(s) sent out` : 'none sent out yet',
+      goto: { page: '/cycle', sub: 'today' }, label: 'Make a list',
     });
   }
 

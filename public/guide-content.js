@@ -569,33 +569,45 @@
       ],
     },
     {
-      key: 'cycle', title: 'Cycle counts', who: 'Whoever runs the daily program',
-      blurb: 'Small batches every day instead of one big count.',
+      key: 'cycle', title: 'Cycle counts', who: 'Whoever sends out the bins to count',
+      blurb: 'A list of bins sent out to be counted blind, instead of one big count.',
       steps: [
         {
           title: 'Set the program up',
-          do: 'Cycle counts → Program & data: how many bins a day and how the picker chooses them (longest since counted first). It needs the inventory report with last-counted dates.',
+          do: 'Cycle counts → Program & data → New program. One program runs for the year. Nothing has to be uploaded: the bin list and the inventory report are both optional — the report lets Results show what it says beside every count.',
           where: S('/cycle', 'setup', 'Cycle counts → Program & data'),
+          watch: [],
+          ask: [
+            { q: 'Do I need to upload the bin list for a cycle count?', a: 'No. The bins on each list join the program\'s bin list as it is sent out. Upload the bin list only for zones and descriptions.' },
+          ],
+        },
+        {
+          title: 'Send out a list of bins',
+          do: 'Cycle counts → Lists: type or paste the bin codes (one a line, or with commas), or choose a CSV or Excel file with a Bin or Bin Location column. Optionally a name, and For a clock-in number to keep the list for one person. Send to the scanners.',
+          where: S('/cycle', 'today', 'Cycle counts → Lists'),
           watch: [
-            { see: 'No batch can be made', means: 'No inventory report on the cycle count.', fix: 'Upload it, the dates come from it.' },
+            { see: '"every bin on that list is already waiting to be counted on another list"', means: 'Those bins are on a list nobody has finished.', fix: 'Let that list be counted, or Remove it on the Lists tab and send yours.' },
+            { see: '"no bins in that list"', means: 'The box was empty, or the file has no bin column.', fix: 'Type or paste the codes, or use a file with a Bin / Bin Location column.' },
           ],
           ask: [],
         },
         {
-          title: 'Count today’s batch',
-          do: 'On the gun: Cycle count at the top of the sign-on screen, sign on with a clock-in number alone, Start counting the list. Every pallet in the bin, then Bin done. Several people can be on the same batch.',
-          where: S('/cycle', 'today', 'Cycle counts → Today'),
+          title: 'Count the list on the gun',
+          do: 'On the gun: Cycle count at the top of the sign-on screen, sign on with a clock-in number alone, Start counting the list. For each bin: scan the bin, scan every pallet in it with its quantity, then Next bin. Any pallet ID is taken. Nothing there: scan the bin, Bin is EMPTY. Cannot get to it: Leave for someone else.',
+          where: S('/cycle', 'open', 'Cycle counts → Still open'),
           watch: [
-            { see: 'Gun: "Bin done — nothing more here"', means: 'The counter said the bin is finished.', fix: 'Normal. The next bin on the list comes up.' },
+            { see: 'Gun: "This cycle count is for bin …"', means: 'A different bin was scanned.', fix: 'Go to the bin the gun names and scan its label.' },
+            { see: 'Gun: "Nothing counted in … yet"', means: 'Next bin was tapped on a bin with nothing recorded.', fix: 'Scan the bin, then each pallet — or Bin is EMPTY, or Leave for someone else.' },
           ],
           ask: [
             { q: 'Do cycle counters need a team number?', a: 'No, a clock-in number is enough.' },
+            { q: 'Does the gun ask whether a pallet is on the list on a cycle count?', a: 'No. A cycle count takes any pallet ID; the Results tab compares it with the inventory report afterwards, when there is one.' },
           ],
         },
         {
-          title: 'Watch coverage and what is still open',
-          do: 'Still open shows bins from earlier batches nobody finished. Coverage shows how much of the warehouse has been counted this cycle.',
-          where: S('/cycle', 'coverage', 'Cycle counts → Coverage'),
+          title: 'Read what each list found',
+          do: 'Cycle counts → Results: pick a list to see every pallet counted on it, who counted it and when, and Download CSV. With an inventory report on the program, each line also shows the report\'s quantity and bin and the difference, and pallets the report puts in a counted bin that were not found are listed.',
+          where: S('/cycle', 'results', 'Cycle counts → Results'),
           watch: [],
           ask: [],
         },

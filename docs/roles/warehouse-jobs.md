@@ -24,7 +24,7 @@ scanner. The physical count itself is the count supervisor's and inventory contr
 |---|---|---|---|
 | Put front pallets back | **Front bins** | **Front2Back** | a move list, built or uploaded |
 | Find the system's lost pallets | **Not in Location** | **Not in Location** | pallets on the list |
-| Count a few bins a day | **Cycle counts** | **Cycle count** | the year's cycle session with a batch |
+| Count a list of bins, blind | **Cycle counts** | **Cycle count** | the year's cycle program with a list sent out |
 
 All three scanner jobs are **one person with a gun**: scan your clock-in number, no team
 number, no count to pick. An admin can switch any of them off for the scanners under
@@ -110,22 +110,27 @@ on it:
 
 ## 6 — The cycle program, day to day
 
-**Cycle counts** runs on one session for the year. Each day:
+**Cycle counts** runs on one program for the year. Nothing has to be uploaded to it: a list
+of bins is all a cycle count needs. Whenever bins need counting:
 
-1. **Today**: choose how many bins, which (*longest since counted*, *never counted*, a *random
-   sample*), and optionally a zone, aisle, levels or face. **Preview**, then **Generate**. A
-   schedule can do this for you each day or week.
+1. **Lists → Send out a list of bins**: type or paste the codes (one a line, or with commas),
+   or choose a CSV / Excel file with a *Bin* or *Bin Location* column. Optionally a name, and
+   **For** a clock-in number to keep the list for one person. **Send to the scanners.** Bins
+   the program has not seen join its bin list by themselves; a bin already waiting on another
+   list is left there and the page says so.
 2. Counters sign on to the gun with **Cycle count** and their badge alone, **Start counting
-   the list**, count every pallet in each bin and press **Bin done — nothing more here**.
-   Several people can share a batch; nobody is offered a bin somebody else has taken.
-3. **Still open** shows bins from earlier batches nobody finished.
-4. **Coverage** shows how much of the warehouse has been counted this period and what has
-   not been touched, with **Coverage CSV** for the auditors.
-5. **Front-placed bins** on the same page can be sent to the scanners as a batch of their
-   own with **Count these — make a batch**.
+   the list**, and for each bin: scan the bin, scan every pallet in it with its quantity,
+   **Next bin**. Any pallet ID is taken; the gun never shows what is expected there.
+3. **Still open** shows the bins sent out and not yet counted.
+4. **Results**: pick a list to see every pallet counted on it, and **Download CSV**. With an
+   inventory report on the program (Program & data — optional), each line also shows the
+   report's quantity and bin and the difference, and pallets the report puts in a counted bin
+   that were not found are listed.
+5. A list that should not be counted after all: **Remove** (or **Clear rest** once some of it
+   is counted) on the Lists tab. Counts already recorded are kept.
 
-Each batch is *the* count for its bins: variances, second counts and adjustments work as
-on a full count, on the cycle session, for inventory control to read.
+Each list is *the* count for its bins: with an inventory report on the program, second counts
+and adjustments work as on a full count, on the cycle program, for inventory control to read.
 
 ## 7 — The pallet system under the desks
 
@@ -151,5 +156,6 @@ works. Scanners pick a change up when they are next online.
 | A move was done but the list still shows it open | The gun had no signal | It uploads with the next signal; Refresh on the gun pushes it |
 | A found pallet is still on the list | Same | Same; the gun's Refresh sends it |
 | Upload refused: *row N: bin is not on this count* | The move list names a bin the newest bin list does not have | Fix the row, or upload the bin list first |
-| No batch can be made | No inventory report on the cycle session | An admin uploads it; the dates come from it |
+| *every bin on that list is already waiting* | Those bins are on a list nobody has finished | Let that list be counted, or Remove it on the Lists tab and send yours |
+| *no bins in that list* | The box was empty, or the file has no bin column | Type or paste the codes, or use a file with a Bin / Bin Location column |
 | You do not know what a message means | — | Paste it into **User guide → Ask the guide** |

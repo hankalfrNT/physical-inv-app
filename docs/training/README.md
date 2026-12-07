@@ -7,7 +7,7 @@ same lesson, slowly, on the real scanner app.
 |---|---|
 | `scanner-training-full-en.mp4` | The full count, in English: 1080p for the break-room screen, about ten minutes, with beeps on each scan, the scanner offering that job alone |
 | `scanner-training-full-es.mp4` | The same film in Spanish, on the scanner's own Spanish screens |
-| `scanner-training-cycle-en.mp4` | The cycle count, in English: one person, a list of bins for the day, Bin done after each |
+| `scanner-training-cycle-en.mp4` | The cycle count, in English: one person, a list of bins. **Filmed on the earlier flow** (pallet, then bin, then *Bin done*); the scanner now asks the bin first, then each pallet and its quantity, then *Next bin* — see SOP Part 6. Re-film before using it |
 | `scanner-training-cycle-es.mp4` | The same in Spanish |
 | `scanner-training-full-en.pptx` | The full count's slide deck, in English: how the day goes, the seven parts, Do · Don't, the wall, the five rules, the buttons on one page; the narration in the speaker notes |
 | `scanner-training-full-es.pptx` | The same deck in Spanish |

@@ -104,6 +104,9 @@
      recall, a spare-parts count would only be slowed down by them. */
   function stepsFor(session) {
     const cfg = session.layout_cfg || {};
+    /* A cycle count walks the list a bin at a time: the bin, then each pallet in
+       it and its quantity, whatever order the full count asks in. No comments. */
+    if (session.mode === 'cycle') return ['bin', 'pallet', 'qty', ...(session.askLot ? ['lot'] : []), ...(session.askExpiry ? ['expiry'] : [])];
     const wanted = new Set(['pallet', 'qty', 'bin',
       ...(session.askLot ? ['lot'] : []), ...(session.askExpiry ? ['expiry'] : [])]);
     // comments: the count asks for them, and the site has not switched them off for every scanner
@@ -840,7 +843,8 @@
         const r = await downloadMaster(session);
         session = { ...session, ...r.session, id: session.id, name: session.name };
         if (!r.unchanged && r.bins === 0) {
-          feedback($('signonMsg'), 'warn', 'This session has no bin list yet', 'A supervisor needs to upload it before counting.');
+          if (session.mode === 'cycle') feedback($('signonMsg'), 'warn', 'No bins sent out yet', 'The office sends out a list of bins to count; tap Refresh once it has.');
+          else feedback($('signonMsg'), 'warn', 'This session has no bin list yet', 'A supervisor needs to upload it before counting.');
         }
       } else {
         const cached = await metaGet('session');
@@ -1040,7 +1044,7 @@
       $('recountCardTitle').textContent = 'Cycle count';
       $('recountCardSub').textContent = tasks.length
         ? 'bins on your list — scan every pallet in each, or mark it empty.'
-        : 'Nothing on your list right now. Tap Refresh once a supervisor has generated today\'s bins.';
+        : 'Nothing on your list right now. Tap Refresh once the office has sent out a list of bins.';
       $('btnRecounts').textContent = 'Start counting the list';
       $('btnToAssign').textContent = 'My list';            // a cycle count has a list, not an aisle
       return;
@@ -1147,6 +1151,13 @@
     }
     state.draft = {};
     state.stepIndex = 0;
+    state.recountLines = (await wrap(tx('lines', 'readonly').getAll()))
+      .filter((l) => l.recountId === task.id && !l.voidedLocal && !l.emptyBin).length;
+    /* back to a cycle bin this gun has already counted pallets in: carry on in it */
+    if (task.kind === 'cycle' && state.recountLines) {
+      state.draft = { location: task.bin };
+      state.stepIndex = state.steps.indexOf('pallet');
+    }
     showScreen('scrScan');
     renderStep();
   }
@@ -1161,7 +1172,7 @@
     $('recountBanner').dataset.kind = t.kind || 'recount';
     $('recountBanner').appendChild(document.createTextNode(`${t.kind === 'cycle' ? 'CYCLE COUNT' : Number(t.round) === 3 ? 'THIRD COUNT' : 'SECOND COUNT'} · bin ${t.bin}`));
     const d = document.createElement('div'); d.className = 'detail';
-    d.textContent = t.kind === 'cycle' ? `${describeBin(t.bin)} — ${t.reason}. Scan every pallet in this bin, then tap Bin done.`
+    d.textContent = t.kind === 'cycle' ? `${describeBin(t.bin)} — scan the bin, then every pallet in it with its quantity. Tap Next bin when the bin is done.`
       : `${describeBin(t.bin)} — ${t.reason}. Scan every pallet in this bin. It moves on once every pallet expected here is counted — fewer here, tap Bin done.`;
     $('recountBanner').appendChild(d);
   }
@@ -1460,6 +1471,16 @@
       if (step === 'pallet') $('prompt').textContent = `Scan LABEL ${n} on this pallet`;
       if (step === 'qty') $('prompt').textContent = `Enter QUANTITY on label ${n}`;
     }
+    /* a cycle count names the bin it is in: go to it, then pallet after pallet in it */
+    const cyc = state.recount && state.recount.kind === 'cycle' ? state.recount : null;
+    if (cyc && !state.multi) {
+      if (step === 'bin' && !state.draft.emptyBin) $('prompt').textContent = `Go to ${cyc.bin} — scan the BIN`;
+      if (step === 'pallet') $('prompt').textContent = state.recountLines ? `Scan the NEXT PALLET in ${cyc.bin}` : `Scan a PALLET in ${cyc.bin}`;
+    }
+    $('btnRecountDone').textContent = cyc
+      ? (state.recountLines ? `Next bin — ${state.recountLines} pallet${state.recountLines === 1 ? '' : 's'} counted here` : 'Next bin')
+      : 'Bin done — nothing more here';
+    $('btnRecountSkip').textContent = cyc ? 'Leave for someone else' : 'Leave for another team';
     const f = $('fScan');
     f.value = '';
     f.placeholder = step === 'comments' ? (prompts().commentsRequired === true ? 'A comment is needed — tap one below or type' : 'Type a note or tap one below')
@@ -1479,7 +1500,8 @@
     }
     // lot and expiry can be missing on a real pallet, so they are skippable
     $('btnSkip').hidden = !['comments', 'lot', 'expiry'].includes(step) || (step === 'comments' && prompts().commentsRequired === true);
-    $('btnEmpty').hidden = step !== 'pallet' || !!state.multi;
+    // a cycle bin with pallets counted in it is not empty
+    $('btnEmpty').hidden = step !== 'pallet' || !!state.multi || !!(cyc && state.recountLines);
     /* the bin is already scanned on this line (the bin comes first): EMPTY needs
        a yes, not the same bin scanned again */
     $('btnEmpty').textContent = state.draft.location && !state.draft.emptyBin ? 'Bin is EMPTY' : 'Bin is EMPTY — scan the bin';
@@ -1848,7 +1870,10 @@
       }
       const dup = await alreadyCounted(value);
       const pal = await lookupPallet(value);
-      const mode = state.session.palletMode || 'warn';
+      /* a cycle count is blind and takes any pallet ID: the office compares it with
+         the inventory report afterwards, when there is one */
+      const cycleCount = state.session.mode === 'cycle';
+      const mode = cycleCount ? 'off' : (state.session.palletMode || 'warn');
       /* The wrong thing in the wrong field: a rack label scanned where the pallet
          goes. Say what it was and what to scan instead; nothing is recorded. */
       if (!pal && (await lookupLocation(value))) {
@@ -1879,7 +1904,7 @@
       const layouts = Array.isArray(state.session.labelLayouts) ? state.session.labelLayouts : [];
       const fits = (v) => layouts.find((l) => (l.masks || []).some((mk) => maskRe(mk).test(v)));
       const looksLike = !pal && layouts.length ? fits(value) : null;
-      const noLayout = !pal && layouts.length && !looksLike;
+      const noLayout = !pal && layouts.length && !looksLike && !cycleCount;
       const layoutWords = () => layouts.map((l) => `${l.system || 'the system'}: ${l.words}`).join('; ');
       if (!pal && mode === 'strict') {
         feedback($('scanMsg'), 'err', noLayout ? `${value} is not a pallet label of any system` : `${value} is not on the pallet list`,
@@ -1925,7 +1950,7 @@
       await advance(early ? 'warn' : 'ok',
         `Pallet ${value}`,
         early ? `System expected this pallet in ${state.draft.expectedLocation}, not ${state.draft.location}`
-          : (pal ? 'Now enter what you count' : 'Not in the pallet list'));
+          : (pal || cycleCount ? 'Now enter what you count' : 'Not in the pallet list'));
       if (missingMap.has(value)) missingHit(value);
       return;
     }
@@ -1961,7 +1986,10 @@
     }
 
     if (step === 'bin') {
-      const loc = await lookupLocation(value);
+      /* a bin on a cycle list is a bin, even when the list put it on the program after
+         this gun downloaded its bin list */
+      const loc = (await lookupLocation(value))
+        || (state.recount && state.recount.kind === 'cycle' && value === state.recount.bin ? { code: value, aisle: '' } : null);
       // a pallet label scanned where the bin goes: say so, record nothing
       if (!loc && (value === state.draft.palletId || (await lookupPallet(value)))) {
         beep('err');
@@ -2003,7 +2031,8 @@
         });
       }
       if (state.recount && value !== state.recount.bin) {
-        feedback($('scanMsg'), 'err', `This ${state.recount.kind === 'cycle' ? 'cycle count' : 'second count'} is for bin ${state.recount.bin}`, `You scanned ${value}. Scan ${state.recount.bin}, or tap Bin done.`);
+        feedback($('scanMsg'), 'err', `This ${state.recount.kind === 'cycle' ? 'cycle count' : 'second count'} is for bin ${state.recount.bin}`,
+          state.recount.kind === 'cycle' ? `You scanned ${value}. Go to ${state.recount.bin} and scan its label.` : `You scanned ${value}. Scan ${state.recount.bin}, or tap Bin done.`);
         $('fScan').value = ''; focusScan(); return;
       }
       const myLevels = state.recount ? '' : (state.session.guided ? (state.assignment?.active?.levels || '') : '');
@@ -2469,6 +2498,16 @@
       state.stepIndex = state.steps.indexOf('pallet');
       renderStep();
       feedback($('scanMsg'), 'ok', `Label ${state.multi.labels.length} counted: ${line.palletId}`, `${line.qty} @ ${line.location} · scan the next label, or tap Done.`);
+      if (updateReady) setTimeout(() => applyUpdate(), 1500);
+      return;
+    }
+    if (state.recount && state.recount.kind === 'cycle' && !line.emptyBin) {
+      /* a cycle count stays in the bin: the next pallet in it, or Next bin */
+      state.recountLines = (state.recountLines || 0) + 1;
+      state.draft = { location: line.location, aisle: d.aisle, unknownLocation: d.unknownLocation, binLabelIssue: d.binLabelIssue };
+      state.stepIndex = state.steps.indexOf('pallet');
+      renderStep();
+      feedback($('scanMsg'), 'ok', `Counted ${line.palletId}`, `${line.qty} @ ${line.location} · scan the next pallet in this bin, or tap Next bin.`);
       if (updateReady) setTimeout(() => applyUpdate(), 1500);
       return;
     }
@@ -3403,9 +3442,26 @@
     await refreshNextBin();   // the guide starts from what the whole team has counted
   };
   $('btnRecounts').onclick = async () => { const t = nextRecountTask(); if (t) await startRecount(t); };
-  $('btnRecountDone').onclick = () => finishRecount(false);
+  $('btnRecountDone').onclick = () => {
+    const t = state.recount;
+    /* a cycle bin is done when something is recorded in it: a pallet, or EMPTY */
+    if (t && t.kind === 'cycle' && !state.recountLines) {
+      if (state.draft.location === t.bin && !state.draft.palletId) { $('btnEmpty').click(); return; }
+      beep('err');
+      feedback($('scanMsg'), 'err', `Nothing counted in ${t.bin} yet`,
+        `Scan ${t.bin}, then each pallet in it. Nothing in it: tap Bin is EMPTY. Cannot get to it: tap Leave for someone else.`);
+      focusScan();
+      return;
+    }
+    finishRecount(false);
+  };
   $('btnRecountSkip').onclick = () => {
     if (!state.recount) return;
+    /* a cycle bin goes back on the list for the next person (the server keeps it when
+       the list was made for this one, or pallets are already counted in it) */
+    if (state.recount.kind === 'cycle' && online()) {
+      api(`/api/sessions/${state.session.id}/recounts/${state.recount.id}/leave`, { method: 'POST', body: JSON.stringify({ team: state.team }) }).catch(() => {});
+    }
     state.recountsSkipped = [...(state.recountsSkipped || []), state.recount.id];
     state.recount = null;
     renderAssignment(); showScreen('scrAssign');

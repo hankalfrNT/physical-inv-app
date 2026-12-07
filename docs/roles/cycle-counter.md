@@ -18,8 +18,8 @@ warehouse-jobs and inventory-control procedures.
 
 ## 1 — What a cycle count is
 
-Instead of stopping the warehouse, a few bins are counted every day: the ones counted
-longest ago first, or the ones never counted, or a sample. Each bin you count is *the* count
+Instead of stopping the warehouse, the office sends out a list of bins and you count them,
+blind: the gun names the bin, never what is in it. Each bin you count is *the* count
 for that bin: what you find is what the system is compared with. There is no second opinion
 unless the office raises a second count. Count as if the auditor were behind you.
 
@@ -27,34 +27,40 @@ unless the office raises a second count. Count as if the auditor were behind you
 
 1. Pick the gun up; open the app from the home-screen icon. The sign-on screen names the
    scanner.
-2. Tap **Cycle count** at the top. If it is not offered, there is no batch today, or the office
+2. Tap **Cycle count** at the top. If it is not offered, no list has been sent out, or the office
    has the job switched off for count day; ask.
 3. **Scan your clock-in number** (type it and press Enter if the badge will not scan). Just
    you: a cycle count is one person with a gun, no team number.
 4. **Sign on & load list**. The gun downloads the bin list once and then works with or without
    signal.
-5. **My list** shows today's bins; **Start counting the list** takes you to the first. Several
-   people can be on the same batch: each takes their own bins, and a bin somebody else has
-   taken is not offered to you.
+5. **My list** shows the bins sent out to you; **Start counting the list** takes you to the
+   first. Several people can be on the same list: each takes their own bins, and a bin
+   somebody else has taken is not offered to you. A list made *for* you is yours alone.
 6. Work the list. When it is empty, **Sign off this scanner** and put the gun back on charge.
 
 ## 3 — Counting a bin properly
 
-The gun walks you through each bin. In each one:
+The gun walks you through each bin, always in the same order:
 
-- **Every pallet in the bin**: scan the pallet, enter the quantity (big numbers twice),
-  scan the lot and type the expiry only if the gun asks, scan the bin. Comments are optional.
-- A bin with nothing in it is **EMPTY**: scan the bin, never skip it.
-- When the bin is finished, **Bin done — nothing more here**. That is what tells the office
-  the bin is counted, and it is what moves you on.
+1. **Go to the bin and scan its label.** The gun names it — *Go to F01A001 — scan the BIN* —
+   and refuses any other bin.
+2. **Scan a pallet, type its quantity** (big numbers twice; the lot and expiry only if the gun
+   asks). The gun stays in the bin: *Scan the NEXT PALLET in F01A001*. Do every pallet.
+3. **Next bin** when every pallet in it is counted. That is what tells the office the bin is
+   counted, and it is what moves you on. The button says how many pallets you counted there.
+
+- A bin with nothing in it is **EMPTY**: scan the bin, then **Bin is EMPTY** and Yes. Never
+  skip it — *Next bin* on a bin with nothing recorded will not move on.
 - A pallet with no readable label: tap **Counting it as a pallet with no label**; it is
   recorded under the bin and the bin goes on the relabel list. If the number is printed
   and readable, type it instead.
-- A pallet the gun says is not on the list: the gun asks; answer honestly. The office sees it
-  as an addition.
+- Any pallet ID is taken: the gun does not ask whether a pallet is on a list. Count what is
+  there; the office compares it afterwards.
 - A pallet that was on the **Not in Location** list: the gun says *found!* when you scan it.
   Count it as normal; the office is told where it turned up.
-- Cannot reach the bin: **Bin blocked — come back later**. Something broken, somebody hurt:
+- Cannot reach the bin: **Leave for someone else** — it goes back on the list for the next
+  counter (on a list made for you alone it stays yours; tell the office). Something broken,
+  somebody hurt:
   **SOS** and the reason.
 
 The gun never shows what the system thinks is in the bin. That is deliberate.
@@ -64,11 +70,11 @@ The gun never shows what the system thinks is in the bin. That is deliberate.
 Sign in on a computer with your login. The sidebar shows **Cycle counts**, the **Testing
 Suite** and the **User guide**, and nothing else.
 
-- **Today**: today's batch and how far it has got, by person.
-- **Still open**: bins from earlier batches nobody finished.
-- **Coverage**: how much of the warehouse has been counted this period.
+- **Lists**: the lists sent out, how far each has got, and who counted it.
+- **Still open**: the bins sent out and not yet counted.
+- **Results**: what each list found, pallet by pallet.
 
-Your login reads these pages; it does not generate batches or change the program.
+Making the lists is the office's job (the warehouse-jobs procedure).
 
 ## 5 — Practicing
 
@@ -82,7 +88,9 @@ minutes on it before your first morning.
 
 | What you see | What it means | What to do |
 |---|---|---|
-| Cycle count is not offered at sign-on | No batch today, or the job is switched off for count day | Ask the office |
+| Cycle count is not offered at sign-on | No list sent out, or the job is switched off for count day | Ask the office |
+| Gun: *This cycle count is for bin …* | You scanned a different bin | Go to the bin the gun names and scan its label |
+| Gun: *Nothing counted in … yet* when you tap Next bin | The bin has no pallet and is not marked empty | Scan the bin, then each pallet — or Bin is EMPTY, or Leave for someone else |
 | Gun: *Offline and no list cached for this session* | The gun has never downloaded this count | Carry it into Wi-Fi once and sign on again |
 | Gun shows OFFLINE with a number | Your lines are queued in a dead spot | Nothing; they upload with signal. Do not clear the app |
 | *Not signed on — see a supervisor* | Your clock-in number is not on the crew list | See a supervisor; they add you under Teams & crew → Employees and you sign on again |

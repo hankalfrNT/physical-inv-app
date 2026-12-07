@@ -100,10 +100,10 @@ export function countdayChecklist(sessionId) {
   item({ key: 'count', title: 'Make the count', auto: true, detail: `${s.name} · #${id} · ${cycle ? 'cycle count' : 'full count'} · ${s.status}`,
     how: ['Settings → Count setup → Start a new count.', 'Name it for the day (Q4 wall-to-wall), type Full count, press Create count.', 'Pick it in the box at the top of Settings: the rest of the setup is about the count picked there.'],
     guide: g('11--create-the-count'), goto: to('/settings', 'start', 'sessionCard'), label: 'Count setup' });
-  item({ key: 'bins', title: 'Upload the bin list', need: 'required', auto: bins > 0, detail: bins ? `${bins.toLocaleString()} bins` : 'nothing uploaded yet',
+  item({ key: 'bins', title: 'Upload the bin list', need: cycle ? 'optional' : 'required', auto: bins > 0, detail: bins ? `${bins.toLocaleString()} bins` : 'nothing uploaded yet',
     how: ['Settings → Lists & racking → Bin list.', 'Choose the file (Bin Location, Zone, Aisle columns) and press Upload.', 'The count says how many bins and aisles it read.'],
     guide: g('12--upload-the-bin-list-and-the-inventory-report'), goto: to('/settings', 'lists', 'binsCard'), label: 'Bin list' });
-  item({ key: 'report', title: 'Upload the inventory report', need: cycle ? 'required' : 'wanted', auto: pallets > 0, detail: pallets ? `${pallets.toLocaleString()} pallets` : 'nothing uploaded yet — without it nothing is compared, so no variances and no second counts',
+  item({ key: 'report', title: 'Upload the inventory report', need: cycle ? 'optional' : 'wanted', auto: pallets > 0, detail: pallets ? `${pallets.toLocaleString()} pallets` : 'nothing uploaded yet — without it nothing is compared, so no variances and no second counts',
     how: ['Export the on-hand report from the ERP, with Pallet ID, SKU, Qty and Location (Cost too, for money thresholds).', 'Settings → Lists & racking → Inventory report, choose the file, press Upload.', 'Upload it again the night before if stock moved: the newest copy is what the count compares against.'],
     guide: g('12--upload-the-bin-list-and-the-inventory-report'), goto: to('/settings', 'lists', 'reportCard'), label: 'Report' });
   if (!cycle) item({ key: 'blocks', title: 'Pair the aisles that share racking', auto: blocks > 0, detail: blocks ? `${blocks} racking block${blocks === 1 ? '' : 's'} of more than one aisle` : 'every aisle is its own block — two teams can work both sides of one rack',

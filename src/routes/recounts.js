@@ -419,8 +419,11 @@ export function tasksForTeam(sessionId, team) {
     .all(id, t, t, t, t)
     .map((r) => ({ id: r.id, bin: r.bin, palletId: r.pallet_id, round: r.reason === 'CYCLE' ? 1 : (Number(r.round) === 3 ? 3 : 2),
                    reason: Number(r.round) === 3 ? `Third count — ${REASONS[r.reason] || r.reason}` : (REASONS[r.reason] || r.reason),
-                   kind: r.reason === 'CYCLE' ? 'cycle' : 'recount', mine: r.team === t, status: r.status }))
-    .sort((a, b) => Number(b.mine) - Number(a.mine) || distance(a.bin) - distance(b.bin) || a.bin.localeCompare(b.bin, undefined, { numeric: true }));
+                   kind: r.reason === 'CYCLE' ? 'cycle' : 'recount', mine: r.team === t, status: r.status, batch: r.batch_id || 0 }))
+    /* a cycle list is walked in the order it was sent out: list by list, bin by bin */
+    .sort((a, b) => Number(b.mine) - Number(a.mine)
+      || (a.kind === 'cycle' && b.kind === 'cycle' ? (a.batch - b.batch) || (a.id - b.id) : 0)
+      || distance(a.bin) - distance(b.bin) || a.bin.localeCompare(b.bin, undefined, { numeric: true }));
 }
 
 export function takeRecount(sessionId, recountId, team) {
@@ -435,6 +438,24 @@ export function takeRecount(sessionId, recountId, team) {
   } else if (r.reason !== 'CYCLE' && r.first_team && r.first_team === t) throw Object.assign(new Error('a different team must do the second count'), { status: 409 });
   db.prepare("UPDATE recounts SET team = ?, status = 'taken', taken_at = COALESCE(taken_at, ?) WHERE id = ?").run(t, now(), r.id);
   return db.prepare('SELECT * FROM recounts WHERE id = ?').get(r.id);
+}
+
+/**
+ * A counter hands a cycle bin back - cannot get to it, or out of time - so the
+ * next person on the program is offered it. A bin on a list made for one person
+ * stays theirs; a bin with lines counted on it already is not handed back.
+ */
+export function leaveRecount(sessionId, recountId, team) {
+  const t = norm(team);
+  const r = db.prepare('SELECT * FROM recounts WHERE id = ? AND session_id = ?').get(Number(recountId), Number(sessionId));
+  if (!r) throw Object.assign(new Error('recount not found'), { status: 404 });
+  if (r.reason !== 'CYCLE' || r.status !== 'taken' || r.team !== t) return { ...r, released: false };
+  let forOne = '';
+  try { forOne = JSON.parse(db.prepare('SELECT scope FROM cycle_batches WHERE id = ?').get(r.batch_id)?.scope || '{}').team || ''; } catch { /* no scope */ }
+  const counted = db.prepare('SELECT COUNT(*) n FROM counts WHERE session_id = ? AND recount_id = ? AND voided = 0').get(r.session_id, r.id).n;
+  if (forOne || counted) return { ...r, released: false };
+  db.prepare("UPDATE recounts SET team = NULL, status = 'open', taken_at = NULL WHERE id = ?").run(r.id);
+  return { ...db.prepare('SELECT * FROM recounts WHERE id = ?').get(r.id), released: true };
 }
 
 export function finishRecount(sessionId, recountId, team) {

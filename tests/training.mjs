@@ -52,7 +52,7 @@ const wall = await text('/api/admin/training/print/wall?size=big');
 const svgs = (wall.match(/<svg/g) || []).length;
 check('The wall prints every rack label, pallet label, team card and badge as a barcode', svgs === 18 + 18 + 3 + 8 && /T01A001/.test(wall) && /TRN-9999/.test(wall) && /S1-DS01/.test(wall) && /TRN-01/.test(wall) && /Marcus Obi/.test(wall), `${svgs} barcodes`);
 check('…with the torn label, the two-label skid and the trainer\'s key', /TORN|class="torn"/.test(wall) && /ONE OF TWO ON THIS SKID/.test(wall) && /trainer's key/.test(wall) && /Hang under rack <b>T01A006<\/b>/.test(wall));
-check('The trainer\'s key has the cycle count practice: every bin on the list with its lesson', /Cycle count practice/.test(wall) && ['T01A002', 'T01A003', 'T01A007', 'T01B001', 'T02A004', 'T02A006'].every((b) => new RegExp(`<td><b>${b}</b></td><td>[^<]*(<br>[^<]*)*</td><td>[^<]*(Bin done|EMPTY)`).test(wall) || wall.includes(b)) && /the person is the team/.test(wall));
+check('The trainer\'s key has the cycle count practice: every bin on the list with its lesson', /Cycle count practice/.test(wall) && ['T01A002', 'T01A003', 'T01A007', 'T01B001', 'T02A004', 'T02A006'].every((b) => new RegExp(`<td><b>${b}</b></td><td>[^<]*(<br>[^<]*)*</td><td>[^<]*(Next bin|EMPTY)`).test(wall) || wall.includes(b)) && /the person is the team/.test(wall));
 check('Small labels for a desk, and one part at a time', /class="small"/.test(await text('/api/admin/training/print/wall?size=small')) && !/Rack labels/.test(await text('/api/admin/training/print/wall?part=teams')));
 const two = await text('/api/admin/training/print/pocket-card?lang=en&teams=S1-DS01,S1-DS01,S1-DS02,INV,S2-RT05');
 const backs = [...two.matchAll(/class="pc back" data-team="([^"]+)"/g)].map((m) => m[1]);
@@ -117,7 +117,7 @@ const firstTask = myList.tasks[0];
 await post(`/api/sessions/${st0.cycle.id}/counts`, [{ clientId: 'cy1', palletId: 'TRN-1002', qty: 32, location: 'T01A002', team: 'TRN-07', deviceId: 'TRAIN-CYC', recountId: firstTask.id, scannedAt: new Date().toISOString() },
   { clientId: 'cy2', palletId: 'TRN-1003', qty: 28, location: 'T01A002', team: 'TRN-07', deviceId: 'TRAIN-CYC', recountId: firstTask.id, scannedAt: new Date().toISOString() }], CG);
 await post(`/api/sessions/${st0.cycle.id}/recounts/${firstTask.id}/done`, { team: 'TRN-07' }, CG);
-check('…counts the first bin and taps Bin done: one of six done', (await get('/api/admin/training')).cycle.done === 1);
+check('…counts the first bin and taps Next bin: one of six done', (await get('/api/admin/training')).cycle.done === 1);
 
 /* ---------------- the next class ---------------- */
 r = await post('/api/admin/training/reset', {});

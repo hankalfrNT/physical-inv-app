@@ -303,14 +303,12 @@ try {
 
   await signIn('/settings');
   await pick(sess.id);
-  await sub('start');  await saveCard(desk, '#startSteps', 'settings-getting-started');
-  await pick(blank.id);
-  await sub('start');  await saveCard(desk, '#startSteps', 'settings-getting-started-new');
-  await pick(sess.id);
   await sub('start');
+  // the site settings check is a fold at the foot of the Get ready list
+  await desk.evaluate(() => { const d = document.getElementById('readyCard'); if (d) d.open = true; }); await wait(400);
   await saveCard(desk, '#readyList', 'settings-ready', 14);
   await saveCard(desk, '#countdayList', 'settings-countday', 14);
-  await sub('gun');    await saveCard(desk, '#fPalletMode', 'settings-count-session');
+  await sub('start');  await saveCard(desk, '#fPalletMode', 'settings-count-session');
   await saveCard(desk, '#stepOrder', 'settings-scanner-screen');
   await saveCard(desk, '#btnBookTemplate', 'settings-barcode-book');
   await saveCard(desk, '#deviceTable', 'settings-scanners');
@@ -550,7 +548,7 @@ try {
   }
 
   /* ---------- Practice data: every login's practice, for an admin ---------- */
-  await desk.goto(BASE + '/practice');
+  await desk.goto(BASE + '/testing?show=practice');
   await desk.waitForSelector('#pdTable tbody tr', { timeout: 15000 }).catch(() => {}); await wait(1200);
   await desk.click('#pdTable tr[data-run] button.linkish').catch(() => {}); await wait(400);
   await saveCard(desk, '#pdTable', 'practice-data', 10);
@@ -567,7 +565,7 @@ try {
     const list = Array.isArray(asg) ? asg : [];
     const done = list.find((a) => a.team !== '1' && a.status === 'active') || list.find((a) => a.team !== '1');
     if (done) await post(`/api/admin/sessions/${sess.id}/assignments/${done.id}`, { status: 'done' }).catch(() => {});
-    await desk.goto(BASE + '/admin#reports');
+    await desk.goto(BASE + '/inventory#reports');
     await desk.waitForSelector('#scrMain.active', { state: 'attached' }); await wait(1500);
     await desk.evaluate((id) => window.appApi.pickSession && window.appApi.pickSession(id), sess.id); await wait(2500);
     await saveCard(desk, '#archiveTable', 'dashboard-filed', 6);
@@ -732,7 +730,7 @@ try {
     await wait(300);
   };
   await top();
-  await gun.click('#btnSameLabel'); await wait(700);
+  await gun.click('#btnMore'); await gun.click('#btnSameLabel'); await wait(700);
   await top();
   await save(gun, 'gun-second-label-ask');
   await scan('OLD-TAG-88'); await wait(500);
@@ -776,7 +774,7 @@ try {
     await wait(800);
   }
 
-  await gun.click('#btnHistory'); await wait(1200);
+  await gun.click('#btnMore'); await gun.click('#btnHistory'); await wait(1200);
   if (await gun.$('#scrHistory.active')) await save(gun, 'gun-history');
   await gun.close();
 

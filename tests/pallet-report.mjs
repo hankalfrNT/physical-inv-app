@@ -63,7 +63,7 @@ const errors = [];
 const open = async (width, height) => {
   const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${BASE}/admin#reports`);
+  await page.goto(`${BASE}/inventory#reports`);
   await signIn(page);
   await pickSession(page, S);
   await page.evaluate(() => window.appApi.showSub('reports'));

@@ -68,7 +68,7 @@
         <div class="hint" style="margin-top:0">
           The full counts, with how far each got. <b>Open on the dashboard</b> puts one in the picker and takes you to its live
           view; <b>Scanners land here</b> makes it the count every gun opens on at sign-on; <b>Close</b> ends it (its reports stay).
-          The count's options — pallet check, thresholds, approvals, the map — are under <b>Settings → Count setup → Count session</b>.
+          <b>Get ready</b> opens the count's checklist; its options are under <b>Settings → Scanners</b>.
         </div>
         <div class="feedback" id="fcMsg"></div>
         <div class="scroll" style="margin-top:10px"><table id="fcTable"></table></div>
@@ -78,24 +78,16 @@
       <div data-sub="new" data-sub-label="New count">
       <div class="card">
         <h2>Start a new full count</h2>
-        <div class="hint" style="margin-top:0">
-          Name it after the date. It opens empty: upload the bin list and the inventory report under <b>Settings → Lists &amp;
-          racking</b>, set its options under <b>Settings → Count setup</b>, build the counting plan under <b>Teams &amp; crew</b>.
-          The <b>Set-up</b> tab here lists what it still needs.
-        </div>
+        <div class="hint" style="margin-top:0">Name it after the date. Both files can wait — the <b>Get ready</b> list on Settings → Count rules tracks what is still missing.</div>
         <div class="inline" style="margin-top:10px">
           <div><label for="fNewName">Name</label><input id="fNewName" placeholder="e.g. Q4 2026 physical"></div>
-          <div class="auto"><button class="primary fit" id="btnCreate">Create</button></div>
+        </div>
+        <div class="inline" style="margin-top:12px">
+          <div><label for="fNewBins">Bin list <span style="text-transform:none;letter-spacing:0">— optional</span></label><input type="file" id="fNewBins" accept=".csv,.tsv,.txt,.xlsx,.xlsm"></div>
+          <div><label for="fNewPallets">Inventory report <span style="text-transform:none;letter-spacing:0">— optional, what the count is compared against</span></label><input type="file" id="fNewPallets" accept=".csv,.tsv,.txt,.xlsx,.xlsm"></div>
+          <div class="auto"><button class="primary fit" id="btnCreate">Create count</button></div>
         </div>
         <div class="feedback" id="newMsg"></div>
-      </div>
-      </div>
-
-      <div data-sub="setup" data-sub-label="Set-up">
-      <div class="card">
-        <h2>What this count still needs <span class="muted" id="setupSub"></span></h2>
-        <div class="hint" style="margin-top:0">Worked out from the data, not from ticks: red is required before anyone can scan, amber is strongly wanted, gray is a nicety. Each step links to where it is done.</div>
-        <div class="setuplist" id="setupList"></div>
       </div>
       </div>
     </section>

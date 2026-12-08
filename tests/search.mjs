@@ -55,7 +55,7 @@ const palRow = group(pal, 'Pallets').rows[0];
 check('...with what the report expected and what was counted, so the answer is right there',
   /report: 100/.test(palRow.detail) && /counted: 88/.test(palRow.detail), palRow.detail);
 check('...and who counted it', /team 3/.test(palRow.detail), palRow.detail);
-check('...and it knows where that lives in the app', palRow.goto.page === '/admin' && palRow.goto.sub === 'reports', JSON.stringify(palRow.goto));
+check('...and it knows where that lives in the app', palRow.goto.page === '/inventory' && palRow.goto.sub === 'reports', JSON.stringify(palRow.goto));
 
 check('A pallet is found by its item number too', /SR-1001/.test(titles(await find('SKU-7788'), 'Pallets')));
 check('...and by a word from its description', /SR-1002/.test(titles(await find('ground beef'), 'Pallets')));

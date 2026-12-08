@@ -10,7 +10,8 @@
  *
  * Off is hidden, not forbidden: a login's role still says what it may use,
  * and the data behind a hidden page is untouched. The count itself - the
- * Full Counts page, the dashboard's progress, team plan and second counts,
+ * Full Counts page, the dashboard's progress and team plan, the second counts
+ * on Inventory Control,
  * Teams & crew, Settings and the guide - is always on.
  */
 import { db } from '../db.js';
@@ -21,8 +22,8 @@ export const FEATURES = [
   ['missing', 'Not in Location', 'The Not in Location page with its find desk, and the job on the scanners'],
   ['map', 'Map', 'The Map tab on the dashboard'],
   ['alerts', 'Alerts', 'The Alerts tab on the dashboard - SOS calls and scanners that stopped. Leave it on while scanners are counting'],
-  ['adjust', 'Adjustments', 'The Adjustments tab on the dashboard'],
-  ['reports', 'Reports', 'The Reports tab on the dashboard'],
+  ['adjust', 'Adjustments', 'The Adjustments tab on Inventory Control'],
+  ['reports', 'Reports', 'The Reports tab on Inventory Control'],
   ['testing', 'Testing Suite', 'The practice page, with its own scanner and count'],
 ];
 export const FEATURE_KEYS = FEATURES.map(([k]) => k);

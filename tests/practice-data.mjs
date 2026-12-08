@@ -79,7 +79,8 @@ await page.goto(`${BASE}/practice`);
 await signIn(page);
 await page.waitForSelector('#pdTable tbody tr', { timeout: 8000 });
 const side = clean(await page.textContent('#navTabs'));
-check('Practice data is in the sidebar under Learn, for the admin', /Learn.*Practice data/.test(side), side.slice(side.indexOf('Learn'), side.indexOf('Learn') + 60));
+check('Every login\'s practice is a card on the Testing Suite for the admin — the old address lands there, and the sidebar has no page for it',
+  /\/testing\?show=practice/.test(page.url()) && await page.isVisible('#practiceDataCard') && !/Practice data/.test(side), page.url());
 const tiles = clean(await page.textContent('#pdTiles'));
 check('The tiles: people, runs, on a run now, lines', /2.*People who have practiced.*3.*Runs.*2.*On a run now.*\d+.*Lines counted/.test(tiles), tiles);
 let rows = await page.$$eval('#pdTable tbody tr[data-run]', (trs) => trs.map((tr) => [...tr.children].map((td) => td.textContent.trim())));
@@ -115,7 +116,7 @@ await sup.goto(`${BASE}/practice`);
 await signIn(sup, { user: 'MARCUS-OBI', password: 'dock-side-77' });
 await sup.waitForTimeout(1500);
 const supSide = clean(await sup.textContent('#navTabs'));
-check('A supervisor has no Practice data in the sidebar and is sent on from the page', !/Practice data/.test(supSide) && !/\/practice$/.test(sup.url()), sup.url());
+check('A supervisor has no Practice data in the sidebar, and no card on the Testing Suite', !/Practice data/.test(supSide) && !(await sup.isVisible('#practiceDataCard')) && !/\/practice$/.test(sup.url()), sup.url());
 check('No script errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 const passed = results.filter(Boolean).length;

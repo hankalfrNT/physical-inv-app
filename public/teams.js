@@ -804,46 +804,7 @@
   for (const b of document.querySelectorAll('#shiftView button')) b.onclick = () => { shiftView = b.dataset.shift; render(); };
   $('fDeptView').onchange = () => { deptView = $('fDeptView').value; render(); };
 
-  /* ------------------------------------------------- the counting plan
-     Which team takes which aisle, uploaded against a count: teams are the
-     site's, the plan is the count's, so the card carries its own picker. */
-  let planSessions = [];
-  async function loadPlanSessions() {
-    planSessions = (await apiJson('/api/admin/sessions')).filter((x) => x.mode !== 'cycle' && !x.practice);
-    const sel = $('fPlanSession');
-    const prior = sel.value;
-    sel.innerHTML = '';
-    for (const x of planSessions) {
-      const o = document.createElement('option');
-      o.value = x.id; o.textContent = `#${x.id} — ${x.name} (${x.status})`;
-      sel.appendChild(o);
-    }
-    if (!planSessions.length) sel.innerHTML = '<option value="">No full counts yet — make one under Settings</option>';
-    else if ([...sel.options].some((o) => o.value === prior)) sel.value = prior;
-  }
-  (() => {
-    const box = $('colGuide-plan');
-    box.innerHTML = '<div><b>Columns</b> — matched by name, any order, extra columns ignored. &nbsp; <a href="/templates/plan-template.csv" download="plan-template.csv">⬇ Download a sample plan-template.csv</a></div>'
-      + '<div class="cols"><code class="req" title="team number">Team (required)</code><code class="req" title="the full aisle code from the bin list">Aisle (required)</code><code class="req" title="A-C, D-F, or A-F">Levels (required)</code><code title="001 end, or far end">Start</code></div>'
-      + '<div class="note"><b>Team</b>: team number · <b>Aisle</b>: the full aisle code from the bin list, e.g. F01 — a bare number is refused when it could mean two aisles (A01 / F01) · <b>Levels</b>: which levels the team counts, by equipment: A-C, D-F, or A-F for every level. · <b>Start</b> (optional): <i>far end</i> starts the team at the far end of the aisle — two teams on the same aisle and levels, one from each end, meet in the middle. Upload the count\'s bin list first (Settings → Lists & racking).</div>';
-  })();
-  $('btnUpload-plan').onclick = async () => {
-    const out = $('uploadMsg-plan');
-    const sid = Number($('fPlanSession').value) || 0;
-    const file = $('fFile-plan').files[0];
-    if (!sid) return msg(out, 'err', 'Pick the count the plan is for', 'A full count — make one under Settings → Count setup.');
-    if (!file) return msg(out, 'err', 'Choose a file first');
-    msg(out, 'warn', `Reading ${file.name}…`);
-    try {
-      const stats = await apiJson(`/api/admin/sessions/${sid}/master?kind=plan&replace=${$('fReplace-plan').checked ? 1 : 0}`,
-        { method: 'POST', headers: { 'content-type': 'text/csv' }, body: await fileToCsv(file) });
-      const t = stats.totals;
-      msg(out, 'ok', `Imported ${stats.rows.toLocaleString()} rows from ${file.name}`,
-        `Count #${sid} now has ${t.assignments} planned aisle assignments across ${t.aisles} aisles` +
-        (stats.skipped ? ` · ${stats.skipped} row(s) skipped (${stats.skippedNoLevels ? stats.skippedNoLevels + ' with no levels; ' : ''}missing required column, or unknown aisle)` : ''));
-      $('fFile-plan').value = '';
-    } catch (err) { msg(out, 'err', 'Upload failed', err.message); }
-  };
+  /* The counting plan is uploaded on the Dashboard's Team plan, beside the board it fills. */
 
   $('btnAddRule').onclick = () => { state.config.levelRules.push({ levels: '', requires: [] }); renderRules(); };
   $('btnSaveRules').onclick = async () => {
@@ -876,7 +837,6 @@
     // a login with only the Gear sizes tab has no crew list to load
     if (api.canTab('/teams', 'crew') || api.canTab('/teams', 'rules')) refresh().catch(() => show('login'));
     if (document.querySelector('[data-sub="gear"].active')) loadGear().catch((err) => msg($('gearMsg'), 'err', err.message));
-    loadPlanSessions().catch(() => {});
   });
   document.addEventListener('DOMContentLoaded', () => { api.start().catch(() => show('login')); });
 })();

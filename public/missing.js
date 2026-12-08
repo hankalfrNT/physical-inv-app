@@ -43,7 +43,7 @@
     }
     const link = deskLink(m);
     const asWindow = deskMode === 'window';
-    $('fdDeskUrlNote').textContent = deskUrl ? `Pallet system: ${deskUrl}${asWindow ? ' · opens in its own window' : deskMode === 'proxy' ? ' · shown through this app' : ''}` : 'No pallet system address set — an admin can set it under Settings → Integrations → Pallet system. The strip above works without it.';
+    $('fdDeskUrlNote').textContent = deskUrl ? `Pallet system: ${deskUrl}${asWindow ? ' · opens in its own window' : deskMode === 'proxy' ? ' · shown through this app' : ''}` : 'No pallet system address set — an admin can set it under Settings → Connections → Pallet system. The strip above works without it.';
     $('fdDeskOpen').hidden = !deskUrl || asWindow;
     $('fdDeskOpen').href = link || '#';
     $('fdDeskWindow').hidden = !deskUrl || !asWindow;

@@ -63,7 +63,7 @@ export function searchAll(sessionId, rawQ) {
         p.lot ? `lot ${p.lot}` : '',
         p.source ? `system ${p.source}` : '',
       ].filter(Boolean).join(' · '),
-      goto: { page: '/admin', sub: 'reports' },
+      goto: { page: '/inventory', sub: 'reports' },
     })));
 
     /* Counted but never on the report - the pallets a supervisor is most often
@@ -79,7 +79,7 @@ export function searchAll(sessionId, rawQ) {
     add(some(strays, 'Counted, not on the report', (c) => ({
       title: c.pallet_id,
       detail: `${c.qty} in ${c.location_code} · team ${c.team}${c.label_issue ? ' · label problem' : ''} · ${c.scanned_at.slice(0, 16).replace('T', ' ')}`,
-      goto: { page: '/admin', sub: 'reports' },
+      goto: { page: '/inventory', sub: 'reports' },
     })));
 
     /* ---------------- bins ---------------- */
@@ -111,7 +111,7 @@ export function searchAll(sessionId, rawQ) {
     add(some(lots, 'Lots', (r) => ({
       title: r.lot,
       detail: `${r.lines} line(s), ${r.qty} counted · ${String(r.bins).split(',').slice(0, 6).join(', ')}`,
-      goto: { page: '/admin', sub: 'reports', focus: 'fLotSearch', value: r.lot, press: 'btnFindLot' },
+      goto: { page: '/inventory', sub: 'reports', focus: 'fLotSearch', value: r.lot, press: 'btnFindLot' },
     })));
 
     /* ---------------- aisles, and who is in them ---------------- */
@@ -139,7 +139,7 @@ export function searchAll(sessionId, rawQ) {
     add(some(recounts, 'Second counts', (r) => ({
       title: `${r.bin}${r.pallet_id ? ' · ' + r.pallet_id : ''}`,
       detail: `${r.reason} · ${r.status}${r.team ? ' · team ' + r.team : ''}`,
-      goto: { page: '/admin', sub: 'second' },
+      goto: { page: '/inventory', sub: 'second' },
     })));
 
     /* ---------------- adjustments waiting to be signed ---------------- */
@@ -151,7 +151,7 @@ export function searchAll(sessionId, rawQ) {
     add(some(adjustments, 'Adjustments', (a) => ({
       title: `${a.pallet_id} ${a.variance_qty > 0 ? '+' : ''}${a.variance_qty}`,
       detail: [a.sku, a.location, a.status, a.reason, a.decided_by && `signed by ${a.decided_by}`].filter(Boolean).join(' · '),
-      goto: { page: '/admin', sub: 'adjust' },
+      goto: { page: '/inventory', sub: 'adjust' },
     })));
 
     /* ---------------- what the office said to the floor ---------------- */

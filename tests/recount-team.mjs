@@ -100,7 +100,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/settings#gun`);
+await page.goto(`${BASE}/settings#start`);
 await signIn(page);
 await pickSession(page, S);
 await page.waitForTimeout(800);
@@ -113,7 +113,7 @@ await page.fill('#fRecountTeam', '91');
 await page.click('#btnSaveSettings');
 await page.waitForTimeout(900);
 check('…and a new team is saved', (await get(`/api/admin/sessions`)).find((x) => x.id === S).recount_team === '91');
-await page.goto(`${BASE}/admin#second`);
+await page.goto(`${BASE}/inventory#second`);
 await page.waitForSelector('#scrMain.active');
 await page.addStyleTag({ content: '[data-sub] { display: block !important; }' });
 await pickSession(page, S);

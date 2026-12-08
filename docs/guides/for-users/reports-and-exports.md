@@ -1,6 +1,6 @@
 # Reports and exports — every download on Reports and Adjustments
 
-**Role:** Inventory control, count supervisors, anyone who reports on a count  **Login profile:** your own login, with *Downloads* for the files  **Pages:** Dashboard → Adjustments, Dashboard → Reports (the same tabs are under Inventory Control)  **Functions:** what each export button downloads, its file, and every column on it
+**Role:** Inventory control, count supervisors, anyone who reports on a count  **Login profile:** your own login, with *Downloads* for the files  **Pages:** Inventory Control → Adjustments, Inventory Control → Reports (the same tabs are under Inventory Control)  **Functions:** what each export button downloads, its file, and every column on it
 
 Every button on the **Adjustments** and **Reports** tabs that gives you a file, what is in it,
 and when to use which. Every export is of the count picked at the top of the page — pick the
@@ -60,7 +60,7 @@ count first.
 
 ## 3 — Adjustments: Positive and negative — Download this list (CSV)
 
-**Dashboard → Adjustments → Positive and negative.** Pick **Positive**, **Negative** or **All**
+**Inventory Control → Adjustments → Positive and negative.** Pick **Positive**, **Negative** or **All**
 (the two tiles at the top pick a side too), then **Download this list (CSV)**.
 
 It downloads exactly the lines on screen, with *Hide lines already in the ERP* applied if it is
@@ -80,7 +80,7 @@ ticked: `adjustments-positive-session-12.csv`, `-negative-` or `-all-`.
 
 ## 4 — Adjustments: the ERP worksheet (CSV)
 
-**Dashboard → Adjustments → Positive and negative → Download the ERP worksheet (CSV).** Every
+**Inventory Control → Adjustments → Positive and negative → Download the ERP worksheet (CSV).** Every
 positive and negative line on the count, whatever side is on screen: `erp-worksheet-session-12.csv`.
 
 | Column | What it is |
@@ -101,7 +101,7 @@ changes only by being counted.
 
 ## 5 — Adjustments: ERP upload, an aisle at a time (Excel)
 
-**Dashboard → Adjustments → ERP upload, an aisle at a time.** A row for every aisle — its lines,
+**Inventory Control → Adjustments → ERP upload, an aisle at a time.** A row for every aisle — its lines,
 how many are uploaded, and whether it is still being counted. **⬇ Excel** on a row downloads that
 aisle: `Q3-wall-to-wall-aisle-F01-for-ERP-2026-10-20.xlsx`.
 
@@ -127,7 +127,7 @@ line as it was.
 
 ## 6 — Adjustments: Adjustments CSV
 
-**Dashboard → Adjustments → Adjustments → Adjustments CSV** — the approval record, when the count
+**Inventory Control → Adjustments → Adjustments → Adjustments CSV** — the approval record, when the count
 asks for approvals: `adjustments-session-12.csv`.
 
 | Column | What it is |
@@ -142,7 +142,7 @@ asks for approvals: `adjustments-session-12.csv`.
 
 ## 7 — Reports: Fix list CSV and Labels only (CSV)
 
-**Dashboard → Reports → Fix list.** **Fix list CSV** is everything reported from the floor:
+**Inventory Control → Reports → Fix list.** **Fix list CSV** is everything reported from the floor:
 `fix-list-session-12.csv`.
 
 | Column | What it is |
@@ -162,7 +162,7 @@ readable*), *sku*, *description*, *qty*, *team*, *device_id*, *comments*, *scann
 
 ## 8 — Reports: Filed as the count goes, and the Final report
 
-**Dashboard → Reports → Filed as the count goes.** Each aisle a team hands back as complete is
+**Inventory Control → Reports → Filed as the count goes.** Each aisle a team hands back as complete is
 filed at once, as plain CSV files, so a count that stops halfway already has every finished aisle
 written down. The table lists each filing with a download link for each file:
 
@@ -174,7 +174,7 @@ written down. The table lists each filing with a download link for each file:
 
 ## 9 — Reports: Export everything (Excel)
 
-**Dashboard → Reports → Pallet report → Export everything (Excel).** One workbook with every table
+**Inventory Control → Reports → Pallet report → Export everything (Excel).** One workbook with every table
 the app keeps for the count, in plain words: `Q3-wall-to-wall-2026-10-20.xlsx`.
 
 | Sheet | What is on it |
@@ -198,7 +198,7 @@ the app keeps for the count, in plain words: `Q3-wall-to-wall-2026-10-20.xlsx`.
 
 ## 10 — Reports: Pallet report CSV
 
-**Dashboard → Reports → Pallet report → Pallet report CSV** — the whole pallet report, every row
+**Inventory Control → Reports → Pallet report → Pallet report CSV** — the whole pallet report, every row
 whatever the filters show: `pallets-session-12.csv`.
 
 | Column | What it is |
@@ -219,7 +219,7 @@ Status, ERP upload**.
 
 ## 11 — Reports: Raw counts CSV
 
-**Dashboard → Reports → Pallet report → Raw counts CSV** — every scan line exactly as it was
+**Inventory Control → Reports → Pallet report → Raw counts CSV** — every scan line exactly as it was
 recorded, voided ones included: `counts-session-12.csv`.
 
 | Column | What it is |
@@ -239,20 +239,20 @@ recorded, voided ones included: `counts-session-12.csv`.
 
 ## 12 — Reports: Exceptions CSV
 
-**Dashboard → Reports → Pallet report → Exceptions CSV** — the same columns as the raw counts, only
+**Inventory Control → Reports → Pallet report → Exceptions CSV** — the same columns as the raw counts, only
 the lines that were flagged: a pallet not on the report, a bin not on the list, outside the team's
 aisle, counted twice, a reason picked on a warning, or a label that would not scan:
 `exceptions-session-12.csv`.
 
 ## 13 — Reports: Uncounted bins CSV
 
-**Dashboard → Reports → Pallet report → Uncounted bins CSV** — every bin on the list with no count
+**Inventory Control → Reports → Pallet report → Uncounted bins CSV** — every bin on the list with no count
 at all: *aisle*, *code* (the bin), *zone*. `uncounted-bins-session-12.csv`. An empty bin recorded as
 *EMPTY* is counted, so it is not on it.
 
 ## 14 — Reports: Count sheets (printable)
 
-**Dashboard → Reports → Count sheets.** Not a download: **Open a printable sheet** opens a page to
+**Inventory Control → Reports → Count sheets.** Not a download: **Open a printable sheet** opens a page to
 print, for counting on paper.
 
 - **Aisle** and **Levels** narrow it (*F01*, *A-C*); blank is the whole site.

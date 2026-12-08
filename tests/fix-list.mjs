@@ -6,7 +6,7 @@
  * and stays there until a supervisor marks it fixed. Offline it queues.
  */
 import { chromium } from 'playwright-core';
-import { signIn, pickSession } from './helpers.mjs';
+import { signIn, pickSession, more, offered } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -41,9 +41,9 @@ await gun.click('#btnStart');
 await gun.waitForSelector('#scrScan.active', { timeout: 8000 });
 const scan = async (v) => { await gun.fill('#fScan', v); await gun.press('#fScan', 'Enter'); await gun.waitForTimeout(400); };
 
-check('The counting screen has "Report a problem"', await gun.isVisible('#btnIssue'));
+check('The counting screen has "Report a problem"', await offered(gun, '#btnIssue'));
 await scan('X-1');
-await gun.click('#btnIssue');
+await more(gun, '#btnIssue');
 await gun.waitForTimeout(400);
 check('It opens on the pallet and bin in hand', await gun.isVisible('#scrIssue') && /X-1/.test(await gun.textContent('#issueWhere')));
 const kinds = await gun.$$eval('#issueKinds button', (bs) => bs.map((b) => b.textContent));
@@ -72,7 +72,7 @@ check('…and the pallet that was scanned to confirm it', first.confirmed === 'X
 await ctx.setOffline(true);
 await gun.evaluate(() => window.dispatchEvent(new Event('offline')));
 await scan('X-2');
-await gun.click('#btnIssue'); await gun.waitForTimeout(300);
+await more(gun, '#btnIssue'); await gun.waitForTimeout(300);
 await gun.click('#issueKinds button:has-text("blocked")'); await gun.waitForTimeout(200);
 await gun.click('#issueReasons button:has-text("Trailer")'); await gun.waitForTimeout(300);
 await gun.fill('#fIssueScan', 'X-2'); await gun.press('#fIssueScan', 'Enter'); await gun.waitForTimeout(400);

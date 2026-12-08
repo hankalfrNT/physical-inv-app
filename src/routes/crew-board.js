@@ -8,7 +8,7 @@
  * and nobody who is not on a team.
  *
  * The site works two shifts - 1st 6am-2pm and 2nd 2pm-10pm unless an admin
- * sets other hours under Settings → Site & systems → Crew board. A team's
+ * sets other hours under Settings → Site → Crew board. A team's
  * shift is what Teams & crew says it is; a team with no shift set takes its
  * members' shift when they all share one. The shift on now comes from the
  * warehouse's clock, not the browser's, against those hours.
@@ -72,7 +72,7 @@ export function shiftNow(minutes = localMinutes(), shifts = shiftTimes()) {
 }
 
 /* ------------------------------------------------------------ what the screen shows
- * An admin decides, under Settings → Site & systems → Crew board: which shift
+ * An admin decides, under Settings → Site → Crew board: which shift
  * (the one on now by the clock, or a fixed one), what each team card carries,
  * and whether the list scrolls by itself for a screen nobody touches. */
 const SPEEDS = { slow: 18, normal: 36, fast: 70 };

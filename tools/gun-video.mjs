@@ -304,6 +304,7 @@ try {
   say('A pallet with more than one label', 'Two loads on one pallet, each with its own label. Seen after counting the first, '
     + 'the counter taps <b>Another label on the pallet just counted</b>: the gun keeps the bin, and the label is scanned '
     + 'and counted <b>with its own quantity</b> — then <b>Done</b>.');
+  await tap('#btnMore');
   await tap('#btnSameLabel');
   await beat(1200);
   await scan('OLD-TAG-4471');
@@ -379,6 +380,7 @@ try {
   /* -------------------------------------------------------- 9. a wrong line */
   say('Fixing a mistake', 'Everything this scanner counted is one tap away, and a wrong line can be voided on the spot. '
     + 'It comes out of the totals; the dashboard keeps the record that it was voided and by whom.');
+  await tap('#btnMore');
   await tap('#btnHistory');
   await beat(3000);
   await gun().click('#histList button:has-text("Void")').catch(() => {});

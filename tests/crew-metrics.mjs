@@ -86,7 +86,7 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('dialog', (dd) => dd.accept());
-await page.goto(`${BASE}/admin#reports`);
+await page.goto(`${BASE}/inventory#reports`);
 await signIn(page);
 await expandSubTabs(page);
 await pickSession(page, S);

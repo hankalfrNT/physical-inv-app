@@ -91,7 +91,7 @@ check('…click the chip and it is gone, and saved', (await get(`/api/admin/sess
 check('…the card says what it saved, in words', /Shift 06:00–14:30/.test(clean(await page.textContent('#clockMsg'))), clean(await page.textContent('#clockMsg')));
 await page.goto(`${BASE}/admin`); await page.waitForSelector('#scrMain.active'); await pickSession(page, sid); await page.waitForTimeout(1500);
 const strip = clean(await page.textContent('#countClock'));
-check('The dashboard clock strip shows the hours, and where they are set', /Shift 06:00–14:30/.test(strip) && /Settings → Count setup/.test(strip), strip.slice(-160));
+check('The dashboard clock strip shows the hours, and where they are set', /Shift 06:00–14:30/.test(strip) && /Settings → Count rules/.test(strip), strip.slice(-160));
 check('No page errors', !errors.length, errors.join(' | '));
 await browser.close();
 

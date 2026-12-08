@@ -385,7 +385,7 @@
                 <div class="auto"><button class="fit ghost" id="btnRosterDocx">⬇ roster (.docx)</button></div>
               </div>
               <div class="hint" style="margin-top:4px">The employees uploaded on Teams &amp; crew. Tick each person as they finish the wall; it keeps who ticked them and when. <b>On the wall</b> shows when their badge signed on to the training count.</div>
-              <div class="table-wrap" style="margin-top:8px; max-height: 420px; overflow:auto"><table class="data" id="rosterTable"><thead><tr><th>Trained</th><th>Clock-in</th><th>Name</th><th>Shift</th><th>Team</th><th>Dept</th><th>On the wall</th><th>Ticked</th></tr></thead><tbody></tbody></table></div>
+              <div class="table-wrap" style="margin-top:8px; max-height: 420px; overflow:auto"><table class="data" id="rosterTable" data-tools="sort"><thead><tr><th>Trained</th><th>Clock-in</th><th>Name</th><th>Shift</th><th>Team</th><th>Dept</th><th>On the wall</th><th>Ticked</th></tr></thead><tbody></tbody></table></div>
             </details>
           </div>
 
@@ -444,7 +444,7 @@
             <div class="feedback" id="optMsg"></div>
             <h3>Set for the whole site, so not changed here</h3>
             <div class="hint" style="margin-top:0">
-              The <b>Teams channel</b> (Settings → Integrations), the <b>stopped-scanning alert</b> (Settings → Scanners), and the scanner screen —
+              The <b>Teams channel</b> (Settings → Connections), the <b>stopped-scanning alert</b> (Settings → Scanners), and the scanner screen —
               <b>large text</b>, <b>full screen</b>, the question order (Settings → Scanners) — apply to every scanner,
               so changing them for a test would change them on the floor too.
             </div>
@@ -525,6 +525,28 @@
             <div class="scroll"><table id="historyTable"></table></div>
           </div>
 
+          <div class="card" id="practiceDataCard" data-fold hidden>
+      <h2>Every login's practice <span class="tag">admins</span> <span class="muted">who has used the Testing Suite, what they tried, and how far they got</span></h2>
+      <div class="hint" style="margin-top:0">
+        Each login practices on a count of its own, and this is the one place they are all listed — for admins only.
+        A <b>current</b> run is the one the person is on now; <b>earlier</b> runs are the ones kept when they pressed
+        <b>Start over</b> (the last ten each). Open a run for the things tried on it. <b>Export</b> gives one workbook of
+        everything a person did, with every sheet the real Export everything gives a count; <b>Delete</b> takes a
+        person's practice away so they start fresh next time. Practice counts never appear in a dashboard's count picker,
+        and nothing here touches a real count.
+      </div>
+      <div class="grid" id="pdTiles" style="margin-top:12px"></div>
+      <div class="toolbar">
+        <label for="fPdWho" class="muted" style="margin:0">Who</label>
+        <select id="fPdWho" class="sm" style="width:auto"><option value="">Everyone</option></select>
+        <label class="cb" style="margin-left:8px"><input type="checkbox" id="fPdCurrent"> Current runs only</label>
+        <span class="spacer"></span>
+        <button type="button" class="sm" id="btnPdRefresh">Refresh</button>
+      </div>
+      <div class="feedback" id="pdMsg"></div>
+      <div class="scroll"><table id="pdTable"></table></div>
+    </div>
+
         </div>
       </div>
     </section>
@@ -544,5 +566,6 @@
 </div>
 <script src="/nav.js"></script>
 <script src="/testing.js"></script>
+<script src="/practice.js"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
 
   const needSession = (el) => {
     if (sessionId) return true;
-    msg(el, 'err', 'There is no count session yet', 'Make one under Count setup → Count session, then come back here.');
+    msg(el, 'err', 'There is no count session yet', 'Make one under Full Counts → New count, then come back here.');
     return false;
   };
 
@@ -21,74 +21,9 @@
   const aisleLabel = (aisle, zone) => (zone ? `${titleCase(zone)} – Aisle ${aisle}` : `Aisle ${aisle}`);
 
 
-  /* ------------------------------------------------------- getting started
-     A checklist the server works out from the database, so it can never claim
-     something is done that is not. Each step says why it matters and takes you
-     to the place that does it. */
-  const NEED_LABEL = { required: 'needed to start', wanted: 'recommended', optional: 'optional' };
-
-  async function refreshSetup() {
-    const box = $('startSteps');
-    if (!sessionId) {
-      box.innerHTML = '';
-      $('startSub').textContent = '';
-      $('startBar').style.width = '0%';
-      msg($('startMsg'), 'warn', 'No count picked yet', 'Create one on the Dashboard, then come back here.');
-      return;
-    }
-    const st = await api.json(`/api/admin/sessions/${sessionId}/setup`);
-    clearMsg($('startMsg'));
-    $('startSub').textContent = `${st.session.name} · ${st.session.mode === 'cycle' ? 'cycle count' : 'full count'}`;
-    $('startBar').style.width = Math.round((st.done / st.total) * 100) + '%';
-
-    if (st.started) {
-      msg($('startMsg'), 'ok', `This count is running — ${st.counted.toLocaleString()} bins have a count already.`,
-        'Anything still open below can be filled in as you go.');
-    } else if (st.ready) {
-      msg($('startMsg'), 'ok', 'Ready to count.', 'Everything needed is in place. Hand the scanners out.');
-    } else {
-      msg($('startMsg'), 'warn', `${st.blocking.length} thing(s) still needed before anyone can scan.`,
-        'The rest is recommended rather than required.');
-    }
-
-    box.innerHTML = '';
-    for (const step of st.steps) {
-      const li = document.createElement('li');
-      const blocking = !step.done && step.need === 'required';
-      li.className = step.done ? 'done' : blocking ? 'blocking' : '';
-
-      const mark = document.createElement('span');
-      mark.className = 'mark';
-      mark.textContent = step.done ? '✓' : blocking ? '!' : '·';
-      li.appendChild(mark);
-
-      const mid = document.createElement('div');
-      const title = document.createElement('div');
-      title.className = 'st-title';
-      title.append(step.title);
-      if (!step.done) {
-        const tag = document.createElement('span');
-        tag.className = 'tag ' + (step.need === 'required' ? 'off' : step.need === 'wanted' ? 'queued' : '');
-        tag.textContent = NEED_LABEL[step.need];
-        title.appendChild(tag);
-      }
-      const why = document.createElement('div');
-      why.className = 'st-why';
-      why.textContent = step.why;
-      const detail = document.createElement('div');
-      detail.className = 'st-detail';
-      detail.textContent = step.detail;
-      mid.append(title, why, detail);
-      li.appendChild(mid);
-
-      const go = button(step.done ? 'Change it' : step.label, 'sm' + (blocking ? ' primary' : ''), () => {
-        if (step.goto.page === '/settings') { api.showSub(step.goto.sub); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-        else location.href = `${step.goto.page}#${step.goto.sub}`;
-      });
-      li.appendChild(go);
-      box.appendChild(li);
-    }
-  }
+  /* The old "getting started" steps are lines on the Get ready list now: after
+     anything that changes what the count has, that list is what is redrawn. */
+  const refreshSetup = () => refreshCountday();
 
   /* ------------------------------------------------------------ the count-day checklist */
   const openHow = new Set();
@@ -961,7 +896,7 @@
     if (!needSession($('layoutsMsg'))) return;
     try {
       const d = await api.json(`/api/admin/sessions/${sessionId}/label-layouts/suggest`);
-      if (!d.systems.length) { msg($('layoutsMsg'), 'warn', 'No pallet file on this count yet', 'Upload the inventory report under Count setup first.'); return; }
+      if (!d.systems.length) { msg($('layoutsMsg'), 'warn', 'No pallet file on this count yet', 'Upload the inventory report under Count rules first.'); return; }
       for (const s of d.systems) {
         const row = layoutRows.find((r) => (r.system || '').toUpperCase() === s.system);
         if (row) row.masks = [...new Set([...(row.masks || []), ...s.suggested])];
@@ -1754,7 +1689,7 @@
     } catch (err) { msg($('sosMsg'), 'err', err.message); }
   };
 
-  /* The Teams channel is its own card under Integrations: set once, left alone. */
+  /* The Teams channel is its own card under Connections: set once, left alone. */
   $('btnSaveTeams').onclick = async () => {
     try {
       /* An empty box means "leave the address alone" - the page only ever has
@@ -2624,7 +2559,7 @@
       sel.appendChild(o);
     }
     if (!sessions.length) {
-      sel.innerHTML = '<option value="">No counts yet — make one under Count setup</option>';
+      sel.innerHTML = '<option value="">No counts yet — make one on Full Counts or Cycle counts</option>';
       sessionId = null;
     } else {
       sessionId = sessions.some((s) => s.id === prior) ? prior : sessions[0].id;
@@ -2667,7 +2602,7 @@
     renderTrial(s);
     if (!s) {
       $('sessionCardSub').textContent = 'no count session yet — create one below';
-      $('countGunSub').textContent = 'no count yet — make one under Count setup first';
+      $('countGunSub').textContent = 'no count yet — make one on Full Counts or Cycle counts first';
       return;
     }
     $('sessionCardSub').textContent = `#${s.id} · ${s.mode === 'cycle' ? 'cycle count' : 'full count'} · ${s.status}`;
@@ -2766,39 +2701,6 @@
     } catch (err) { msg($('sessionMsg'), 'err', 'Not deleted', err.message); }
   };
 
-  /* Creating a count is also where its lists come from: a count with no
-     inventory report to compare against is a count nobody can act on. Both
-     files are optional here, and the checklist above tracks whatever is left. */
-  $('btnCreate').onclick = async () => {
-    const files = [['bins', $('fNewBins').files[0]], ['pallets', $('fNewPallets').files[0]]].filter(([, f]) => f);
-    try {
-      msg($('sessionMsg'), 'warn', 'Creating…');
-      const s = await api.post('/api/admin/sessions', { name: $('fNewName').value, mode: $('fNewMode').value });
-      sessionId = s.id;
-      $('fNewName').value = '';
-      const loaded = [];
-      const failed = [];
-      for (const [kind, file] of files) {
-        msg($('sessionMsg'), 'warn', `Reading ${file.name}…`);
-        try {
-          const stats = await api.json(`/api/admin/sessions/${s.id}/master?kind=${kind}`,
-            { method: 'POST', headers: { 'content-type': 'text/csv' }, body: await fileToCsv(file) });
-          loaded.push(`${stats.rows.toLocaleString()} rows from ${file.name}`);
-        } catch (err) { failed.push(`${file.name}: ${err.message}`); }
-      }
-      $('fNewBins').value = ''; $('fNewPallets').value = '';
-      const what = `Created ${s.mode === 'cycle' ? 'cycle count' : 'full count'} #${s.id}.`;
-      if (failed.length) {
-        msg($('sessionMsg'), 'warn', what, `${loaded.length ? 'Imported ' + loaded.join(' and ') + '. ' : ''}Could not read ${failed.join('; ')}. Upload it under Lists & racking.`);
-      } else if (loaded.length) {
-        msg($('sessionMsg'), 'ok', what, `Imported ${loaded.join(' and ')}. The Count setup checklist above shows anything still needed.`);
-      } else {
-        msg($('sessionMsg'), 'ok', what, 'Next: upload its bin list and inventory report — the Count setup checklist above walks you through it.');
-      }
-      await loadSessions();
-      await refreshSetup().catch(() => {});
-    } catch (err) { msg($('sessionMsg'), 'err', err.message); }
-  };
   $('btnSaveSettings').onclick = async () => {
     if (!needSession($('countGunMsg'))) return;
     try {
@@ -2878,7 +2780,7 @@
   document.addEventListener('subshow', (e) => {
     $('scopeBar').hidden = !['lists', 'erp', 'start', 'gun'].includes(e.detail);   // the panes that act on a count
     if (e.detail === 'start') {
-      refreshSetup().catch((err) => msg($('startMsg'), 'err', err.message));
+      refreshSetup().catch((err) => msg($('countdayMsg'), 'err', err.message));
       refreshCountday().catch(() => {});
       refreshReady().catch(() => {});
     }
@@ -2917,6 +2819,8 @@
     const r = await api.json('/api/admin/readiness' + (sessionId ? `?session=${sessionId}` : ''));
     $('readyState').textContent = READY_WORD[r.state];
     $('readyState').className = 'tag ' + READY_TAG[r.state];
+    // folded when all is well; open by itself the first time it has something to say
+    if (!$('readyCard').dataset.opened) { $('readyCard').dataset.opened = '1'; $('readyCard').open = r.state !== 'ready'; }
     const head = r.state === 'ready' ? 'Everything the site needs for a count is in place.'
       : r.fails ? `${r.fails} thing${r.fails === 1 ? '' : 's'} will stop the count going as planned${r.warns ? `, and ${r.warns} worth a look` : ''}.`
       : `${r.warns} thing${r.warns === 1 ? '' : 's'} worth a look before count day.`;

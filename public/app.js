@@ -195,6 +195,7 @@
   const SCREENS = ['scrDevice', 'scrSignon', 'scrAssign', 'scrScan', 'scrOverride', 'scrHistory', 'scrSos', 'scrEmptyRun', 'scrMove', 'scrFind', 'scrIssue'];
   function showScreen(name) {
     for (const s of SCREENS) $(s).classList.toggle('active', s === name);
+    if ($('moreBox') && !$('moreBox').hidden) { $('moreBox').hidden = true; $('btnMore').setAttribute('aria-expanded', 'false'); $('btnMore').textContent = tr('More ▾'); }
     // which job the gun is on, readable from outside (the Testing Suite's tips follow it)
     document.documentElement.dataset.job = name === 'scrSignon' ? '' : (state.mode || 'full');
     if (name === 'scrScan') focusScan();
@@ -3584,6 +3585,17 @@
   $('fScan').addEventListener('input', () => { if (state.steps[state.stepIndex] === 'comments') holdMoveOn(); });
   $('btnToAssign').onclick = async () => { state.recount = null; await refreshAssignment(true); renderAssignment(); showScreen('scrAssign'); };
   $('btnHistory').onclick = () => { renderHistory(); state.historyReturn = 'scrScan'; showScreen('scrHistory'); };
+  /* More: the buttons a counter needs now and then. It opens under the counting
+     buttons and closes once one of them is pressed, a line is scanned, or the
+     screen changes - so the counting screen is the scan box and SOS again. */
+  function setMore(open) {
+    $('moreBox').hidden = !open;
+    $('btnMore').setAttribute('aria-expanded', String(open));
+    $('btnMore').textContent = open ? tr('Less ▴') : tr('More ▾');
+  }
+  $('btnMore').onclick = () => { setMore($('moreBox').hidden); if (!$('moreBox').hidden) $('moreBox').scrollIntoView({ block: 'nearest' }); };
+  $('moreBox').addEventListener('click', (e) => { if (e.target.closest('button')) setMore(false); });
+  $('fScan').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('moreBox').hidden) setMore(false); });
   $('btnHistoryBack').onclick = () => {
     if (state.historyReturn === 'scrAssign') { renderAssignment(); showScreen('scrAssign'); }
     else { showScreen('scrScan'); renderStep(); }

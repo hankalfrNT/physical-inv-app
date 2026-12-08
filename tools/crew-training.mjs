@@ -523,6 +523,7 @@ try {
     await beat(3000);
     await scanLabel('rack', e1.bin);
     await atStep(P.pallet);
+    await tap('#btnMore', { hold: 900 });
     await tap('#btnMultiLabel', { hold: 2400, shot: 'multi-label-button' });
     await say(L('Label 1 and its quantity', 'Etiqueta 1 y su cantidad'), L('Scan <b>label 1</b>, type its cases.', 'Escanea la <b>etiqueta 1</b>, escribe sus cajas.'), '', { hold: false });
     await scanLabel('pallet', id1);
@@ -545,6 +546,7 @@ try {
     await atStep(P.bin);
     await say(L('Saw the second label too late?', '¿Viste la segunda etiqueta tarde?'), L('Already counted the pallet and then spotted another label? Tap <b>Another label on the pallet just counted</b>. Scan it, type its cases, then <b>Done</b>.', '¿Ya contaste la tarima y luego viste otra etiqueta? Toca <b>Otra etiqueta en la tarima recién contada</b>. Escanéala, escribe sus cajas y luego <b>Listo</b>.'), '', { hold: false });
     await beat(5600);
+    await tap('#btnMore', { hold: 900 });
     await tap('#btnSameLabel', { hold: 2400, shot: 'same-label-button' });
     await scanLabel('pallet', id2);
     await keyIn(e2.qty);
@@ -590,6 +592,7 @@ try {
   await atStep(P.bin);
   await say(L('Made a mistake?', '¿Te equivocaste?'), L('Typed the wrong number before finishing? <b>Back</b> goes back one step. Already saved? Tap <b>History</b>: your team’s lines in the last 20 bins. <b>Void this line</b> takes a wrong one out and sends you back to that bin.', '¿Escribiste mal antes de terminar? <b>Atrás</b> regresa un paso. ¿Ya se guardó? Toca <b>Historial</b>: las líneas de tu equipo en las últimas 20 ubicaciones. <b>Anular esta línea</b> quita una mal hecha.'), '', { hold: false });
   await beat(5400);
+  await tap('#btnMore', { hold: 900 });
   await tap('#btnHistory', { hold: 2000 });
   await beat(1600);
   await shotPhone('history');
@@ -615,6 +618,7 @@ try {
   await atStep(P.pallet);
   await say(L('Something is wrong with the spot', 'Algo está mal en el lugar'), L('Damaged pallet, broken rack, a spot blocked by a truck? Tap <b>Report a problem</b>, pick what it is, and scan to confirm. It goes on the office’s fix list. It is <b>not</b> an emergency.', '¿Tarima dañada, rack roto, un lugar bloqueado por un montacargas? Toca <b>Reportar un problema</b>, escoge qué es y escanea para confirmar. Va a la lista de arreglos de la oficina. <b>No</b> es una emergencia.'), '', { hold: false });
   await beat(6400);
+  await tap('#btnMore', { hold: 900 });
   await tap('#btnIssue', { hold: 2200 });
   await beat(2400);
   await shotPhone('report-problem');
@@ -808,6 +812,7 @@ try {
   await atStep(P.bin);
   await say(L('Made a mistake?', '¿Te equivocaste?'), L('Typed the wrong number before finishing? <b>Back</b> goes back one step. Already saved? Tap <b>History</b>: your team’s lines in the last 20 bins. <b>Void this line</b> takes a wrong one out and sends you back to that bin.', '¿Escribiste mal antes de terminar? <b>Atrás</b> regresa un paso. ¿Ya se guardó? Toca <b>Historial</b>: las líneas de tu equipo en las últimas 20 ubicaciones. <b>Anular esta línea</b> quita una mal hecha.'), '', { hold: false });
   await beat(4800);
+  await tap('#btnMore', { hold: 900 });
   await tap('#btnHistory', { hold: 2000 });
   await beat(1600);
   await shotPhone('history');
@@ -835,6 +840,7 @@ try {
   await atStep(P.bin);
   await say(L('Something is wrong with the bin', 'Algo está mal en la ubicación'), L('Damaged pallet, broken rack, a bin blocked by a truck? Tap <b>Report a problem</b>, pick what it is, and scan to confirm. It goes on the office’s fix list. It is <b>not</b> an emergency.', '¿Tarima dañada, rack roto, una ubicación bloqueada por un montacargas? Toca <b>Reportar un problema</b>, escoge qué es y escanea para confirmar. Va a la lista de arreglos de la oficina. <b>No</b> es una emergencia.'), '', { hold: false });
   await beat(5600);
+  await tap('#btnMore', { hold: 900 });
   await tap('#btnIssue', { hold: 2200 });
   await beat(2200);
   await shotPhone('report-problem');

@@ -24,10 +24,10 @@ this one is about everything those roles need to be in place.
 ## 1 — What only an admin can do
 
 Everything on the **Settings** page, which no other profile opens. It has seven sections:
-**Count setup** (the count-day check, the setup checklist, the count session), **Lists & racking**,
-**Scanners**, **Integrations** (ERP file, adjustment reasons, pallet system, Teams), **Backups & log**
+**Count rules** (the count-day check, the setup checklist, the count session), **Lists & racking**,
+**Scanners**, **Connections** (ERP file, adjustment reasons, pallet system, Teams), **Backups & log**
 (with the Google Drive and OneDrive copies), **Logins** (the supervisor logins, what each may use,
-which systems, your own password) and **Site & systems** (what is switched on, LIVE and TEST, the
+which systems, your own password) and **Site** (what is switched on, LIVE and TEST, the
 site name, logo and look). From there you:
 
 - create, rename and delete **supervisor logins**, choose what each may do, **invite** a new one by
@@ -40,7 +40,7 @@ site name, logo and look). From there you:
 - create the **count session**, set its options and thresholds, run and end a **trial**,
   **close** and **delete** counts;
 - the **ERP layouts** and the ERP file; **backups** and the **Google Drive** or **OneDrive** copy; the **adjustment reasons**; **the log**;
-- run the **Ready for count day** check before every wall-to-wall.
+- run the **site settings check** on the Get ready list before every wall-to-wall.
 
 A *supervisor* login does everything else. Keep the admin logins to the few who need them: an
 admin can delete a count.
@@ -71,7 +71,7 @@ count day* link or a search hit opens the card it points at.
 
 ## 3 — Logins and profiles
 
-**Settings → Logins → Supervisor logins.**
+**Settings → Logins & access → Supervisor logins.**
 
 1. **Add a login**: username, full name and, best, their **email** — then **Email the invite**
    sends them a one-time link (good for three days) on which they choose their own password,
@@ -120,8 +120,8 @@ Each role has a procedure of its own in `docs/roles/`; hand a new login the righ
 
 ## 4 — The site: name, logo, look, Teams, pallet system
 
-Site name, logo and look under **Settings → Site & systems**; Teams and the pallet system under
-**Settings → Integrations**. On a phone, *Add to Home Screen* on any office page installs the
+Site name, logo and look under **Settings → Site**; Teams and the pallet system under
+**Settings → Connections**. On a phone, *Add to Home Screen* on any office page installs the
 office side as its own app (*FH Office*), with a Menu button in place of the side panel.
 
 - **Site name**: the app's name and the location under it. A change lands at once on every
@@ -157,7 +157,7 @@ office side as its own app (*FH Office*), with a Menu button in place of the sid
   Suite's sandbox, all four to start with.
 - **The picker opens on the right count.** An open full count first (the one the scanners land
   on, else the newest), else an open cycle count; and it lists only the kinds the site has switched on.
-- **Systems** (Settings → Site & systems → Systems): LIVE is the home; add TEST with its address,
+- **Systems** (Settings → Site → Systems): LIVE is the home; add TEST with its address,
   tick who may use it, and whether the scanners may switch. TEST is the app deployed again with its
   own database and three variables (`SYSTEM_NAME`, `SYSTEM_HOME_URL`, `SYSTEM_LINK_KEY`) — the steps
   are on the card. People switch from the sidebar; scanners from the sign-on screen. Tick who may
@@ -170,7 +170,7 @@ office side as its own app (*FH Office*), with a Menu button in place of the sid
   gun offers, their reasons, and what each makes the counter scan to confirm — the bin, the pallet,
   either, or nothing. Add your own, take any off, or restore the shipped list.
 - **Practice counts stay out of the picker.** Nobody's practice count from the Testing Suite is
-  in a dashboard's picker, yours included. **Learn → Practice data** — admins only — lists every
+  in a dashboard's picker, yours included. **Testing Suite → Every login's practice** — a card for admins only — lists every
   login's practice in one place: who has practiced, each run with what was tried and how far it
   got, an export of one person's lot, and Delete to start them fresh.
 - **How the counting screen is put together**: the order of the questions (pallet, quantity,
@@ -203,14 +203,14 @@ Both uploads are per count. The guided setup card says what the count still lack
 
 ## 7 — The count session and its settings
 
-**Settings → Count setup → Count session** makes, closes and deletes a count and runs a trial;
-**Settings → Scanners → This count on the scanners** holds its options - what the gun asks, how the
+**Settings → Count rules → This count** makes, closes and deletes a count and runs a trial;
+**Settings → Count rules → How this count runs** holds its options - what the gun asks, how the
 floor is run, second counts, adjustments - each saying what it does.
 
 - **New count**: from **Full Counts → New count** (a full count) or *Cycle counts → Program*
   (the year's cycle session); the Count session card does both too. **Full Counts** also lists
-  every wall-to-wall with its progress, **Scanners land here**, **Close** / **Reopen**, and a
-  **Set-up** tab for what a count still needs.
+  every wall-to-wall with its progress, **Scanners land here**, **Close** / **Reopen**, and
+  **Get ready** for the count's checklist under Settings → Count rules.
 - **Options**: pallet check (*off*, *warn*, *strict*), guided bins, comments, the **map
   drawing**, auto second counts with **Recount over N units / or over N %** and a **cap**,
   **Adjustments need approval** with its own threshold, **Show on the scanners**, and the
@@ -226,7 +226,7 @@ starts. Their procedure says what they will ask for.
 
 ## 8 — Count day: what the admin does
 
-**The afternoon before, and first thing:** open **Settings → Count setup → Ready for count day**
+**The afternoon before, and first thing:** open **Settings → Count rules → Get ready → Site settings check**
 and clear every red line, and every amber one you can. It checks the jobs on the scanners (the
 full count alone), the scanners, the crew list, the alerts, the backups and the OneDrive copy,
 and a default password. Each line's button opens the card that fixes it.
@@ -244,7 +244,7 @@ say when they will come to you.
 
 ## 9 — Closing, the ERP file, backups and the log
 
-**Settings → Integrations** (the ERP file, adjustment reasons) and **Settings → Backups & log**.
+**Settings → Connections** (the ERP file, adjustment reasons) and **Settings → Backups & log**.
 
 - **Send to the ERP**: pick the layout and the system, **Preview**, **Download CSV**. The
   preview says how many adjustments it held back for approval; inventory control reads it
@@ -253,7 +253,7 @@ say when they will come to you.
   the ERP's own codes.
 - **ERP layouts**: column names and which rows go in; add a layout rather than editing a
   file afterwards.
-- **Filed as the count goes** (Dashboard → Reports) writes every handed-back aisle to an
+- **Filed as the count goes** (Inventory Control → Reports) writes every handed-back aisle to an
   `exports` folder beside the backups, and the **final report** every sheet of Export everything
   once the count is whole. Copy that folder off the server with the backup.
 - **Back up now** before and after anything large; the app also keeps a daily backup and the

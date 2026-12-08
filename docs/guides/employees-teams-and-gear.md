@@ -133,7 +133,7 @@ a person on two teams, a shift that disagrees with the team's. Fix the file, che
   shift 6am–2pm, 2nd shift 2pm–10pm until an admin sets other hours, the one on now marked — with
   each team's aisle, its last scan, and **Scanning** or a red **Stopped scanning**. No sign-in, no
   clock-in numbers. It shows **one shift at a time**: the one on now by the clock, or the one fixed
-  under **Settings → Site & systems → Crew board**, which also holds the **shift times** the clock
+  under **Settings → Site → Crew board**, which also holds the **shift times** the clock
   is judged against, picks what each card shows and whether the list **scrolls by itself**, and
   how fast. Open it from the Dashboard's **Crew board ↗** chip; `?shift=2` pins a
   screen to one shift and `?scroll=0` stops the scrolling on that screen.
@@ -174,7 +174,7 @@ a person on two teams, a shift that disagrees with the team's. Fix the file, che
 
 ## 7 — Who may do what
 
-Under **Settings → Logins**, a login's *May use* list has ticks for each tab of Teams & crew:
+Under **Settings → Logins & access**, a login's *May use* list has ticks for each tab of Teams & crew:
 
 | Tick | Gives |
 |---|---|

@@ -53,7 +53,7 @@ check('…with the departments offered coming from the crew list itself', (await
   (await p.$$eval('#fDeptView option', (os) => os.map((o) => o.value))).join(','));
 await p.selectOption('#fDeptView', ''); await p.waitForTimeout(400);
 check('…and back to everyone', (await p.$$('#pool .person')).length === 6);
-check('Teams page: the counting plan upload lives here now, with a count picker', !!(await p.$('#btnUpload-plan')) && !!(await p.$('#fPlanSession')));
+check('Teams page: no counting plan upload — it is on the dashboard\'s Team plan', !(await p.$('#btnUpload-plan')) && !(await p.$('#planCard')));
 
 // teams and drag/drop
 for (const t of ['1', '2']) { await p.fill('#fTeamName', t); await p.click('#btnAddTeam'); await p.waitForTimeout(400); }

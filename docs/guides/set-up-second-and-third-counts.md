@@ -1,6 +1,6 @@
 # How to — Set up second and third counts
 
-**Role:** Admins and inventory control  **Login profile:** Admin (the settings), any login with the Dashboard and *Queue aisles, raise second counts* for the day itself  **Pages:** Settings → Lists & racking, Settings → Count setup, Teams & crew, Dashboard → Second counts, Testing Suite  **Functions:** the inventory report's costs, the second-count thresholds in cases, percent and money, third counts, the second-count team, approvals, a dry run
+**Role:** Admins and inventory control  **Login profile:** Admin (the settings), any login with the Dashboard and *Queue aisles, raise second counts* for the day itself  **Pages:** Settings → Lists & racking, Settings → Count rules, Teams & crew, Inventory Control → Second counts, Testing Suite  **Functions:** the inventory report's costs, the second-count thresholds in cases, percent and money, third counts, the second-count team, approvals, a dry run
 
 This guide is the set-up only: what to load, what to switch on, what numbers to put in the
 thresholds and why, and how to prove it works before count day. How a second count is done on
@@ -62,7 +62,7 @@ it, so inventory control can price it in the ERP and upload again.
 
 ## 3 — The settings, in order
 
-**Settings → Scanners → This count on the scanners**, with the count picked at the top of the page. Under
+**Settings → Count rules → How this count runs**, with the count picked at the top of the page. Under
 **Second counts**:
 
 ![](../images/guide-third-count-option.png)
@@ -121,7 +121,7 @@ percent and under the case floor, and it is still $126 of stock.
 $150 or more come back, whatever the case count. Pallets with no cost on the report then never
 raise a second count by quantity — give them a case threshold too if that matters.
 
-**Reading the result.** After a batch of counts lands, **Dashboard → Second counts** shows what was
+**Reading the result.** After a batch of counts lands, **Inventory Control → Second counts** shows what was
 raised, and **Raise from all variances now** says how many it left alone as *under the threshold*.
 If the list is growing faster than the second-count team can walk it, raise the numbers; if the
 pallet report's **Difference $** column shows big misses with no second count against them, lower
@@ -171,7 +171,7 @@ Do this the week before, not on the morning.
 1. **Testing Suite** in the side panel: open the practice count. Its settings are its own, so set
    the same thresholds there (the practice count has costs on its pallets).
 2. On the practice gun, count a pallet **10 under**, one **100 under**, and one **wrong by half**.
-3. **Dashboard → Second counts** on the practice count: the 100-under and the half-wrong bins are
+3. **Inventory Control → Second counts** on the practice count: the 100-under and the half-wrong bins are
    on the list; the 10-under is not. **Raise from all variances now** says *1 under the threshold*.
 4. Sign the practice gun on as a **different** team and do one of the second counts with a number
    that agrees with neither. With third counts on, the bin comes back as **THIRD COUNT**.
@@ -183,7 +183,7 @@ go again.
 
 ## 9 — Count day: what to watch
 
-- **Dashboard → Second counts** — the open number. If it climbs faster than it falls, the
+- **Inventory Control → Second counts** — the open number. If it climbs faster than it falls, the
   thresholds are too low or the second-count team is short: raise the money threshold first, it
   bites on the cheapest stock.
 - **Progress → Difference so far** — the count's running variance in money, over and under. A

@@ -26,6 +26,7 @@ page.on('dialog', (d) => d.accept());
 await page.goto(`${BASE}/settings#gun`);
 await signIn(page);
 await pickSession(page, S);
+await page.addStyleTag({ content: '[data-sub="start"], [data-sub="gun"] { display: block !important; }' }); // the count's rules and the scanners' own, side by side
 await page.waitForSelector('#countGunCard');
 check('The settings cards say they save as you change them', (await page.$$('.autosave-note')).length >= 6 && /saves as you change it/.test(clean(await page.textContent('#countGunCard'))));
 

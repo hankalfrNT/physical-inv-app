@@ -361,3 +361,97 @@ export function levelsOnOpenTasks(sessionId, team) {
     .all(Number(sessionId), norm(team));
   return rows.map((r) => r.level).filter(Boolean).sort().join('');
 }
+
+/* ------------------------------------------------- after a list: again, what next, how accurate
+
+   A bin on a list is "clean" when every pallet counted in it matched the
+   inventory report - the quantity, and the bin the report has it in - and
+   nothing the report put there went missing. Without a report there is nothing
+   to be clean against, so the three below that judge bins need one. */
+function binVerdicts(res) {
+  const out = new Map();
+  for (const b of res.bins) if (b.status === 'done') out.set(b.bin, { clean: true, score: 0 });
+  for (const r of res.rows) {
+    const v = out.get(r.bin);
+    if (!v || !r.note || r.note === 'Bin empty') continue;
+    v.clean = false;
+    v.score += Math.abs(Number(r.difference) || 0) + 1;      // a miss of any kind counts, and a big one counts more
+  }
+  return out;
+}
+
+/** The lists of a program, newest first. */
+const listIds = (id, limit) => db.prepare(
+  "SELECT id FROM cycle_batches WHERE session_id = ? AND strategy = 'list' ORDER BY id DESC LIMIT ?").all(id, limit).map((r) => r.id);
+
+/**
+ * Send a list out again as a new list: every bin on it, or only the ones that
+ * did not come out clean (and the ones nobody got to).
+ */
+export function sendAgain(sessionId, batchId, { only = 'all', team = '', name = '' } = {}) {
+  const id = Number(sessionId);
+  const res = listResults(id, batchId);
+  let bins = res.bins.map((b) => b.bin);
+  if (only === 'differ') {
+    if (!res.hasReport) throw Object.assign(new Error('there is no inventory report on this count, so nothing differs - send it all again instead'), { status: 400 });
+    const v = binVerdicts(res);
+    bins = res.bins.filter((b) => b.status !== 'done' || !v.get(b.bin)?.clean).map((b) => b.bin);
+  }
+  if (!bins.length) throw Object.assign(new Error('every bin on that list came out clean - nothing to send again'), { status: 400 });
+  const base = res.batch.name || `List #${res.batch.id}`;
+  return createList(id, { bins, team: team || undefined, keepOrder: true,
+    name: name || `${base} — again${only === 'differ' ? ' (differences)' : ''}` });
+}
+
+/**
+ * Bins to fill a new list from.
+ *   stale   - the bins counted longest ago, or never: never first, then oldest
+ *   differ  - the bins whose last count on a list did not match the report, biggest first
+ * Bins already waiting on a list are left out. An aisle narrows either.
+ */
+export function suggestBins(sessionId, { by = 'stale', days = 30, limit = 50, aisle = '' } = {}) {
+  const id = Number(sessionId);
+  const n = Math.max(1, Math.min(5000, Number(limit) || 50));
+  const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
+  const inAisle = (code, a) => !aisle || String(a || '').toUpperCase() === String(aisle).trim().toUpperCase();
+  if (by === 'differ') {
+    const seen = new Set();
+    const out = [];
+    for (const b of listIds(id, 60)) {
+      const res = listResults(id, b);
+      if (!res.hasReport) return { by, bins: [], note: 'there is no inventory report on this count, so nothing differs' };
+      const aisleOf = new Map(res.bins.map((x) => [x.bin, x.aisle]));
+      for (const [bin, v] of binVerdicts(res)) {
+        if (seen.has(bin)) continue;                       // the newest count of a bin is the one that says
+        seen.add(bin);
+        if (!v.clean && !waiting.has(bin) && inAisle(bin, aisleOf.get(bin))) out.push({ bin, score: v.score });
+      }
+    }
+    out.sort((a, b) => b.score - a.score || a.bin.localeCompare(b.bin));
+    return { by, bins: out.slice(0, n).map((x) => x.bin), found: out.length };
+  }
+  const cutoff = new Date(Date.now() - Math.max(0, Number(days) || 0) * 86400000).toISOString();
+  const rows = db.prepare(
+    `SELECT l.code, l.aisle, (SELECT MAX(c.scanned_at) FROM counts c WHERE c.session_id = l.session_id AND c.location_code = l.code AND c.voided = 0) AS last
+       FROM locations l WHERE l.session_id = ?`).all(id)
+    .filter((r) => !waiting.has(r.code) && inAisle(r.code, r.aisle) && (!r.last || r.last < cutoff));
+  rows.sort((a, b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || String(a.last || '').localeCompare(String(b.last || '')) || a.code.localeCompare(b.code, undefined, { numeric: true }));
+  return { by, days: Number(days) || 0, bins: rows.slice(0, n).map((r) => r.code), found: rows.length };
+}
+
+/** How accurate each list came out: the share of its counted bins that were clean, oldest list first. */
+export function accuracyTrend(sessionId, { limit = 30 } = {}) {
+  const id = Number(sessionId);
+  const hasReport = db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(id).n > 0;
+  if (!hasReport) return { hasReport, lists: [] };
+  const lists = [];
+  for (const b of listIds(id, Math.max(1, Math.min(200, Number(limit) || 30))).reverse()) {
+    const res = listResults(id, b);
+    const v = [...binVerdicts(res).values()];
+    if (!v.length) continue;
+    const clean = v.filter((x) => x.clean).length;
+    lists.push({ id: b, name: res.batch.name || `List #${b}`, at: res.batch.created_at || null, done: v.length, clean, pct: Math.round((clean / v.length) * 1000) / 10 });
+  }
+  const done = lists.reduce((t, l) => t + l.done, 0), clean = lists.reduce((t, l) => t + l.clean, 0);
+  return { hasReport, lists, overall: done ? Math.round((clean / done) * 1000) / 10 : null };
+}

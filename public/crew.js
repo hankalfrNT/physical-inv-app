@@ -4,7 +4,7 @@
 
    One shift at a time: the one on now by the warehouse's clock (between
    shifts, the one coming in next), or the one an admin fixed under Settings →
-   Site & systems → Crew board - which also says what each team's card carries
+   Settings → Site → Crew board - which also says what each team's card carries
    and whether the list scrolls by itself, and how fast. On the address,
    ?shift=1 or ?shift=2 pins this screen to one shift whatever is set,
    ?scroll=0 stops the scrolling here alone, ?every=30 sets the poll in

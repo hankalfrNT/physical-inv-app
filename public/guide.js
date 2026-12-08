@@ -32,7 +32,7 @@
      A "go" is shown only when the login may open that page; otherwise a quiet
      line says to ask an admin, so the guide never points at a locked door. */
   const mayGo = (g) => !!g && !!g.page && (g.page === '/board' || api.canTab(g.page, g.sub));
-  /* A part the site has switched off (Settings → Site & systems → What is
+  /* A part the site has switched off (Settings → Site → What is
      switched on): its journey is not offered, and a link to it says why. */
   const PAGE_FEATURE = { '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/testing': 'testing' };
   const SUB_FEATURE = { '/admin': { map: 'map', alerts: 'alerts', adjust: 'adjust', reports: 'reports' } };
@@ -41,7 +41,7 @@
   const journeysOn = () => G.journeys.filter((j) => !JOURNEY_FEATURE[j.key] || !api.on || api.on(JOURNEY_FEATURE[j.key]));
   function goLink(g) {
     if (!g || !g.page) return null;
-    if (isOff(g)) return el('span', 'noway', `(${g.label || g.page} — switched off for the site just now; an admin can switch it back on under Settings → Site & systems)`);
+    if (isOff(g)) return el('span', 'noway', `(${g.label || g.page} — switched off for the site just now; an admin can switch it back on under Settings → Site)`);
     if (!mayGo(g)) return el('span', 'noway', `(${g.label || g.page} — this login cannot open it; ask an admin)`);
     const a = el('a', 'go', (g.label || g.page) + ' →');
     a.href = g.page + (g.sub ? '#' + g.sub : '');
@@ -291,7 +291,7 @@
     const checks = [];
     const topics = new Set();
 
-    if (s.status === 'closed') { checks.push(['ok', 'This count is closed', 'Reports and exports still work; scanners cannot add to it.', { page: '/admin', sub: 'reports', label: 'Reports' }]); topics.add('close'); }
+    if (s.status === 'closed') { checks.push(['ok', 'This count is closed', 'Reports and exports still work; scanners cannot add to it.', { page: '/inventory', sub: 'reports', label: 'Reports' }]); topics.add('close'); }
     if (s.trial) { checks.push(['warn', 'This is a trial run', 'Nothing goes to the ERP until the trial is ended and the count cleared.', { page: '/settings', sub: 'start', label: 'Count session' }]); topics.add('trial'); }
 
     if (setup && Array.isArray(setup.steps)) {
@@ -305,7 +305,7 @@
     }
     if (progress) {
       const open = progress.recounts_open || 0;
-      if (open) { checks.push([open > 200 ? 'warn' : 'ok', `${open.toLocaleString()} second counts open`, open > 200 ? 'That is a lot: the thresholds may be at 0.' : 'The guns hand them out nearest first.', { page: '/admin', sub: 'second', label: 'Second counts' }]); topics.add('second'); }
+      if (open) { checks.push([open > 200 ? 'warn' : 'ok', `${open.toLocaleString()} second counts open`, open > 200 ? 'That is a lot: the thresholds may be at 0.' : 'The guns hand them out nearest first.', { page: '/inventory', sub: 'second', label: 'Second counts' }]); topics.add('second'); }
       const done = progress.bins_counted || s.bins_counted || 0;
       const total = progress.bins_total || s.bins || 0;
       if (total && done) checks.push([done >= total ? 'ok' : 'ok', `${done.toLocaleString()} of ${total.toLocaleString()} bins counted`, done >= total ? 'Every bin has a count. Second counts, reports and adjustments are next.' : 'Counting is under way.', { page: '/admin', sub: 'progress', label: 'Progress' }]);
@@ -321,7 +321,7 @@
       const enrolled = devices.devices.filter((d) => d.enrolled_at).length;
       if (n && !enrolled) { checks.push(['warn', 'No scanner has opened its link yet', `${n} registered, none enrolled. Open each link on its device once.`, { page: '/settings', sub: 'gun', label: 'Scanners' }]); topics.add('scanners'); }
     }
-    if (hook && !hook.configured) { checks.push(['ok', 'No Teams channel', 'SOS alerts stay on the dashboard and the board. A channel is optional.', { page: '/settings', sub: 'erp', label: 'Integrations' }]); topics.add('teams'); }
+    if (hook && !hook.configured) { checks.push(['ok', 'No Teams channel', 'SOS alerts stay on the dashboard and the board. A channel is optional.', { page: '/settings', sub: 'erp', label: 'Connections' }]); topics.add('teams'); }
 
     list.innerHTML = '';
     if (!checks.length) list.appendChild(check('ok', 'Nothing to flag', 'The guide sees nothing missing on this count.', null));

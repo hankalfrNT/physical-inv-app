@@ -46,7 +46,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/admin#adjust`);
+await page.goto(`${BASE}/inventory#adjust`);
 await signIn(page);
 await expandSubTabs(page);
 await pickSession(page, S);

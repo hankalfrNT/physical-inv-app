@@ -1,6 +1,6 @@
 # How to — The ERP upload, an aisle at a time
 
-**Role:** Inventory control  **Login profile:** *Inventory control* (or Supervisor, Admin) — needs *Approve adjustments* and *Downloads*  **Pages:** Dashboard → Adjustments, or Inventory Control → Adjustments  **Functions:** downloading an aisle for the ERP, marking lines as uploaded, the ERP worksheet
+**Role:** Inventory control  **Login profile:** *Inventory control* (or Supervisor, Admin) — needs *Approve adjustments* and *Downloads*  **Pages:** Inventory Control → Adjustments, or Inventory Control → Adjustments  **Functions:** downloading an aisle for the ERP, marking lines as uploaded, the ERP worksheet
 
 A wall-to-wall goes into the ERP aisle by aisle, as the aisles are finished, rather than in one
 sitting at the end. This guide is that routine: download an aisle's Excel sheet, put its lines
@@ -20,7 +20,7 @@ knows what is in the ERP — so nothing is keyed twice, and nothing is missed.
 
 ## 1 — In one minute
 
-1. **Dashboard → Adjustments → ERP upload, an aisle at a time** (the same card is under **Inventory
+1. **Inventory Control → Adjustments → ERP upload, an aisle at a time** (the same card is under **Inventory
    Control → Adjustments**). Pick the count at the top.
 2. Wait for the aisle's **second and third counts** to finish.
 3. **⬇ Excel** on the aisle: every pallet in it, with an **Uploaded to ERP** column.
@@ -33,7 +33,7 @@ being counted.
 
 ## 2 — Before you start an aisle
 
-**Dashboard → Adjustments → ERP upload, an aisle at a time** has a row for every aisle on the count:
+**Inventory Control → Adjustments → ERP upload, an aisle at a time** has a row for every aisle on the count:
 
 ![](../images/guide-erp-aisles-before.png)
 
@@ -147,5 +147,5 @@ The aisle sheets and these two are **the same marks** — use whichever suits; t
 | An aisle stays at *12 of 40* | Only those lines had *yes* | Fill in the rest and upload again |
 | **N changed since** | Counted again after it went in | Section 6 |
 | The aisle is not on the list | Nothing has been counted or reported in it on this count | Pick the right count; check the bin list |
-| *Still being counted* will not clear | A second or third count is open, or a bin has never been counted | Dashboard → Second counts; ask the floor to finish the aisle |
-| The card is not there | The login may not approve adjustments | An admin ticks *Approve adjustments* under Settings → Logins |
+| *Still being counted* will not clear | A second or third count is open, or a bin has never been counted | Inventory Control → Second counts; ask the floor to finish the aisle |
+| The card is not there | The login may not approve adjustments | An admin ticks *Approve adjustments* under Settings → Logins & access |

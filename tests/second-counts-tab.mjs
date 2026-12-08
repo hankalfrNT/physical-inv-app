@@ -72,7 +72,7 @@ const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('dialog', (d) => d.accept());
-await page.goto(`${BASE}/admin#second`);
+await page.goto(`${BASE}/inventory#second`);
 await signIn(page);
 await page.addStyleTag({ content: '[data-sub] { display: block !important; }' });
 await pickSession(page, S);

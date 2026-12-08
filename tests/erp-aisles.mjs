@@ -112,7 +112,7 @@ const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, 
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/admin#adjust`);
+await page.goto(`${BASE}/inventory#adjust`);
 await signIn(page, { user: 'INV-ERP', password: 'erp-aisles-pass-1' });
 await pickSession(page, S);
 await page.waitForSelector('#erpAislesTable tr[data-aisle="F02"]');

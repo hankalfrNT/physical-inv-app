@@ -56,7 +56,7 @@ check('Ticks are kept per count: a new count starts clean', !find(await list(S2)
 
 /* on paper */
 const html = await (await fetch(`${BASE}/api/admin/sessions/${S}/print/countday?t=${encodeURIComponent(tok)}`)).text();
-check('The checklist prints: the phases, a box per line, the how under each, who ticked it', /Count-day checklist — Count day/.test(html) && (html.match(/<h2>/g) || []).length === 5 && /☑/.test(html) && /☐/.test(html) && /Dana Whitfield/.test(html) && /<ol><li>/.test(html));
+check('The checklist prints: the phases, a box per line, the how under each, who ticked it', /Get ready — Count day/.test(html) && (html.match(/<h2>/g) || []).length === 5 && /☑/.test(html) && /☐/.test(html) && /Dana Whitfield/.test(html) && /<ol><li>/.test(html));
 
 /* the page */
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
@@ -75,7 +75,7 @@ check('…with a link to the guide section', (await page.$eval('#countdayList .c
 await page.click('#countdayList .cd-item[data-key="wifi"] .cd-box'); await page.waitForTimeout(600);
 check('…tick a line on the page: done, with who and when', await page.$eval('#countdayList .cd-item[data-key="wifi"]', (el) => el.classList.contains('done') && /ticked by Dana Whitfield/.test(el.textContent)));
 await page.click('#countdayList .cd-item[data-key="offered"] button:has-text("Scanners")'); await page.waitForTimeout(700);
-check('…a line\'s button goes to the place: Scanners → This count on the scanners', await page.$eval('[data-sub="gun"]', (el) => el.classList.contains('active')) && await page.$eval('#countGunCard', (el) => el.classList.contains('flash')));
+check('…a line\'s button goes to the place: Count rules → How this count runs', await page.$eval('[data-sub="start"]', (el) => el.classList.contains('active')) && await page.$eval('#countGunCard', (el) => el.classList.contains('flash')));
 await page.goto(`${BASE}/guide?open=admin%2Ffirst-full-count&at=15--give-the-teams-their-aisles`); await page.waitForTimeout(1500);
 check('A guide link opens the guide at its section', /give the teams their aisles/i.test(clean(await page.textContent('#readerBody')).slice(0, 4000)) && await page.evaluate(() => document.getElementById('15--give-the-teams-their-aisles').classList.contains('lit')));
 check('No page errors', !errors.length, errors.join(' | '));

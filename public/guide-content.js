@@ -27,8 +27,8 @@
           do: 'Use the username and starter password an admin gave you. The first sign-in stops at a panel that asks for a real password: pick one you will remember, you will not be asked again on this browser until you log out.',
           where: S('/admin', '', 'Dashboard'),
           watch: [
-            { see: '"that username and password do not match"', means: 'The username is typed differently from how it was created, or the starter password has already been changed.', fix: 'Usernames are not case-sensitive, passwords are. Ask an admin to set a new starter password under Settings → Logins → Supervisor logins.' },
-            { see: 'Nothing here for this login', means: 'The login exists but has been given no pages.', fix: 'An admin ticks the pages for it under Settings → Logins → Supervisor logins, or picks a profile such as Inventory control.' },
+            { see: '"that username and password do not match"', means: 'The username is typed differently from how it was created, or the starter password has already been changed.', fix: 'Usernames are not case-sensitive, passwords are. Ask an admin to set a new starter password under Settings → Logins & access → Supervisor logins.' },
+            { see: 'Nothing here for this login', means: 'The login exists but has been given no pages.', fix: 'An admin ticks the pages for it under Settings → Logins & access → Supervisor logins, or picks a profile such as Inventory control.' },
           ],
           ask: [
             { q: 'Do I need to sign in on every page?', a: 'No. One sign-in covers every supervisor page in this browser, and it survives a server restart for 30 days of use. Log out to end it.' },
@@ -43,12 +43,12 @@
             { see: 'A page is missing from my sidebar', means: 'Your login was not given it.', fix: 'That is deliberate, not a fault. Ask an admin if you need it.' },
           ],
           ask: [
-            { q: 'Where is the Count session card?', a: 'Under Settings → Count setup. The list of full counts, with Open on the dashboard, Close and Scanners land here, is the Full Counts page.', goto: S('/full', 'counts', 'Full Counts') },
+            { q: 'Where is the Count session card?', a: 'Under Settings → Count rules. The list of full counts, with Open on the dashboard, Close and Scanners land here, is the Full Counts page.', goto: S('/full', 'counts', 'Full Counts') },
             { q: 'Why is a count missing from the picker?', a: 'The picker shows only the kinds of count your login may work: no Cycle counts page, no cycle counts in the picker; a cycle-counter login sees no full count.' },
             { q: 'Can I hide the side panel for more room?', a: 'Yes: the round « on the side panel’s right edge puts it away, and the page takes the whole width. Put the mouse on the thin strip at the left edge and the panel slides out over the page; move off and it slides back. » on the slid-out panel keeps it open again. It is remembered in this browser.' },
             { q: 'What is the office board?', a: 'A read-only page at /board for the office TV: progress, teams, alerts and notes. It needs no login.', goto: S('/board', '', 'Open the board') },
-            { q: 'Is there a board of who is on which team?', a: 'The crew board at /crew: every team and its people, by shift — 1st shift 6am–2pm, 2nd shift 2pm–10pm, until an admin sets other hours — with the shift on now marked by the warehouse clock, and for each team the aisle it is on, its last scan, and Scanning or a red Stopped scanning past the site’s stopped-scanning limit. Read-only, no login, no clock-in numbers; for a screen by the time clock. It shows one shift at a time — the one on now by the clock, or the one an admin fixes under Settings → Site & systems → Crew board, which also picks what each card shows and whether the list scrolls by itself, and how fast. ?shift=1 or ?shift=2 pins a screen to one shift; ?scroll=0 stops the scrolling on that screen.', goto: S('/crew', '', 'Open the crew board') },
-            { q: 'How do I change what the crew board shows, or how fast it scrolls?', a: 'Settings → Site & systems → Crew board (admins). Pick the shift shown — the one on now, or the 1st or 2nd always — set the shift times the clock is judged against (1st shift from/to, 2nd shift from/to; a shift may run past midnight, and the board corrects itself when they change), tick what each team’s card carries (people, open seats, notes, aisle and scanning state, last scan and next aisle, which count), and set Scroll by itself with a speed of Slow, Normal or Fast and a pause at each end. Save; the screen picks it up within half a minute.', goto: S('/settings', 'advanced', 'Settings → Site & systems') },
+            { q: 'Is there a board of who is on which team?', a: 'The crew board at /crew: every team and its people, by shift — 1st shift 6am–2pm, 2nd shift 2pm–10pm, until an admin sets other hours — with the shift on now marked by the warehouse clock, and for each team the aisle it is on, its last scan, and Scanning or a red Stopped scanning past the site’s stopped-scanning limit. Read-only, no login, no clock-in numbers; for a screen by the time clock. It shows one shift at a time — the one on now by the clock, or the one an admin fixes under Settings → Site → Crew board, which also picks what each card shows and whether the list scrolls by itself, and how fast. ?shift=1 or ?shift=2 pins a screen to one shift; ?scroll=0 stops the scrolling on that screen.', goto: S('/crew', '', 'Open the crew board') },
+            { q: 'How do I change what the crew board shows, or how fast it scrolls?', a: 'Settings → Site → Crew board (admins). Pick the shift shown — the one on now, or the 1st or 2nd always — set the shift times the clock is judged against (1st shift from/to, 2nd shift from/to; a shift may run past midnight, and the board corrects itself when they change), tick what each team’s card carries (people, open seats, notes, aisle and scanning state, last scan and next aisle, which count), and set Scroll by itself with a speed of Slow, Normal or Fast and a pause at each end. Save; the screen picks it up within half a minute.', goto: S('/settings', 'advanced', 'Settings → Site') },
             { q: 'Can I export the teams to compare the shifts?', a: 'Teams & crew → Teams → ⬇ Export the teams (CSV): every team across both shifts, one row a seat, with the shift on every row and the team sheet’s own columns — so it sorts and compares in Excel and uploads back as a team sheet when reworked.', goto: S('/teams', 'crew', 'Teams & crew') },
             { q: 'Is there a training film or slides for a new crew?', a: 'Yes, both, in English and in Spanish, under docs/training: scanner-training-full-en.mp4 and -es.mp4, a captioned film of the whole full count on the real scanner with a beep on every scan (under ten minutes), scanner-training-cycle-en.mp4 and -es.mp4 for the cycle count, and scanner-training-full-en.pptx and -es.pptx, the same lesson as slides with the narration in the speaker notes and the buttons on one page to print. Play the film, then go through the slides with scanners in hand and the barcode test book.' },
             { q: 'Can a team scan its number at sign-on instead of typing it?', a: 'Yes. Teams & crew → 🖨 Print team QR codes prints a card per team with its number as a QR code — every team, or pick 1st or 2nd shift in the box beside it. With the cursor in Team number on the gun, scan the card: the number goes in and sign-on moves to the clock-in numbers. Each card has the number as a QR and as a Code 128 barcode like the rack labels, so a scanner set up for rack labels alone reads it; to read the QR itself, turn the QR Code decoder on in DataWedge. Either code holds only the team number, so a lost card signs nobody in. Printing needs Downloads on the login.', goto: S('/teams', 'crew', 'Teams & crew') },
@@ -85,8 +85,8 @@
       steps: [
         {
           title: 'Create a login for each supervisor',
-          do: 'Settings → Logins → Supervisor logins. Give each a username, a starter password and either a profile (Supervisor, Inventory control, Read only) or the pages ticked one by one, down to the tab. Settings is admin-only.',
-          where: S('/settings', 'logins', 'Settings → Logins'),
+          do: 'Settings → Logins & access → Supervisor logins. Give each a username, a starter password and either a profile (Supervisor, Inventory control, Read only) or the pages ticked one by one, down to the tab. Settings is admin-only.',
+          where: S('/settings', 'logins', 'Settings → Logins & access'),
           watch: [
             { see: '"only an admin can manage accounts"', means: 'Your login is a supervisor, not an admin.', fix: 'Ask an admin. The first admin is the superadmin from the server settings.' },
             { see: 'Can nobody sign in at all?', means: 'The admin logins were deleted or demoted.', fix: 'Set SUPERADMIN_USER to a new username in the server variables and restart. A fresh admin login is made on start.' },
@@ -94,13 +94,13 @@
           ask: [
             { q: 'What can a Read only login do?', a: 'Open the dashboard tabs and reports, nothing that changes a count.' },
             { q: 'How do I stop someone signing in?', a: 'Untick Active on their login. Their open sign-ins end at once.' },
-            { q: 'Where did a scanner or a login sign on from?', a: 'Settings → Logins → Where sign-ons come from — the site admin alone sees it. Every scanner opening its link or signing a team on, and every login, is written down with its network address; each address is looked up once (country, region, city, network) and shown on a map and in a list, with the device read from the browser. A scanner on the building’s own Wi-Fi reaching a server in the building is listed as the building’s own network. Look up new addresses retries any address not looked up yet.', goto: S('/settings', 'logins', 'Settings → Logins') },
+            { q: 'Where did a scanner or a login sign on from?', a: 'Settings → Logins & access → Where sign-ons come from — the site admin alone sees it. Every scanner opening its link or signing a team on, and every login, is written down with its network address; each address is looked up once (country, region, city, network) and shown on a map and in a list, with the device read from the browser. A scanner on the building’s own Wi-Fi reaching a server in the building is listed as the building’s own network. Look up new addresses retries any address not looked up yet.', goto: S('/settings', 'logins', 'Settings → Logins & access') },
           ],
         },
         {
           title: 'Switch off what nobody needs yet',
-          do: 'Settings → Site & systems → What is switched on. A team with a few days to learn the count does not need cycle counts, front bins or the map in front of it. Press Full counts and second counts only, and the rest is gone for everyone — the sidebar, the dashboard tabs, the search box and the scanners’ sign-on screen — until Everything on brings it back. Or tick the parts one by one and Save. Nothing is deleted; the count itself (Full Counts, Progress, Team plan, Second counts, Teams & crew) is always on.',
-          where: S('/settings', 'advanced', 'Settings → Site & systems'),
+          do: 'Settings → Site → What is switched on. A team with a few days to learn the count does not need cycle counts, front bins or the map in front of it. Press Full counts and second counts only, and the rest is gone for everyone — the sidebar, the dashboard tabs, the search box and the scanners’ sign-on screen — until Everything on brings it back. Or tick the parts one by one and Save. Nothing is deleted; the count itself (Full Counts, Progress, Team plan, Second counts, Teams & crew) is always on.',
+          where: S('/settings', 'advanced', 'Settings → Site'),
           watch: [
             { see: 'Cycle counts is switched off', means: 'Somebody opened a bookmark to a page the site has switched off.', fix: 'Nothing, unless it is wanted: an admin ticks it back under What is switched on.' },
             { see: 'A scanner still offers a job you switched off', means: 'It has not been online since.', fix: 'It picks the change up the next time its sign-on screen loads.' },
@@ -113,8 +113,8 @@
         },
         {
           title: 'Run TEST beside LIVE',
-          do: 'Settings → Site & systems → Systems. TEST is the app deployed again with its own database, at its own address. On LIVE, add TEST and its address, tick who may use it and whether the scanners may switch, and give TEST LIVE\'s address and link key (its SYSTEM_HOME_URL and SYSTEM_LINK_KEY variables). People then switch from the sidebar or the sign-in box, scanners from the sign-on screen, with no second password and no second link.',
-          where: S('/settings', 'advanced', 'Settings → Site & systems'),
+          do: 'Settings → Site → Systems. TEST is the app deployed again with its own database, at its own address. On LIVE, add TEST and its address, tick who may use it and whether the scanners may switch, and give TEST LIVE\'s address and link key (its SYSTEM_HOME_URL and SYSTEM_LINK_KEY variables). People then switch from the sidebar or the sign-in box, scanners from the sign-on screen, with no second password and no second link.',
+          where: S('/settings', 'advanced', 'Settings → Site'),
           watch: [
             { see: '"that hand-off was not signed with this system\'s link key"', means: 'TEST has a different link key from LIVE, or LIVE made a new one.', fix: 'Copy the key from LIVE\'s Systems card into TEST (its SYSTEM_LINK_KEY variable, or its Systems card).' },
             { see: '"this login may not use TEST"', means: 'The login has not been given TEST.', fix: 'Tick TEST for them in Who may use each system on LIVE.' },
@@ -127,11 +127,11 @@
         },
         {
           title: 'See how everyone is getting on in the Testing Suite',
-          do: 'Learn → Practice data, admins only. Every login’s practice in one place: who has practiced, each run with the things tried (open a run for the list) and how far it got, when they last did anything. Export gives one workbook of a person’s runs; Delete takes their practice away so the Testing Suite starts them fresh. Practice counts never appear in a dashboard’s count picker.',
-          where: S('/practice', '', 'Learn → Practice data'),
+          do: 'Testing Suite → Every login’s practice, a card at the foot of the page for admins only. Every login’s practice in one place: who has practiced, each run with the things tried (open a run for the list) and how far it got, when they last did anything. Export gives one workbook of a person’s runs; Delete takes their practice away so the Testing Suite starts them fresh. Practice counts never appear in a dashboard’s count picker.',
+          where: S('/testing', '', 'Testing Suite → Every login’s practice'),
           watch: [
             { see: 'Somebody has a run with nothing tried', means: 'They opened the Testing Suite and stopped at the sign-on.', fix: 'Sit with them for the first bin; the tips on the page point at each step.' },
-            { see: 'Practice data is not in your sidebar', means: 'The page is for admins only.', fix: 'Ask an admin, or for the admin role under Settings → Logins.' },
+            { see: 'No Every login’s practice card on the Testing Suite', means: 'The card is for admins only.', fix: 'Ask an admin, or for the admin role under Settings → Logins & access.' },
           ],
           ask: [
             { q: 'Can a supervisor see other people’s practice?', a: 'No. The Testing Suite shows each person their own practice and nobody else’s; only an admin sees them all, here.' },
@@ -187,8 +187,8 @@
         },
         {
           title: 'Set the SOS list and the Teams channel',
-          do: 'Settings → Scanners → What the scanners offer (the SOS list), and Settings → Integrations → Teams channel. Counters press SOS on the gun and pick a reason; the alert lands on the dashboard and, if a channel is set, as a card in Teams. Send a test card before count day.',
-          where: S('/settings', 'erp', 'Settings → Integrations'),
+          do: 'Settings → Scanners → What the scanners offer (the SOS list), and Settings → Connections → Teams channel. Counters press SOS on the gun and pick a reason; the alert lands on the dashboard and, if a channel is set, as a card in Teams. Send a test card before count day.',
+          where: S('/settings', 'erp', 'Settings → Connections'),
           watch: [
             { see: 'An SOS did not reach Teams', means: 'The address is wrong, expired, or Teams was down.', fix: 'The alert is still on the dashboard, its row says what Teams answered. Send a test card. Old Incoming Webhook connectors are being retired: make a Workflows one.' },
             { see: '"the address has to start with http:// or https://"', means: 'The pasted address is not a web address.', fix: 'Copy the whole address from the Teams workflow, it starts with https://.' },
@@ -244,7 +244,7 @@
       steps: [
         {
           title: 'Create the count',
-          do: 'Full Counts → New count (or Settings → Count setup → Count session). Name it after the date. Full Counts lists every wall-to-wall with how far it got, which one the scanners land on, and a Set-up tab for what the new one still needs. A cycle count has its own page.',
+          do: 'Full Counts → New count. Name it after the date. Full Counts lists every wall-to-wall with how far it got, which one the scanners land on, and a Get ready on its row for its checklist. A cycle count has its own page.',
           where: S('/full', 'new', 'Full Counts → New count'),
           watch: [
             { see: '"pick a count first"', means: 'The page has no count selected.', fix: 'Pick one in the picker at the top of the page.' },
@@ -257,7 +257,7 @@
         {
           title: 'Follow the guided setup',
           do: 'The Guided setup card lists what this count still needs, worked out from the data, not from ticks: bins, the inventory report, scanners, racking blocks, crew, a map drawing, a counting plan. Red is required, amber is wanted.',
-          where: S('/settings', 'start', 'Settings → Count setup'),
+          where: S('/settings', 'start', 'Settings → Count rules'),
           watch: [
             { see: 'A step stays red after I did it', means: 'It did it on a different count.', fix: 'Check the picker: the uploads are per count.' },
           ],
@@ -282,8 +282,8 @@
         },
         {
           title: 'Set the count’s options',
-          do: 'Settings → Scanners → This count on the scanners: pallet check (off, warn, strict), guided bins, comments, the map drawing, and the second-count thresholds: Recount over N units, or over N %, or worth over $N (at the report’s cost), a cap, and a money threshold for a third count raised by itself. Adjustments need approval if the office signs off variances, with the same three kinds of threshold.',
-          where: S('/settings', 'start', 'Settings → Count setup'),
+          do: 'Settings → Count rules → How this count runs: pallet check (off, warn, strict), guided bins, comments, the map drawing, and the second-count thresholds: Recount over N units, or over N %, or worth over $N (at the report’s cost), a cap, and a money threshold for a third count raised by itself. Adjustments need approval if the office signs off variances, with the same three kinds of threshold.',
+          where: S('/settings', 'start', 'Settings → Count rules'),
           watch: [
             { see: 'The second-count list is enormous', means: 'The thresholds are at 0, so every difference raises one.', fix: 'Set Recount over to 2 to 5 units, a percent, and a cap.' },
             { see: 'The Adjustments tab is empty', means: 'Approvals are off, or nothing differs yet.', fix: 'Turn on Adjustments need approval. An uncounted pallet is not an adjustment until the count is closed.' },
@@ -311,7 +311,7 @@
         {
           title: 'Run a trial first',
           do: 'Count session → Trial run. Every scan counts for real on the dashboard, nothing can be exported to the ERP, and End the trial wipes it clean, so the real count starts from zero on the same setup.',
-          where: S('/settings', 'start', 'Settings → Count setup'),
+          where: S('/settings', 'start', 'Settings → Count rules'),
           watch: [
             { see: '"this count is a trial run - end the trial and count it for real before sending anything to the ERP"', means: 'The ERP export is blocked on a trial.', fix: 'End the trial, then export.' },
           ],
@@ -345,7 +345,7 @@
           where: S('/admin', 'progress', 'Dashboard → Progress'),
           watch: [
             { see: 'A team shows stopped scanning', means: 'No line from them for longer than the limit.', fix: 'Message the team from the Team plan, or go and look. A dead spot queues lines and uploads them later, so a quiet gun is not always a stopped team.' },
-            { see: 'The map is a schematic, not your drawing', means: 'No rack drawing on this count.', fix: 'Settings → Scanners → This count on the scanners → Map drawing.' },
+            { see: 'The map is a schematic, not your drawing', means: 'No rack drawing on this count.', fix: 'Settings → Count rules → How this count runs → Map drawing.' },
           ],
           ask: [
             { q: 'How often does the dashboard refresh?', a: 'Every few seconds, and only the panes you have open. The board every 15 seconds.' },
@@ -355,7 +355,7 @@
         {
           title: 'Answer an SOS',
           do: 'Alerts shows every SOS with its reason, team and aisle. Mark it seen so the gun tells the counter help is coming, close it when it is dealt with.',
-          where: S('/admin', 'alerts', 'Dashboard → Alerts'),
+          where: S('/admin', 'alerts', 'Dashboard → Alerts & messages'),
           watch: [
             { see: 'A counter says they pressed SOS and nothing happened', means: 'The gun had no signal.', fix: 'The gun says "No signal — this has NOT been sent" and sends it the moment it has one. Ten meters usually fixes it.' },
           ],
@@ -375,7 +375,7 @@
         {
           title: 'Keep an eye on the Fix list',
           do: 'Pallets counted with no readable label, damage reports and blocked bins from the gun land on the Fix list and on Reports → Labels to replace. Send somebody while the team is still nearby; once the label is printed and on, press Label printed & on the pallet (or on the rack) on its row and it leaves the list.',
-          where: S('/admin', 'alerts', 'Dashboard → Alerts'),
+          where: S('/admin', 'alerts', 'Dashboard → Alerts & messages'),
           watch: [
             { see: 'A pallet named NO-LABEL-F01A001-1 on the report', means: 'Its label would not scan and nothing on it was readable.', fix: 'It was counted under the bin’s name. Relabel it from the list.' },
             { see: 'A line in a bin called NO-LABEL-BIN-F01-1', means: 'The rack label would not scan and the app had nothing to suggest.', fix: 'The quantity is safe. Relabel the bay, then correct the bin on the line if it matters.' },
@@ -400,7 +400,7 @@
         {
           title: 'Know what a second count is',
           do: 'A second count is a bin a counter goes back to because the first count and the inventory report disagree: the quantity differs, the pallet is in a bin the report did not expect, it is not on the report at all, it was counted in two bins, or an aisle was handed back with a pallet nobody saw. The counter is told the bin and the reason — never the numbers, and never who counted it first. A second count is blind, so it is a real check and not a copy. Its lines replace the first count for that bin on every report.',
-          where: S('/admin', 'second', 'Dashboard → Second counts'),
+          where: S('/inventory', 'second', 'Inventory Control → Second counts'),
           watch: [
             { see: 'The counter asks what the first count was', means: 'They want to match it.', fix: 'Do not say. Two independent counts that agree settle the line; one copied from the other proves nothing.' },
           ],
@@ -411,10 +411,10 @@
         },
         {
           title: 'See how they are raised',
-          do: 'Three ways. Automatically, as counts land, when Scanners → This count on the scanners → Second counts → Raise them automatically is ticked — subject to the thresholds (Over N units, or over %) and Cap open, how many may be open at once — and when an aisle is handed back with expected pallets nobody saw. From the dashboard, Raise from all variances now goes through everything that currently disagrees and leaves alone pallets in aisles nobody has reached yet. And by hand: Second counts → Bin or Pallet ID, a note, Request second count — whenever a supervisor wants a bin looked at again.',
-          where: S('/settings', 'start', 'Settings → Count setup → Count session'),
+          do: 'Three ways. Automatically, as counts land, when Count rules → How this count runs → Second counts → Raise them automatically is ticked — subject to the thresholds (Over N units, or over %) and Cap open, how many may be open at once — and when an aisle is handed back with expected pallets nobody saw. From the dashboard, Raise from all variances now goes through everything that currently disagrees and leaves alone pallets in aisles nobody has reached yet. And by hand: Second counts → Bin or Pallet ID, a note, Request second count — whenever a supervisor wants a bin looked at again.',
+          where: S('/settings', 'start', 'Settings → Count rules → Count session'),
           watch: [
-            { see: 'No second counts at all', means: 'No inventory report was uploaded, or Raise them automatically is off.', fix: 'Without a report there is nothing to compare: upload it under Count setup. Tick Raise them automatically, or press Raise from all variances now.' },
+            { see: 'No second counts at all', means: 'No inventory report was uploaded, or Raise them automatically is off.', fix: 'Without a report there is nothing to compare: upload it under Count rules. Tick Raise them automatically, or press Raise from all variances now.' },
             { see: 'The list is enormous', means: 'The thresholds are at 0, so every difference of one case comes back.', fix: 'Set Over N units, or over %, or worth over $N, and Cap open, under Count session.' },
             { see: '… pallet(s) in aisles nobody has counted yet — not missing, just not reached', means: 'Raise from all variances skipped them on purpose.', fix: 'Nothing. They are raised when their aisle is counted or handed back.' },
             { see: 'stopped at the cap of N open', means: 'The cap was reached.', fix: 'Work the open ones down and raise again, or lift the cap under Count session.' },
@@ -441,15 +441,15 @@
         },
         {
           title: 'Watch each line settle, and work them to zero',
-          do: 'Dashboard → Second counts shows every task: the bin, the reason, who has it, the first result and the second. Once the second count is in, the line is settled: its numbers replace the first count on every report, and if they still differ from the inventory report that is the variance, which goes on to Adjustments. Each row has done, reopen and delete, and a team box. Work the list down before closing: a count closed with open second counts has known-wrong numbers in it, and Final report is not offered while one is open.',
-          where: S('/admin', 'second', 'Dashboard → Second counts'),
+          do: 'Inventory Control → Second counts shows every task: the bin, the reason, who has it, the first result and the second. Once the second count is in, the line is settled: its numbers replace the first count on every report, and if they still differ from the inventory report that is the variance, which goes on to Adjustments. Each row has done, reopen and delete, and a team box. Work the list down before closing: a count closed with open second counts has known-wrong numbers in it, and Final report is not offered while one is open.',
+          where: S('/inventory', 'second', 'Inventory Control → Second counts'),
           watch: [
             { see: 'A task sits at "taken" for a long time', means: 'A gun started it and never pressed Bin done — a dead spot, or a sign-off mid-bin.', fix: 'Ask the team. Reopen puts it back for anyone; done closes it if the bin was in fact counted.' },
             { see: 'Final report is not offered', means: 'A second count is still open.', fix: 'Finish or delete it; the card says how many are left.' },
           ],
           ask: [
-            { q: 'Both counts differ from the report and from each other?', a: 'Nobody knows which is right, so count it a third time. With Third count when the second settles nothing ticked (Settings → Count setup → Count session → Second counts) that happens on its own: the bin goes to a team that did neither count, the gun says THIRD COUNT, and the third count stands. Or press 3rd count on the finished row.' },
-            { q: 'Can one team do all the second counts?', a: 'Yes: tick Send them all to team in the count’s settings (Scanners → This count on the scanners → Second counts) and type its number — inventory control’s, say. Every new second count goes to that team (a bin it counted first still goes to another team). When it is swamped, Hand open second counts from … to team … on the Second counts card passes some or all of them on: leave How many blank for all, or give a number or an aisle.', goto: S('/admin', 'second', 'Dashboard → Second counts') },
+            { q: 'Both counts differ from the report and from each other?', a: 'Nobody knows which is right, so count it a third time. With Third count when the second settles nothing ticked (Settings → Count rules → Count session → Second counts) that happens on its own: the bin goes to a team that did neither count, the gun says THIRD COUNT, and the third count stands. Or press 3rd count on the finished row.' },
+            { q: 'Can one team do all the second counts?', a: 'Yes: tick Send them all to team in the count’s settings (Count rules → How this count runs → Second counts) and type its number — inventory control’s, say. Every new second count goes to that team (a bin it counted first still goes to another team). When it is swamped, Hand open second counts from … to team … on the Second counts card passes some or all of them on: leave How many blank for all, or give a number or an aisle.', goto: S('/inventory', 'second', 'Inventory Control → Second counts') },
             { q: 'A second count agreed with the first, or with the report?', a: 'With the first: the difference is real, two teams found the same — it goes to Adjustments. With the report: the first count was wrong, and the line now matches. Either way it is settled; no third count.' },
             { q: 'Can I see the first, second and third counts together?', a: 'Export 2nd & 3rd counts with the 1st (Excel), on the Second counts card: every bin counted again, a row a pallet — the report, each count with its team, the final count and which number stands. Type an aisle first for one aisle.' },
           ],
@@ -475,7 +475,7 @@
         {
           title: 'Work the second counts',
           do: 'Second counts lists every bin whose count differs from the report by more than the thresholds. The gun hands them to teams nearest first, their own aisles before others. A supervisor can send a bin for recount by hand.',
-          where: S('/admin', 'second', 'Dashboard → Second counts'),
+          where: S('/inventory', 'second', 'Inventory Control → Second counts'),
           watch: [
             { see: 'No second counts at all', means: 'No inventory report was uploaded, or auto recount is off.', fix: 'Without a report there is nothing to compare. Check the Count session options.' },
             { see: 'The list is enormous', means: 'Thresholds at 0.', fix: 'Set Recount over, or over %, and a cap.' },
@@ -488,7 +488,7 @@
         {
           title: 'Check what was filed, then the final report',
           do: 'Reports → Filed as the count goes: every aisle handed back was written to disk at once as CSV files, one folder per hand-back. Final report files every sheet of Export everything, and is offered only when every bin has a count and no second count is open; the card says what is still missing until then.',
-          where: S('/admin', 'reports', 'Dashboard → Reports'),
+          where: S('/inventory', 'reports', 'Inventory Control → Reports'),
           watch: [
             { see: 'Final report is grayed out', means: 'Bins are still uncounted, or second counts are open.', fix: 'The line beside it says which. Finish them; it switches on by itself.' },
             { see: 'An aisle handed back is not in the list', means: 'The server could not write the folder.', fix: 'Check the disk on the host; the count itself is unaffected, and Export everything still has the lot.' },
@@ -503,7 +503,7 @@
           where: S('/inventory', 'overview', 'Inventory Control → Overview'),
           watch: [
             { see: 'No Inventory Control in the sidebar', means: 'This login has none of the dashboard\'s Second counts, Adjustments or Reports, and not Inventory Control itself.', fix: 'An admin ticks Inventory Control, or any of those three dashboard tabs, under Settings → Logins.' },
-            { see: 'No cycle counts on the page', means: 'Cycle counts are switched off for the site.', fix: 'Settings → Site & systems → What is switched on, if they are wanted.' },
+            { see: 'No cycle counts on the page', means: 'Cycle counts are switched off for the site.', fix: 'Settings → Site → What is switched on, if they are wanted.' },
           ],
           ask: [
             { q: 'Is it the same data as the dashboard?', a: 'The same tabs, the same cards, the same count picked in the header. Only the Overview is Inventory Control\'s own, and the Dashboard does not show it.' },
@@ -513,7 +513,7 @@
         {
           title: 'Read the reports',
           do: 'Reports: the pallet report with filters (status, aisle, lot, text, hide missing), variances by aisle, labels to replace, and the exports. Everything can be read on screen without downloading.',
-          where: S('/admin', 'reports', 'Dashboard → Reports'),
+          where: S('/inventory', 'reports', 'Inventory Control → Reports'),
           watch: [
             { see: 'Pallets marked NOT IN MASTER', means: 'Counted, but not on the inventory report.', fix: 'Real pallets the report did not know about, or a mistyped id. The adjustments list carries them as additions, and Export everything lists them on their own Not on the report sheet, with a column for the investigation.' },
             { see: 'Pallets marked MISSING', means: 'On the report, never scanned.', fix: 'Not an adjustment until the count is closed. Tick Hide missing to read the rest.' },
@@ -525,7 +525,7 @@
         {
           title: 'Approve the adjustments',
           do: 'Adjustments shows every difference as a plus or a minus with a reason. Approve, reject, or hold. Approved lines go into the ERP file; held ones are left out and the preview says how many.',
-          where: S('/admin', 'adjust', 'Dashboard → Adjustments'),
+          where: S('/inventory', 'adjust', 'Inventory Control → Adjustments'),
           watch: [
             { see: 'The ERP file is shorter than the variance list', means: 'Adjustments are waiting for approval.', fix: 'Work the Adjustments tab, then export again.' },
             { see: '"this login may not approve adjustments"', means: 'Your login lacks the approval function.', fix: 'An admin adds Approve adjustments to your login.' },
@@ -534,8 +534,8 @@
         },
         {
           title: 'Mark what you keyed into the ERP',
-          do: 'Dashboard → Adjustments → Entered in the ERP, for a site that keys the adjustments in by hand. Download the ERP worksheet, key from it, fill its In ERP column as you go (a yes, an x, a date or your initials; no takes a mark off; blank leaves it) and upload it back — or tick lines in the table and Mark as entered. The column shows who entered what and when; Hide lines already in the ERP leaves only what is still to key.',
-          where: S('/admin', 'adjust', 'Dashboard → Adjustments'),
+          do: 'Inventory Control → Adjustments → Entered in the ERP, for a site that keys the adjustments in by hand. Download the ERP worksheet, key from it, fill its In ERP column as you go (a yes, an x, a date or your initials; no takes a mark off; blank leaves it) and upload it back — or tick lines in the table and Mark as entered. The column shows who entered what and when; Hide lines already in the ERP leaves only what is still to key.',
+          where: S('/inventory', 'adjust', 'Inventory Control → Adjustments'),
           watch: [
             { see: 'the file has no "In ERP" column', means: 'The file uploaded is not the ERP worksheet.', fix: 'Download the ERP worksheet, fill its In ERP column, upload that one.' },
             { see: 'A line is tagged CHANGED', means: 'It was counted again after it was keyed into the ERP, so the ERP has the old number.', fix: 'Correct it in the ERP to the adjustment shown; the tag says what the ERP was given.' },
@@ -549,7 +549,7 @@
         {
           title: 'Send it to the ERP',
           do: 'Reports → ERP export. The file carries the approved adjustments in the ERP’s format, one file per system if the site uses several. Export everything gives the whole count as a workbook.',
-          where: S('/admin', 'reports', 'Dashboard → Reports'),
+          where: S('/inventory', 'reports', 'Inventory Control → Reports'),
           watch: [
             { see: 'Export is refused on a trial', means: 'The count is still a trial run.', fix: 'End the trial first.' },
           ],
@@ -611,6 +611,16 @@
           watch: [],
           ask: [],
         },
+        {
+          title: 'Plan the next list, and see how accurate the lists are',
+          do: 'Cycle counts → Lists → Fill the box from: the bins not counted in so many days (never-counted first), or the bins that differed last time (biggest miss first), for one aisle or all — then Send to the scanners. Send again on any list sends every bin on it out again; Results → Send the differences again sends only the bins that did not match the report. Results → Accuracy shows, list by list, the share of counted bins that matched the report.',
+          where: S('/cycle', 'today', 'Cycle counts → Lists'),
+          watch: [
+            { see: 'No bins to fill it with', means: 'Every bin was counted in that many days, or is already waiting on a list.', fix: 'Fewer days, another aisle, or wait for the open lists to be counted.' },
+            { see: 'No Accuracy card on Results', means: 'There is no inventory report on the program, so there is nothing to match against.', fix: 'Upload one under Program & data.' },
+          ],
+          ask: [],
+        },
       ],
     },
     {
@@ -631,8 +641,8 @@
           watch: [
             { see: 'The gun does not offer Front2Back', means: 'No moves are waiting, or the job is unticked under Settings → Scanners → Jobs on the scanners.', fix: 'Build a move list under Front bins; an admin ticks the job back on.' },
             { see: 'A pallet on the desk cannot be moved', means: 'The bin behind is not empty, or the pallet is not there.', fix: 'Leave it with › on the gun; skip it with the reason from Front bins → Pallets to move back.' },
-            { see: 'No pallet system under the strip on the gun', means: 'No address set, or the system refuses to be framed.', fix: 'Settings → Integrations → Pallet system: Check the address, then How it opens → Through this app, which keeps the frame and makes it work; In its own window only if the server cannot reach the system.' },
-            { see: 'The pallet system under the strip shows its login, and signing in brings the login back', means: 'An ASP.NET or other site whose sign-in cookies lack SameSite=None: the browser drops them inside a frame.', fix: 'Settings → Integrations → Pallet system → Through this app. The frame stays under the strip and the sign-in sticks.' },
+            { see: 'No pallet system under the strip on the gun', means: 'No address set, or the system refuses to be framed.', fix: 'Settings → Connections → Pallet system: Check the address, then How it opens → Through this app, which keeps the frame and makes it work; In its own window only if the server cannot reach the system.' },
+            { see: 'The pallet system under the strip shows its login, and signing in brings the login back', means: 'An ASP.NET or other site whose sign-in cookies lack SameSite=None: the browser drops them inside a frame.', fix: 'Settings → Connections → Pallet system → Through this app. The frame stays under the strip and the sign-in sticks.' },
           ],
           ask: [],
         },
@@ -641,7 +651,7 @@
           do: 'Move desk puts the pallet and the two bins at the top and frames the site’s pallet system below, so the move can be booked there without switching windows. Set the pallet system address under Settings.',
           where: S('/front', 'desk', 'Front bins → Move desk'),
           watch: [
-            { see: 'The frame below is empty, or shows a login that will not stick', means: 'No pallet-system address is set, that site refuses to be framed, or its sign-in cookies lack SameSite=None (ASP.NET sites).', fix: 'Settings → Integrations → Pallet system: Check the address says which; Through this app keeps the frame and makes the sign-in stick; In its own window is for a system the server cannot reach.' },
+            { see: 'The frame below is empty, or shows a login that will not stick', means: 'No pallet-system address is set, that site refuses to be framed, or its sign-in cookies lack SameSite=None (ASP.NET sites).', fix: 'Settings → Connections → Pallet system: Check the address says which; Through this app keeps the frame and makes the sign-in stick; In its own window is for a system the server cannot reach.' },
           ],
           ask: [],
         },
@@ -739,33 +749,33 @@
   const questions = [
     { q: 'How many teams and bins can the system take?', a: 'A 20-team, 20,000-bin count was simulated end to end; the dashboard stayed under a second a refresh. Part 8 of the SOP has the figures.' },
     { q: 'How do we count the receiving floor and the staging spots (REC, PRYSTG)?', a: 'Settings → Lists & racking → Floor bins: the list ships as REC and PRYSTG#1-16. Press Put them on this count; each becomes an aisle with no level, so any team reaches it. Print the floor bin labels and hang them where the pallets stand, then queue REC and PRYSTG onto a team on the Team plan. Step 12a of Your first full count.', goto: S('/settings', 'lists', 'Floor bins') },
-    { q: 'A second count made the other pallets in the bin Not found - why?', a: 'A second count stands for the whole bin. A team that scanned one pallet and tapped Bin done told the app the rest are gone. Press 3rd count on that bin on Second counts and have a third team scan every pallet in it; the third count stands over both.', goto: S('/admin', 'second', 'Second counts') },
+    { q: 'A second count made the other pallets in the bin Not found - why?', a: 'A second count stands for the whole bin. A team that scanned one pallet and tapped Bin done told the app the rest are gone. Press 3rd count on that bin on Second counts and have a third team scan every pallet in it; the third count stands over both.', goto: S('/inventory', 'second', 'Second counts') },
     { q: 'Where is the SOP?', a: 'docs/SOP.pdf in the repository, and the same text as docs/SOP.md. This guide follows its steps.' },
     { q: 'Where is the backup kept?', a: 'On the server’s volume, under Settings → Backups & log (Download on any row saves one to this computer). With an off-site copy set up — a Teams channel, Google Drive or OneDrive — each one is copied there too. Without one, download a backup after every count; a volume is not a backup.', goto: S('/settings', 'backups', 'Settings → Backups & log') },
     { q: 'Can the backups go to a Teams channel?', a: 'Yes, into the channel’s Files, with nothing for IT to do. Settings → Backups & log → Off-site copy: a Teams channel. In Teams, add the Workflow “Post to a channel when a webhook request is received” to the channel, edit it, and add a SharePoint “Create file” step with the two expressions the card shows. Paste the Workflow’s address on the card, Save, then Send a test file and look for it in the channel’s Files tab. Each backup then goes there gzipped, with a card in the channel.', goto: S('/settings', 'backups', 'Settings → Backups & log') },
     { q: 'What off-site backup can I use without IT?', a: 'A Teams channel (a Workflow you build in Teams saves each backup into the channel’s Files) or Google Drive (an Apps Script in a personal Google account). OneDrive needs an app registered in Microsoft, which is usually IT’s. Any backup can also be downloaded from Settings → Backups & log.', goto: S('/settings', 'backups', 'Settings → Backups & log') },
     { q: 'How do I send backups to OneDrive?', a: 'Settings → Backups & log → Off-site copy: OneDrive. Register the app in Microsoft once (the steps are on the card), paste its Application (client) ID, press Connect OneDrive and type the code at microsoft.com/devicelogin. From then on every backup is copied there and the newest 30 are kept.', goto: S('/settings', 'backups', 'Settings → Backups & log') },
     { q: 'What is the practice count?', a: 'A count of your own the Testing Suite makes, with test data, that nobody else sees.', goto: S('/testing', '', 'Testing Suite') },
-    { q: 'How do I change the look?', a: 'Settings → Site & systems → Appearance sets the theme, accent and text size for your computer; the site logo is in the same section.', goto: S('/settings', 'advanced', 'Settings → Site & systems') },
-    { q: 'How do I rename the app, or change the location under the name?', a: 'Settings → Site & systems → Site name. The name and the location change at once on every page, the sign-in screen, the scanners, the board and the installed app. A blank name goes back to Full Harvest Inventory.', goto: S('/settings', 'advanced', 'Settings → Site & systems') },
+    { q: 'How do I change the look?', a: 'Settings → Site → Appearance sets the theme, accent and text size for your computer; the site logo is in the same section.', goto: S('/settings', 'advanced', 'Settings → Site') },
+    { q: 'How do I rename the app, or change the location under the name?', a: 'Settings → Site → Site name. The name and the location change at once on every page, the sign-in screen, the scanners, the board and the installed app. A blank name goes back to Full Harvest Inventory.', goto: S('/settings', 'advanced', 'Settings → Site') },
     { q: 'What time zone are the scan times in?', a: 'The server’s. A scanner with a wrong clock is corrected by its own send time, so the times on the dashboard are right either way.' },
     { q: 'Can I upload employees and teams in one file, and check they match?', a: 'Yes: Teams & crew → Employees → Crew workbook. One Excel file with an Employees sheet and a Teams sheet, or one sheet with both sets of columns (a row per person with their Team #). Check the workbook lists what stops it — a person on a team who is not on the employees sheet, one clock-in number with two names, a person on two teams — and what is worth knowing, such as a shift that disagrees with the team’s. Fix the file, check again, then Apply loads both at once. ⬇ Sample workbook is the file to start from.', goto: S('/teams', 'people', 'Teams & crew → Employees') },
     { q: 'Where do I put jacket, bibs and boot sizes?', a: 'Teams & crew → Gear sizes: everyone in one table, a size saved as soon as it is picked, the total of each size above it, and Export names and sizes for an Excel workbook with grand totals and totals by department. Each crew card also shows the department and sizes, with Dept & sizes to change them.', goto: S('/teams', 'gear', 'Teams & crew → Gear sizes') },
-    { q: 'How do I put the count into the ERP an aisle at a time?', a: 'Dashboard → Adjustments → ERP upload, an aisle at a time. ⬇ Excel on an aisle gives every pallet in it — the report, the latest count, the adjustment — with an Uploaded to ERP column. Fill it in as the lines go into the ERP, then ⬆ Upload a filled-in sheet: those lines are marked as in the ERP here. Only that column is read back.', goto: S('/admin', 'adjust', 'Dashboard → Adjustments') },
-    { q: 'Can I export everything?', a: 'Reports → Export everything gives a workbook with every sheet: counts, pallets, teams, adjustments, alerts, the log.', goto: S('/admin', 'reports', 'Dashboard → Reports') },
+    { q: 'How do I put the count into the ERP an aisle at a time?', a: 'Inventory Control → Adjustments → ERP upload, an aisle at a time. ⬇ Excel on an aisle gives every pallet in it — the report, the latest count, the adjustment — with an Uploaded to ERP column. Fill it in as the lines go into the ERP, then ⬆ Upload a filled-in sheet: those lines are marked as in the ERP here. Only that column is read back.', goto: S('/inventory', 'adjust', 'Inventory Control → Adjustments') },
+    { q: 'Can I export everything?', a: 'Reports → Export everything gives a workbook with every sheet: counts, pallets, teams, adjustments, alerts, the log.', goto: S('/inventory', 'reports', 'Inventory Control → Reports') },
     { q: 'Who did what?', a: 'The log under Settings → Backups & log records every change with the login that made it.', goto: S('/settings', 'backups', 'Settings → Backups & log') },
-    { q: 'How do I invite someone by email?', a: 'Settings → Logins → Supervisor logins: type their name, username and email (the invite box ticks itself) and Add login. Email the invite opens a ready-made message in your own email; Copy link is for a text. The link works once, for three days, and they choose their own password on it. Invite again on their row makes a new link.', goto: S('/settings', 'logins', 'Settings → Logins') },
-    { q: 'How do I hide the parts of the app we are not using yet?', a: 'Settings → Site & systems → What is switched on. Full counts and second counts only hides cycle counts, front bins, Not in Location, the map, adjustments and reports for everyone, on the office pages and the scanners; Everything on brings them back. Tick by hand for anything in between.', goto: S('/settings', 'advanced', 'Settings → Site & systems') },
-    { q: 'Somebody is locked out of signing in', a: 'Five wrong passwords from one place lock that login there for 15 minutes. An admin presses Unlock on their row under Settings → Logins, or resets the password, which lifts it too.', goto: S('/settings', 'logins', 'Settings → Logins') },
+    { q: 'How do I invite someone by email?', a: 'Settings → Logins & access → Supervisor logins: type their name, username and email (the invite box ticks itself) and Add login. Email the invite opens a ready-made message in your own email; Copy link is for a text. The link works once, for three days, and they choose their own password on it. Invite again on their row makes a new link.', goto: S('/settings', 'logins', 'Settings → Logins & access') },
+    { q: 'How do I hide the parts of the app we are not using yet?', a: 'Settings → Site → What is switched on. Full counts and second counts only hides cycle counts, front bins, Not in Location, the map, adjustments and reports for everyone, on the office pages and the scanners; Everything on brings them back. Tick by hand for anything in between.', goto: S('/settings', 'advanced', 'Settings → Site') },
+    { q: 'Somebody is locked out of signing in', a: 'Five wrong passwords from one place lock that login there for 15 minutes. An admin presses Unlock on their row under Settings → Logins, or resets the password, which lifts it too.', goto: S('/settings', 'logins', 'Settings → Logins & access') },
     { q: 'Can I use the office side on my phone?', a: 'Yes. Open the site on the phone, sign in, and Add to Home Screen (Safari: Share; Chrome: ⋮ → Install app). It opens as its own app; the Menu button at the top holds the pages and the search.' },
-    { q: 'Are we ready for count day?', a: 'Settings → Count setup opens on Ready for count day: the scanners, the jobs they offer, the crew list, alerts, backups and OneDrive, and a default password, checked fresh, worst first, each with a button to the fix.', goto: S('/settings', 'start', 'Settings → Count setup') },
+    { q: 'Are we ready for count day?', a: 'Settings → Count rules → Get ready, its Site settings check (open it at the foot of the list): the scanners, the jobs they offer, the crew list, alerts, backups and OneDrive, and a default password, checked fresh, worst first, each with a button to the fix.', goto: S('/settings', 'start', 'Settings → Count rules') },
     { q: 'Why can I not see Settings?', a: 'Settings is admin-only. Everything else is per login.' },
   ];
 
   /* the lookup bank: screen text first, so a pasted message finds its row */
   const errors = [
-    { see: 'too many wrong passwords - try again in 15 minutes, or ask an admin to unlock it', means: 'Five wrong passwords for this login from this computer.', fix: 'Wait it out, or an admin presses Unlock on the row under Settings → Logins.', goto: S('/settings', 'logins', 'Settings → Logins') },
-    { see: 'this invite has expired or has already been used - ask an admin for a new one', means: 'The invite link was used, replaced by a newer one, or is more than three days old.', fix: 'An admin presses Invite again on the row; use the newest link.', goto: S('/settings', 'logins', 'Settings → Logins') },
+    { see: 'too many wrong passwords - try again in 15 minutes, or ask an admin to unlock it', means: 'Five wrong passwords for this login from this computer.', fix: 'Wait it out, or an admin presses Unlock on the row under Settings → Logins.', goto: S('/settings', 'logins', 'Settings → Logins & access') },
+    { see: 'this invite has expired or has already been used - ask an admin for a new one', means: 'The invite link was used, replaced by a newer one, or is more than three days old.', fix: 'An admin presses Invite again on the row; use the newest link.', goto: S('/settings', 'logins', 'Settings → Logins & access') },
     { see: 'The last OneDrive copy failed', means: 'OneDrive was unreachable, full, or the sign-in was withdrawn.', fix: 'Settings → Backups & log shows why. It is tried again every half hour; if it says connect again, press Connect OneDrive.', goto: S('/settings', 'backups', 'Backups & log') },
     { see: 'this scanner is no longer authorized - ask a supervisor for its link', means: 'Its link was reset or the scanner was removed.', fix: 'Settings → Scanners → Reset link, open the new link on the device.', goto: S('/settings', 'gun', 'Scanners') },
     { see: 'this scanner link is not registered - ask a supervisor', means: 'The device opened a link that was never created here.', fix: 'Add the scanner and open the fresh link.', goto: S('/settings', 'gun', 'Scanners') },
@@ -782,22 +792,22 @@
     { see: 'that aisle belongs to another team', means: 'The aisle is on another team’s plan.', fix: 'Take it off that team first.', goto: S('/teams', 'crew', 'Counting plan') },
     { see: 'that username and password do not match', means: 'Wrong password, or the username is spelled differently.', fix: 'Passwords are case-sensitive. An admin can set a new starter password.' },
     { see: 'only an admin can manage accounts', means: 'Your login is not an admin.', fix: 'Ask an admin.' },
-    { see: 'is switched off', means: 'The page is one an admin switched off for the site under What is switched on.', fix: 'Use the sidebar, or ask an admin to switch it back on.', goto: S('/settings', 'advanced', 'Settings → Site & systems') },
+    { see: 'is switched off', means: 'The page is one an admin switched off for the site under What is switched on.', fix: 'Use the sidebar, or ask an admin to switch it back on.', goto: S('/settings', 'advanced', 'Settings → Site') },
     { see: 'this count is a trial run - end the trial and count it for real before sending anything to the ERP', means: 'ERP export is blocked on a trial.', fix: 'End the trial under Count session.', goto: S('/settings', 'start', 'Count session') },
     { see: 'this login may not approve adjustments', means: 'The login lacks the approval function.', fix: 'An admin adds it under Supervisor logins.' },
     { see: 'the address has to start with http:// or https://', means: 'The Teams or pallet-system address is not a web address.', fix: 'Paste the whole https:// address.' },
-    { see: 'pick a layout drawing in the session settings first', means: 'The map has no drawing on this count.', fix: 'Settings → Scanners → This count on the scanners → Map drawing.', goto: S('/settings', 'start', 'Count session') },
+    { see: 'pick a layout drawing in the session settings first', means: 'The map has no drawing on this count.', fix: 'Settings → Count rules → How this count runs → Map drawing.', goto: S('/settings', 'start', 'Count session') },
     { see: 'unauthorized', means: 'The sign-in ended or was never made.', fix: 'Sign in again.' },
     { see: 'Signed out — sign in again', means: 'The server no longer knows this sign-in: a logout elsewhere, or 30 days passed.', fix: 'Sign in again.' },
     { see: 'A scan does nothing', means: 'DataWedge is not sending a suffix.', fix: 'DataWedge → Basic data formatting → send ENTER (or TAB).' },
     { see: 'A keypad covers the screen', means: 'The Keyboard button was left on.', fix: 'Tap Keyboard again.' },
     { see: 'The Adjustments tab is empty', means: 'Approvals are off, or nothing differs from the report yet.', fix: 'Turn on Adjustments need approval under Count session.', goto: S('/settings', 'start', 'Count session') },
-    { see: 'The ERP file is shorter than the variance list', means: 'Adjustments are waiting for approval.', fix: 'Work the Adjustments tab, then export again.', goto: S('/admin', 'adjust', 'Adjustments') },
-    { see: 'NOT IN MASTER with a name like NO-LABEL-F01A001-1', means: 'A pallet with no readable label, counted under its bin’s name.', fix: 'Relabel it; Reports → Labels to replace has the list.', goto: S('/admin', 'reports', 'Reports') },
+    { see: 'The ERP file is shorter than the variance list', means: 'Adjustments are waiting for approval.', fix: 'Work the Adjustments tab, then export again.', goto: S('/inventory', 'adjust', 'Adjustments') },
+    { see: 'NOT IN MASTER with a name like NO-LABEL-F01A001-1', means: 'A pallet with no readable label, counted under its bin’s name.', fix: 'Relabel it; Reports → Labels to replace has the list.', goto: S('/inventory', 'reports', 'Reports') },
     { see: 'A line in a bin called NO-LABEL-BIN-F01-1', means: 'The rack label would not scan and nothing could be suggested.', fix: 'The quantity is safe. Relabel the bay, correct the bin on the line if it matters.' },
     { see: 'The note is not on the board', means: 'The board polls every 15 seconds, or is pinned to another count.', fix: 'Wait; check the count in the board’s address.' },
     { see: 'A change does not appear on the scanners', means: 'The gun is between pallets or on an old build.', fix: 'Settings land within half a minute. A new version: tap Update ready, or close the app fully and reopen.' },
-    { see: 'An SOS did not reach Teams', means: 'Channel address wrong, expired, or Teams down.', fix: 'The alert is on the dashboard. Send a test card under Settings → Integrations.', goto: S('/settings', 'erp', 'Integrations') },
+    { see: 'An SOS did not reach Teams', means: 'Channel address wrong, expired, or Teams down.', fix: 'The alert is on the dashboard. Send a test card under Settings → Connections.', goto: S('/settings', 'erp', 'Connections') },
     { see: 'The printed barcodes will not scan', means: 'Printed fit-to-page or on glossy paper.', fix: 'Print at 100% on plain paper; Per row 1 for wider bars.' },
     { see: 'A code in the spreadsheet will not print', means: 'Code 128 takes plain ASCII only.', fix: 'Retype the code with plain letters and numbers.' },
     { see: 'update did not take', means: 'The gun reloaded and is still on the old version.', fix: 'Close the app fully and reopen. If it persists, clear the app’s site data on the device and open its link again.' },
@@ -805,7 +815,7 @@
     { see: 'A scan opens the address bar and the text goes into it', means: 'The page lost the keyboard, usually because the app is not installed.', fix: 'Install the app. The red Tap here to scan bar puts it right meanwhile.' },
     { see: 'A bar with the web address appears on every scan', means: 'The app runs as a page in Chrome, not installed.', fix: 'Chrome menu → Install app, or Install on this scanner on the sign-on screen.' },
     { see: 'Second-count list is enormous', means: 'Thresholds at 0.', fix: 'Set Recount over, or over %, and a cap.', goto: S('/settings', 'start', 'Count session') },
-    { see: 'The map is a schematic, not your drawing', means: 'No rack drawing on this count.', fix: 'Settings → Scanners → This count on the scanners → Map drawing.', goto: S('/settings', 'start', 'Count session') },
+    { see: 'The map is a schematic, not your drawing', means: 'No rack drawing on this count.', fix: 'Settings → Count rules → How this count runs → Map drawing.', goto: S('/settings', 'start', 'Count session') },
     { see: 'Can nobody sign in?', means: 'The admin logins were lost.', fix: 'Set SUPERADMIN_USER to a new username in the server variables and restart.' },
     { see: 'Numbers look wrong after an ERP import', means: 'The report moved on.', fix: 'Upload the new export (it adds to and updates what is loaded), then re-read the pallet report. Override is the site admin’s alone.', goto: S('/settings', 'lists', 'Lists & racking') },
     { see: 'A scanner’s scan times are hours out', means: 'The handheld’s clock is wrong.', fix: 'Nothing: the server corrects each line by the gun’s own send time. Set the clock when you can.' },

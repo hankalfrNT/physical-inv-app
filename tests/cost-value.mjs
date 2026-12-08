@@ -130,7 +130,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/admin#reports`);
+await page.goto(`${BASE}/inventory#reports`);
 await signIn(page);
 await pickSession(page, a.S);
 await page.evaluate(() => window.appApi.showSub('reports'));
@@ -154,7 +154,7 @@ check('Progress: the report\'s value and the difference so far, in money', /\$5,
 await page.evaluate(() => window.appApi.showSub('adjust'));
 await page.waitForTimeout(600);
 check('Positive and negative: the tiles carry the money', /\+\$16\.59/.test(clean(await page.textContent('#pnPlusSub'))) && /-\$305\.14/.test(clean(await page.textContent('#pnMinusSub'))) && /-\$288\.55/.test(clean(await page.textContent('#pnNetSub'))), clean(await page.textContent('#pnTiles')));
-await page.goto(`${BASE}/settings#gun`);
+await page.goto(`${BASE}/settings#start`);
 await page.waitForSelector('#fRecMinValue');
 await pickSession(page, a.S).catch(() => {});
 await page.waitForTimeout(800);

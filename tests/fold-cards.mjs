@@ -30,7 +30,8 @@ const folded = (page, id) => page.$eval('#' + id, (el) => el.classList.contains(
 const shown = (page, sel) => page.$eval(sel, (el) => !!(el.offsetWidth || el.offsetHeight));
 
 let page = await open('/settings#gun');
-check('Settings → Scanners: the set-once cards start folded', (await folded(page, 'layoutCard')) && (await folded(page, 'idleCard')) && (await folded(page, 'bookCard')));
+await page.addStyleTag({ content: '[data-sub="start"], [data-sub="gun"] { display: block !important; }' }); // the quiet-team card is on Count rules, the offers on Scanners
+check('Settings: the set-once cards start folded (the screen and the test book on Scanners, the quiet-team alert on Count rules)', (await folded(page, 'layoutCard')) && (await folded(page, 'idleCard')) && (await folded(page, 'bookCard')));
 check('…the ones used every count do not', !(await folded(page, 'devicesCard').catch(() => false)) && (await page.$eval('#devicesCard', (el) => !el.hasAttribute('data-fold'))));
 check('…a folded card still shows its heading, with what it is', (await shown(page, '#idleCard > h2')) && /amber bar/.test(await page.textContent('#idleCard > h2')));
 check('…and hides the rest', !(await shown(page, '#fIdleMinutes')));
@@ -50,6 +51,7 @@ await page.click('#idleCard > h2');
 await page.reload();
 await page.waitForSelector('#scrMain.active');
 await page.waitForTimeout(700);
+await page.addStyleTag({ content: '[data-sub="start"], [data-sub="gun"] { display: block !important; }' }); // the quiet-team card is on Count rules, the offers on Scanners
 check('This computer remembers what was opened', !(await folded(page, 'idleCard')) && !(await folded(page, 'offSos')) && (await folded(page, 'bookCard')));
 
 /* a button in a heading does its own job */
@@ -77,7 +79,7 @@ page = await open('/settings#advanced');
 check('Site & systems: site name, logo, look, what is switched on and Systems fold', (await folded(page, 'siteNameCard')) && (await folded(page, 'logoCard')) && (await folded(page, 'lookCard')) && (await folded(page, 'featuresCard')) && (await folded(page, 'systemsCard')));
 page = await open('/settings#logins');
 check('Logins: its own tab, open, not folded', await shown(page, '#loginsCard h2') && await shown(page, '#fNewUser') && !(await page.$eval('#loginsCard', (el) => el.classList.contains('folded'))));
-page = await open('/admin#reports');
+page = await open('/inventory#reports');
 check('Reports: Filed as the count goes, Find a lot and Count sheets fold', (await folded(page, 'archiveCard')) && (await folded(page, 'lotCard')) && (await folded(page, 'sheetsCard')));
 page = await open('/teams');
 check('Teams: the counting plan folds', await folded(page, 'planCard'));

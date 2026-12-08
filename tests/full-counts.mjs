@@ -2,8 +2,8 @@
  * The Full Counts page.
  *
  * Every wall-to-wall on the site in one place - open and closed, how far each
- * got, which one the scanners land on - a new count started from it, and a
- * set-up list for the one in the picker. And the picker itself only shows a
+ * got, which one the scanners land on - a new count started from it, and
+ * Get ready, which opens its checklist on Settings. And the picker itself only shows a
  * login the kinds of count it may work.
  */
 import { chromium } from 'playwright-core';
@@ -57,8 +57,16 @@ check('…the picker up top holds the full counts only', !(await page.$$eval('#s
 /* a new count from here */
 await page.fill('#fNewName', 'Q1 2027 physical'); await page.click('#btnCreate'); await page.waitForTimeout(800);
 check('A new full count is created from the page', /Created “Q1 2027 physical”/.test(await page.textContent('#newMsg')) && (await page.$$('#fcTable tbody tr')).length === 3);
-const setup = await page.$$eval('#setupList .setupstep', (els) => els.map((e) => e.className + ' | ' + e.querySelector('.t').textContent));
-check('…and the Set-up tab lists what it still needs, the bin list required first', setup.length >= 4 && /required/.test(setup[0]) && /bin list/i.test(setup[0]) && !/done/.test(setup[0]), setup.slice(0, 2).join(' || '));
+check('…and each open count has Get ready, which opens its checklist on Settings', await page.locator('#fcTable tr', { hasText: 'Q1 2027 physical' }).locator('button:has-text("Get ready")').count() === 1);
+{
+  const sp = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  await sp.goto(`${BASE}/full`); await signIn(sp, { user: 'DANA-WHITFIELD' }); await sp.waitForSelector('#fcTable tbody tr', { timeout: 15000 }); await sp.waitForTimeout(600);
+  await sp.locator('#fcTable tr', { hasText: 'Q1 2027 physical' }).locator('button:has-text("Get ready")').click();
+  await sp.waitForURL(/\/settings/, { timeout: 10000 }).catch(() => {}); await sp.waitForTimeout(2000);
+  const bins = await sp.$eval('#countdayList .cd-item[data-key="bins"]', (el) => el.className).catch(() => '');
+  check('…where the bin list is the first thing it still needs', /settings#start/.test(sp.url()) && /required/.test(bins) && !/done/.test(bins), `${sp.url()} · ${bins}`);
+  await sp.close();
+}
 
 /* close and reopen from the list */
 await page.locator('#fcTable tr', { hasText: 'Q1 2027 physical' }).locator('button:has-text("Close")').click();

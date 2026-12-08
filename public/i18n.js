@@ -92,7 +92,7 @@
     'Bins to count': 'Ubicaciones por contar',
     'Start second counts': 'Empezar segundos conteos',
     'Start counting the list': 'Empezar a contar la lista',
-    'Refresh': 'Actualizar', 'History': 'Historial',
+    'Refresh': 'Actualizar', 'History': 'Historial', 'More ▾': 'Más ▾', 'Less ▴': 'Menos ▴',
     'Sign off this scanner': 'Salir de este escáner',
     'My aisle': 'Mi pasillo', 'My list': 'Mi lista', 'My list': 'Mi lista',
     'Count without an assignment': 'Contar sin asignación',

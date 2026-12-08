@@ -16,23 +16,21 @@
     ['/settings', 'Settings', '⚙', 'The site'],
     ['/testing', 'Testing Suite', '▶', 'Learn'],
     ['/guide', 'User guide', '?', 'Learn'],
-    ['/practice', 'Practice data', '◔', 'Learn'],       // admins only: every login's practice runs
   ];
 
   /* Each page's sections, so the sidebar can open them out under the page.
      The current page's list comes from its own markup; the others from here. */
   const SUBS = {
-    '/admin': [['progress', 'Progress'], ['map', 'Map'], ['teams', 'Team plan'], ['alerts', 'Alerts'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
-    '/full': [['counts', 'Counts'], ['new', 'New count'], ['setup', 'Set-up']],
+    '/admin': [['progress', 'Progress'], ['map', 'Map'], ['teams', 'Team plan'], ['alerts', 'Alerts & messages']],
+    '/full': [['counts', 'Counts'], ['new', 'New count']],
     '/inventory': [['overview', 'Overview'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
     '/cycle': [['today', 'Lists'], ['open', 'Still open'], ['results', 'Results'], ['setup', 'Program & data']],
     '/teams': [['crew', 'Teams'], ['people', 'Employees'], ['gear', 'Gear sizes'], ['rules', 'Equipment rules']],
-    '/settings': [['start', 'Count setup'], ['lists', 'Lists & racking'], ['gun', 'Scanners'], ['erp', 'Integrations'], ['backups', 'Backups & log'], ['logins', 'Logins'], ['advanced', 'Site & systems']],
+    '/settings': [['start', 'Count rules'], ['lists', 'Lists & racking'], ['gun', 'Scanners'], ['erp', 'Connections'], ['backups', 'Backups & log'], ['logins', 'Logins & access'], ['advanced', 'Site']],
     '/front': [['moves', 'Pallets to move back'], ['desk', 'Move desk'], ['bins', 'Front-placed bins']],
     '/missing': [],
     '/testing': [],
     '/guide': [],
-    '/practice': [],
   };
 
   const here = location.pathname.replace(/\/$/, '') || '/admin';
@@ -41,9 +39,20 @@
      counts, adjustments and reports - the same cards, the same data - with an
      overview of its own in front. The dashboard does not show the overview. */
   const IC_SUBS = ['overview', 'second', 'adjust', 'reports'];
+  /* The dashboard is the live floor - progress, the map, the team plan, the
+     alerts. Reconciling (second counts, adjustments, reports) is Inventory
+     Control's alone; an old link to one of those on the dashboard is sent on.
+     The Testing Suite's embedded dashboard keeps every tab. */
+  const IC_ONLY = ['second', 'adjust', 'reports'];
+  const EMBEDDED = new URLSearchParams(location.search).has('embed');
+  if (here === '/admin' && !EMBEDDED && IC_ONLY.includes(location.hash.replace('#', ''))) {
+    location.replace('/inventory' + location.search + location.hash);
+  }
   if (document.getElementById('icOverview')) {
     const ic = here === '/inventory';
     for (const pane of document.querySelectorAll('[data-sub]')) {
+      // the dashboard keeps the reconciling panes in its markup, out of sight and out of its tabs
+      if (!ic && !EMBEDDED && IC_ONLY.includes(pane.dataset.sub)) { pane.dataset.elsewhere = '1'; pane.style.display = 'none'; continue; }
       const keep = ic ? IC_SUBS.includes(pane.dataset.sub) : !pane.hasAttribute('data-ic-only');
       if (!keep) { pane.removeAttribute('data-sub'); pane.style.display = 'none'; }
     }
@@ -104,7 +113,7 @@
   const sideCollapsed = () => { try { return localStorage.getItem(SIDE_KEY) === '1'; } catch { return false; } };
   if (!EMBED && sideCollapsed()) document.documentElement.classList.add('side-collapsed');
   function mountThemePicker() {
-    const foot = document.getElementById('lookPick');     // Settings → Site & systems
+    const foot = document.getElementById('lookPick');     // Settings → Site
     if (!foot || foot.querySelector('.themepick')) return;
     const box = document.createElement('div');
     box.className = 'themepick';
@@ -343,9 +352,221 @@
   };
   window.appUi = ui;
 
+  /* ------------------------------------------------- filter and sort, every table
+     Every table on the office pages gets a filter box (any column, or one picked
+     column) and headings that sort on a click - ascending, descending, then back
+     to how the page listed it. It is done here, once, on whatever a page draws:
+     a table that redraws itself every half minute keeps its filter and its sort,
+     because they are put back after each redraw.
+
+     A table opts out with data-tools="off", or keeps its own sort and takes the
+     filter only with data-tools="filter" (or by already having .sortable
+     headings); data-tools="sort" takes the sort without the filter box, for a
+     table that has a find box of its own. A row whose one cell spans the table
+     (an open form, a row of details) travels with the row above it. */
+  const tools = (() => {
+    const STORE = 'tbl:' + location.pathname + ':';
+    const states = new WeakMap();
+    const keyOf = (t) => t.id || t.dataset.toolsKey || '';
+    const load = (t) => { try { return JSON.parse(sessionStorage.getItem(STORE + keyOf(t)) || 'null'); } catch { return null; } };
+    const save = (t, s) => { if (keyOf(t)) try { sessionStorage.setItem(STORE + keyOf(t), JSON.stringify({ q: s.q, col: s.col, sort: s.sort, dir: s.dir })); } catch { /* private window */ } };
+    const headCells = (t) => [...(t.tHead ? t.tHead.rows[t.tHead.rows.length - 1].cells : [])];
+    const bodies = (t) => [...t.tBodies];
+    // the rows of the table, each with the rows that belong under it
+    function groups(tb, ncols) {
+      const out = [];
+      for (const tr of [...tb.rows]) {
+        const spans = tr.cells.length === 1 && tr.cells[0].colSpan > 1 && ncols > 1;
+        if (spans && out.length) out[out.length - 1].rows.push(tr);
+        else out.push({ rows: [tr], empty: spans });
+      }
+      return out;
+    }
+    const cellText = (tr, i) => {
+      let k = 0;
+      for (const td of tr.cells) {
+        if (i >= k && i < k + (td.colSpan || 1)) {
+          if (td.dataset.sort != null) return td.dataset.sort;
+          const inp = td.querySelector('input:not([type=checkbox]):not([type=button]), select');
+          return ((inp && inp.value) || td.textContent || '').trim();
+        }
+        k += td.colSpan || 1;
+      }
+      return '';
+    };
+    const NUM = /^[−\-+]?[$£€]?\s*[\d,]*\.?\d+\s*%?$/;
+    function value(s) {
+      const t = String(s).replace(/−/g, '-').trim();
+      if (!t || t === '—' || t === '-') return { blank: true };
+      if (NUM.test(t)) return { n: Number(t.replace(/[^\d.\-+]/g, '')) };
+      const first = /^(-?[\d,]*\.?\d+)\s*(\/|of)\s*[\d,]+/.exec(t);          // "3 / 40", "12 of 94"
+      if (first) return { n: Number(first[1].replace(/,/g, '')) };
+      if (/\d/.test(t) && /[a-z]{3}|\d[-/]\d/i.test(t) && t.length < 32) {
+        const d = Date.parse(/\d{4}/.test(t) ? t : `${t} ${new Date().getFullYear()}`);
+        if (!Number.isNaN(d)) return { d };
+      }
+      return { s: t.toLowerCase() };
+    }
+    function compare(a, b) {
+      if (a.blank || b.blank) return a.blank && b.blank ? 0 : a.blank ? 1 : -1;     // blanks last, either way
+      if (a.n != null && b.n != null) return a.n - b.n;
+      if (a.d != null && b.d != null) return a.d - b.d;
+      if (a.n != null || a.d != null) return -1;
+      if (b.n != null || b.d != null) return 1;
+      return a.s.localeCompare(b.s, undefined, { numeric: true });
+    }
+
+    function apply(t) {
+      const s = states.get(t);
+      if (!s) return;
+      s.busy = true;
+      const heads = headCells(t);
+      let shown = 0, total = 0;
+      const q = s.q.trim().toLowerCase();
+      for (const tb of bodies(t)) {
+        const gs = groups(tb, heads.length);
+        const real = gs.filter((g) => !g.empty);
+        if (s.sort != null && s.sortable && real.length > 1) {
+          // the page's own order is the tie-break, so a sort is stable
+          real.forEach((g, i) => { g.at = i; g.v = value(cellText(g.rows[0], s.sort)); });
+          real.sort((a, b) => (s.dir === 'desc' ? -compare(a.v, b.v) : compare(a.v, b.v)) || a.at - b.at);
+          const empties = gs.filter((g) => g.empty);
+          const want = [...real, ...empties].flatMap((g) => g.rows);
+          const now = [...tb.rows];
+          if (want.some((r, i) => now[i] !== r)) for (const r of want) tb.appendChild(r);
+        }
+        for (const g of real) {
+          total++;
+          let hit = true;
+          if (q) {
+            const text = s.col === '' ? g.rows.map((r) => r.textContent + ' ' + [...r.querySelectorAll('input,select')].map((i) => i.value).join(' ')).join(' ')
+              : cellText(g.rows[0], Number(s.col));
+            hit = text.toLowerCase().includes(q);
+          }
+          for (const r of g.rows) r.classList.toggle('tools-hidden', !hit);
+          if (hit) shown++;
+        }
+      }
+      heads.forEach((th, i) => {
+        if (!s.sortable || th.dataset.toolsSkip != null) return;
+        th.classList.toggle('tools-asc', s.sort === i && s.dir === 'asc');
+        th.classList.toggle('tools-desc', s.sort === i && s.dir === 'desc');
+      });
+      if (s.bar) {
+        s.count.textContent = q ? `${shown} of ${total}` : (total ? `${total} row${total === 1 ? '' : 's'}` : '');
+        s.clear.hidden = !q && s.sort == null;
+        s.none.hidden = !(q && total && !shown);
+        // the column picker follows the headings, which a page may change
+        const labels = heads.map((th) => th.textContent.trim());
+        if (s.labels !== labels.join('\u0001')) {
+          s.labels = labels.join('\u0001');
+          const was = s.pick.value;
+          s.pick.innerHTML = '';
+          s.pick.add(new Option('Any column', ''));
+          labels.forEach((l, i) => { if (l) s.pick.add(new Option(l, String(i))); });
+          s.pick.value = [...s.pick.options].some((o) => o.value === was) ? was : '';
+          if (s.pick.value !== s.col) s.col = s.pick.value;
+          s.order.innerHTML = '';
+          s.order.add(new Option('Sort: as listed', ''));
+          labels.forEach((l, i) => {
+            if (!l || heads[i].dataset.toolsSkip != null) return;
+            s.order.add(new Option(`${l} ↑`, `${i}:asc`));
+            s.order.add(new Option(`${l} ↓`, `${i}:desc`));
+          });
+        }
+        s.order.value = s.sort == null ? '' : `${s.sort}:${s.dir}`;
+        s.bar.hidden = total < 2 && !q;
+      }
+      // our own moves are not a redraw: drop them, or the observer sorts again, forever
+      if (s.watch) s.watch.takeRecords();
+      s.busy = false;
+    }
+
+    function wire(t) {
+      if (states.has(t) || t.dataset.tools === 'off' || !t.tHead || !t.closest('main, .shell')) return;
+      const mode = t.dataset.tools || '';
+      const ownSort = !!t.querySelector('thead th.sortable');
+      const prior = load(t) || {};
+      const s = { q: prior.q || '', col: prior.col || '', sort: prior.sort ?? null, dir: prior.dir || 'asc', sortable: mode !== 'filter' && !ownSort, busy: false };
+      states.set(t, s);
+      if (mode !== 'sort') {
+        const bar = document.createElement('div');
+        bar.className = 'table-tools';
+        const input = document.createElement('input');
+        input.type = 'search'; input.placeholder = 'Filter…'; input.value = s.q; input.className = 'sm';
+        input.setAttribute('aria-label', 'Filter the rows of this table');
+        const pick = document.createElement('select');
+        pick.className = 'sm'; pick.setAttribute('aria-label', 'Which column to filter');
+        const count = document.createElement('span'); count.className = 'muted tools-count';
+        const none = document.createElement('span'); none.className = 'tools-none'; none.textContent = 'Nothing matches.'; none.hidden = true;
+        const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'ghost sm'; clear.textContent = 'Clear';
+        const order = document.createElement('select');
+        order.className = 'sm'; order.setAttribute('aria-label', 'Sort the rows');
+        order.hidden = !s.sortable;
+        bar.append(input, pick, order, count, none, clear);
+        // above the table's scroll box, when it has one, so it does not scroll away sideways
+        const box = t.parentElement && t.parentElement.children.length === 1 && /auto|scroll/.test(getComputedStyle(t.parentElement).overflowX) ? t.parentElement : t;
+        box.before(bar);
+        Object.assign(s, { bar, input, pick, order, count, none, clear });
+        order.addEventListener('change', () => {
+          const [i, dir] = order.value.split(':');
+          s.sort = i === '' ? null : Number(i); s.dir = dir || 'asc';
+          save(t, s); apply(t);
+        });
+        input.addEventListener('input', () => { s.q = input.value; save(t, s); apply(t); });
+        pick.addEventListener('change', () => { s.col = pick.value; save(t, s); apply(t); });
+        clear.addEventListener('click', () => { s.q = ''; input.value = ''; s.sort = null; s.dir = 'asc'; save(t, s); apply(t); });
+      }
+      if (s.sortable) {
+        t.tHead.addEventListener('click', (e) => {
+          const th = e.target.closest('th');
+          if (!th || e.target.closest('input,button,select,a') || th.dataset.toolsSkip != null || !th.textContent.trim()) return;
+          const i = headCells(t).indexOf(th);
+          if (i < 0) return;
+          if (s.sort !== i) { s.sort = i; s.dir = 'asc'; } else if (s.dir === 'asc') s.dir = 'desc'; else { s.sort = null; s.dir = 'asc'; }
+          save(t, s); apply(t);
+        });
+        t.classList.add('tools-sortable');
+      }
+      // a page that redraws the table: put the filter and the sort back
+      s.watch = new MutationObserver(() => { if (!s.busy) apply(t); });
+      s.watch.observe(t, { childList: true, subtree: true });
+      apply(t);
+    }
+    const scan = (root = document) => { for (const t of root.querySelectorAll('table')) wire(t); };
+    return { scan, wire, apply: (t) => apply(t) };
+  })();
+  ui.tableTools = tools;
+  /* An in-tab menu (Reports): a link opens its card and brings it into view,
+     without touching the address - the address names the tab. */
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.report-menu a[data-card]');
+    if (!a) return;
+    e.preventDefault();
+    const card = document.getElementById(a.dataset.card);
+    if (!card) return;
+    if (window.appApi && window.appApi.unfold) window.appApi.unfold(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  });
+  const startTools = () => {
+    if (!document.getElementById('navTabs')) return;      // the office pages only - not the board, not the gun
+    tools.scan();
+    // a table drawn later, or an empty one that gets its headings once its data comes
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        const t = n.closest('table');
+        if (t) tools.wire(t); else if (n.querySelector('table')) tools.scan(n);
+      }
+    })
+      .observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startTools); else startTools();
+
   const subsOf = (href) => {
     if (href === here) {
-      const panes = [...document.querySelectorAll('[data-sub]')];
+      const panes = [...document.querySelectorAll('[data-sub]:not([data-elsewhere])')];
       if (panes.length) return panes.map((p) => [p.dataset.sub, p.dataset.subLabel || p.dataset.sub]);
     }
     return SUBS[href] || [];
@@ -359,7 +580,7 @@
      shows; once /me has answered, the ones not on the list go. */
   /* The guide has no key: every login may read it. */
   const PAGE_KEY = { '/admin': 'dashboard', '/full': 'full', '/inventory': 'inventory', '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/teams': 'teams', '/settings': 'admin', '/testing': 'testing', '/guide': '', '/practice': 'admin' };
-  /* What the site has switched on (Settings → Site & systems → What is switched
+  /* What the site has switched on (Settings → Site → What is switched
      on). A part that is off is gone for every login, admins included, until
      it is switched back; before sign-in nothing is known, so everything shows. */
   const PAGE_FEATURE = { '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/testing': 'testing' };
@@ -598,7 +819,7 @@
     try {
       const out = await api.post('/api/admin/systems/handoff', { to: name, path: here + (location.hash || '') });
       // somewhere that is this page already would do nothing at all, with no word why
-      if (new URL(out.url, location.href).host === location.host) throw new Error(`${name}'s address is set to this system's own address. An admin fixes it under Settings → Site & systems → Systems, or in the SYSTEM_HOME_URL variable on Railway.`);
+      if (new URL(out.url, location.href).host === location.host) throw new Error(`${name}'s address is set to this system's own address. An admin fixes it under Settings → Site → Systems, or in the SYSTEM_HOME_URL variable on Railway.`);
       location.href = out.url;
     } catch (err) { alert(err.message); renderSystem(); }
   }
@@ -690,7 +911,7 @@
         box = document.createElement('section');
         box.id = 'noAccess';
         box.className = 'screen active';
-        box.innerHTML = '<div class="card"><h2>Nothing here for this login</h2><div class="hint">This login has not been given any page to use. An admin can give it some under Settings → Logins → Supervisor logins.</div></div>';
+        box.innerHTML = '<div class="card"><h2>Nothing here for this login</h2><div class="hint">This login has not been given any page to use. An admin can give it some under Settings → Logins & access → Supervisor logins.</div></div>';
         main.appendChild(box);
       }
       box.classList.add('active');
@@ -711,7 +932,7 @@
       box.className = 'screen active';
       const label = (TABS.find(([h]) => h === here) || [])[1] || 'This page';
       const admin = api.me && api.me.role === 'admin';
-      box.innerHTML = `<div class="card"><h2>${label} is switched off</h2><div class="hint">An admin switched this part of the app off for the site, so it is not in the sidebar for anyone just now. ${admin ? 'Switch it back on under <a href="/settings#advanced">Settings → Site & systems → What is switched on</a>.' : 'Ask an admin if you need it: Settings → Site & systems → What is switched on.'}</div><div class="inline" style="margin-top:10px"><a class="btn" href="/admin">To the dashboard</a></div></div>`;
+      box.innerHTML = `<div class="card"><h2>${label} is switched off</h2><div class="hint">An admin switched this part of the app off for the site, so it is not in the sidebar for anyone just now. ${admin ? 'Switch it back on under <a href="/settings#advanced">Settings → Site → What is switched on</a>.' : 'Ask an admin if you need it: Settings → Site → What is switched on.'}</div><div class="inline" style="margin-top:10px"><a class="btn" href="/admin">To the dashboard</a></div></div>`;
       main.appendChild(box);
     }
     box.classList.add('active');
@@ -899,7 +1120,7 @@
 
   function renderSubTabs() {
     const bar = document.getElementById('subTabs');
-    const panes = [...document.querySelectorAll('[data-sub]')];
+    const panes = [...document.querySelectorAll('[data-sub]:not([data-elsewhere])')];
     if (!bar || !panes.length) return;
     const may = panes.filter((pane) => api.canTab(here, pane.dataset.sub));
     const first = (may[0] || panes[0]).dataset.sub;
@@ -925,7 +1146,9 @@
 
   /** Switch sub-tab. Pages listen for `subshow` to refresh what just appeared. */
   api.showSub = function showSub(name) {
-    const panes = [...document.querySelectorAll('[data-sub]')];
+    const panes = [...document.querySelectorAll('[data-sub]:not([data-elsewhere])')];
+    // a reconciling tab asked for on the dashboard lives on Inventory Control
+    if (here === '/admin' && !EMBEDDED && IC_ONLY.includes(name) && !panes.some((p) => p.dataset.sub === name)) { api.goto({ page: '/inventory', sub: name }); return; }
     // a tab that is switched off, or not this login's: the first one that is
     if (panes.some((p) => p.dataset.sub === name) && !api.canTab(here, name)) {
       const ok = panes.find((p) => api.canTab(here, p.dataset.sub));
@@ -1141,32 +1364,31 @@
    */
   const PLACES = [
     ['Count progress, teams and totals', '/admin', 'progress', 'progress dashboard totals lines bins percent complete teams counting how far'],
-    ['Count session settings', '/settings', 'start', 'settings options pallet check guided comments lot expiry recount thresholds approval close delete session'],
+    ['How this count runs — the count\'s rules', '/settings', 'start', 'settings options pallet check guided comments lot expiry recount thresholds approval close delete session'],
     ['Note on the office board', '/admin', 'progress', 'note board break lunch message wall screen tv'],
-    ['Start a new count', '/settings', 'start', 'new count create session wall-to-wall cycle start'],
+    ['Start a new count', '/full', 'new', 'new count create session wall-to-wall start'],
     ['Warehouse map', '/admin', 'map', 'map drawing racking aisles bays picture layout blueprint'],
     ['Team assignments', '/admin', 'teams', 'assign aisles teams plan queue blocks racking give aisle levels'],
     ['SOS from the floor', '/admin', 'alerts', 'sos alert help emergency floor raised scanner on it close badge'],
     ['Message the floor', '/admin', 'alerts', 'message scanners guns floor tell team radio broadcast'],
-    ['Second counts', '/admin', 'second', 'recount second count variance go back check again task'],
-    ['Adjustments and approvals', '/admin', 'adjust', 'adjustment approve approval reason code sign off erp variance write off'],
-    ['Pallet report', '/admin', 'reports', 'pallet report variance exceptions missing wrong bin counted twice status'],
-    ['ERP upload, an aisle at a time (Excel)', '/admin', 'adjust', 'erp upload aisle excel uploaded to erp mark keyed entered inventory control sheet per aisle re-upload', 'erpAislesCard'],
-    ['Export 2nd & 3rd counts with the 1st', '/admin', 'second', 'second third count recount export excel side by side first count compare final', 'btnExportSideBySide'],
+    ['Second counts', '/inventory', 'second', 'recount second count variance go back check again task'],
+    ['Adjustments and approvals', '/inventory', 'adjust', 'adjustment approve approval reason code sign off erp variance write off'],
+    ['Pallet report', '/inventory', 'reports', 'pallet report variance exceptions missing wrong bin counted twice status'],
+    ['ERP upload, an aisle at a time (Excel)', '/inventory', 'adjust', 'erp upload aisle excel uploaded to erp mark keyed entered inventory control sheet per aisle re-upload', 'erpAislesCard'],
+    ['Export 2nd & 3rd counts with the 1st', '/inventory', 'second', 'second third count recount export excel side by side first count compare final', 'btnExportSideBySide'],
     ['Third count', '/settings', 'start', 'third count 3rd count recount tie break second count disagrees neither', 'fThirdCount'],
-    ['Bin check', '/settings', 'gun', 'bin check validate bins unknown bin not on the list refuse strict', 'fBinMode'],
+    ['Bin check', '/settings', 'start', 'bin check validate bins unknown bin not on the list refuse strict', 'fBinMode'],
     ['Pallet label layouts', '/settings', 'gun', 'pallet label layouts masks systems misread label format validate', 'offLayouts'],
-    ['Found in a different bin', '/settings', 'gun', 'wrong bin moved pallet found somewhere else second count report bin', 'fRecountWrongBin'],
-    ['Find a lot', '/admin', 'reports', 'lot batch recall find trace expiry', 'lotCard'],
-    ['Labels to replace', '/admin', 'reports', 'label barcode unreadable relabel print rack tag damaged'],
-    ['Printable count sheets', '/admin', 'reports', 'print paper count sheet blind auditor pen', 'sheetsCard'],
+    ['Found in a different bin', '/settings', 'start', 'wrong bin moved pallet found somewhere else second count report bin', 'fRecountWrongBin'],
+    ['Find a lot', '/inventory', 'reports', 'lot batch recall find trace expiry', 'lotCard'],
+    ['Labels to replace', '/inventory', 'reports', 'label barcode unreadable relabel print rack tag damaged'],
+    ['Printable count sheets', '/inventory', 'reports', 'print paper count sheet blind auditor pen', 'sheetsCard'],
     ['Cycle counts — send out a list of bins', '/cycle', 'today', 'cycle count list bins blind paste upload send program results'],
     ['Employees: add, edit or remove someone', '/teams', 'people', 'employee employees crew list add new person edit change rename remove delete leaver starter badge clock in number people roster department equipment forklift scissor reach upload', 'peopleCard'],
     ['Teams and who is on them', '/teams', 'crew', 'team member crew drag assign people'],
     ['Gear sizes: jackets, bibs, boots', '/teams', 'gear', 'gear sizes jacket coat bibs overalls boots shoe size order freezer ppe department export totals'],
     ['Level rules for equipment', '/teams', 'rules', 'level rules reach equipment which levels forklift high reach'],
-    ['Count setup checklist', '/settings', 'start', 'getting started count setup checklist setup first time what next'],
-    ['Ready for count day check', '/settings', 'start', 'ready count day check readiness before count settings checklist go live'],
+    ['Site settings check — ready for count day', '/settings', 'start', 'ready count day check readiness before count settings checklist go live', 'readyCard'],
     ['Scanner screen layout', '/settings', 'gun', 'scanner screen questions order keyboard text size upright portrait update comments countdown gun handheld', 'layoutCard'],
     ['Supervisor logins', '/settings', 'logins', 'login logins user users password account supervisor admin access invite unlock locked role may use systems', 'loginsCard'],
     ['Microsoft Teams channel', '/settings', 'erp', 'teams channel webhook alerts sos notify card integrations', 'teamsCard'],
@@ -1197,23 +1419,23 @@
     ['Inventory Control — reports', '/inventory', 'reports', 'inventory control reports pallet report export final report fix list count sheets'],
     ['Full counts — every wall-to-wall, open and closed', '/full', 'counts', 'full counts physical wall-to-wall list sessions open closed progress scanners land here default'],
     ['Start a new full count', '/full', 'new', 'new full count create start physical session'],
-    ['What a count still needs — set-up list', '/full', 'setup', 'setup checklist guided needs required wanted bins report scanners plan'],
+    ['Get ready — what a count still needs', '/settings', 'start', 'setup checklist get ready count day guided needs required wanted bins report scanners plan readiness'],
     ['Testing Suite — try the scanner on test data', '/testing', '', 'testing suite test practice training try demo scanner gun emulator simulator learn new starter'],
     ['User guide — step by step, with what goes wrong and what people ask', '/guide', '', 'guide help manual how to instructions sop new user start learn question error message what does it mean faq'],
-    ['Export everything to Excel', '/admin', 'reports', 'export everything excel workbook xlsx all data readable download report auditor'],
+    ['Export everything to Excel', '/inventory', 'reports', 'export everything excel workbook xlsx all data readable download report auditor'],
     ['Trial run — rehearse, then clear', '/settings', 'start', 'trial run rehearsal dry run practice clear reset start fresh'],
-    ['Positive and negative adjustments', '/admin', 'adjust', 'adjustments positive negative found more less add take off net variance'],
+    ['Positive and negative adjustments', '/inventory', 'adjust', 'adjustments positive negative found more less add take off net variance'],
     ['Team clocks and stopped scanning', '/admin', 'progress', 'timer clock time on count idle stopped scanning quiet break lunch alert'],
-    ['Stopped-scanning alert setting', '/settings', 'gun', 'idle stopped scanning minutes alert teams break', 'idleCard'],
+    ['Stopped-scanning alert setting', '/settings', 'start', 'idle stopped scanning minutes alert teams break', 'idleCard'],
     ['1st and 2nd shift teams', '/teams', 'crew', 'shift first second 1st 2nd night day team'],
     ['Front bins — the list, and pallets to move back', '/front', 'bins', 'front back face placed bins list cycle aisle side move pallets behind empty'],
     ['Not in Location — pallets the system has lost track of', '/missing', '', 'not in location missing lost pallets find locate last known location where is written off'],
-    ['Fix list — damage, blocked bins, labels to replace', '/admin', 'reports', 'fix list damage damaged racking beam blocked bin trailer relabel labels replace repair problems reported'],
+    ['Fix list — damage, blocked bins, labels to replace', '/inventory', 'reports', 'fix list damage damaged racking beam blocked bin trailer relabel labels replace repair problems reported'],
     ['Pallets to move back — front bins with an empty bin behind', '/front', 'moves', 'move pallets back front behind empty double deep relocate'],
     ['Auto-assign the aisles — a staggered plan', '/admin', 'teams', 'auto assign plan stagger staggered aisles teams spread automatic queue every team'],
     ['Test with your own pallets, and try features that are off', '/testing', '', 'testing upload own pallets file lot expiry approval try features off practice'],
     ['Systems — LIVE and TEST, and who may use each', '/settings', 'advanced', 'system systems dev live environment switch staging test deploy url address link key', 'systemsCard'],
-    ['Practice data — every login\'s runs in the Testing Suite', '/practice', '', 'practice data runs testing suite users who practiced history tried export delete admin learn'],
+    ['Practice data — every login\'s runs in the Testing Suite', '/testing', '', 'practice data runs testing suite users who practiced history tried export delete admin learn', 'practiceDataCard'],
   ].map(([title, page, sub, words, card]) => ({ title, page, sub, words, card }));   // card: the one to open and light, when it folds
 
   const PENDING = 'searchGoto';
@@ -1428,7 +1650,8 @@
     if (!row || !row.goto) return;
     const g = row.goto;
     closeSearch();
-    const target = (g.page || here).replace(/\/$/, '');
+    let target = (g.page || here).replace(/\/$/, '');
+    if (target === '/admin' && IC_ONLY.includes(g.sub) && !EMBEDDED) target = '/inventory';
     if (target === here) { applyGoto(g); return; }
     try { sessionStorage.setItem(PENDING, JSON.stringify(g)); } catch { /* private window */ }
     location.href = target + (g.sub ? '#' + g.sub : '');
@@ -1469,7 +1692,7 @@
   }
 
   /* ------------------------------------------------- the name and the logo
-     Set under Settings → Site & systems. They are drawn from this browser's copy at
+     Set under Settings → Site. They are drawn from this browser's copy at
      once and checked against the server, so the sidebar never flashes. The
      name and the place reach the sidebar, the splash and the window title. */
   const DEFAULT_BRAND = { name: 'Full Harvest Inventory', place: 'Front Royal' };

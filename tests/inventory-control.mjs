@@ -98,7 +98,7 @@ await page.goto(`${BASE}/admin`);
 await page.waitForSelector('#scrMain.active');
 await page.waitForTimeout(800);
 const dsubs = await page.$$eval('#subTabs button', (bs) => bs.map((b) => b.dataset.goto));
-check('The dashboard keeps its tabs and has no Overview', !dsubs.includes('overview') && dsubs.includes('progress') && dsubs.includes('second') && dsubs.includes('reports') && /Dashboard/.test(await page.textContent('h1')), dsubs.join());
+check('The dashboard is the live floor: no Overview, and the reconciling tabs live on Inventory Control', !dsubs.includes('overview') && dsubs.includes('progress') && !dsubs.includes('second') && !dsubs.includes('reports') && /Dashboard/.test(await page.textContent('h1')), dsubs.join());
 
 /* cycle counts switched off: none of them here */
 await post('/api/admin/features', { cycle: false });

@@ -25,7 +25,7 @@
 
   const needSession = (el) => {
     if (sessionId) return true;
-    msg(el, 'err', 'Create a count first', 'Settings → Count setup → Count session makes one.');
+    msg(el, 'err', 'Create a count first', 'Full Counts → New count makes one.');
     return false;
   };
 
@@ -87,7 +87,7 @@
     await refreshAll();
   }
 
-  // the trial banner above every tab; switching a trial on and off lives under Settings → Count setup
+  // the trial banner above every tab; switching a trial on and off lives under Settings → Count rules
   function renderTrial(s) {
     $('trialBanner').hidden = !(s && s.trial);
   }
@@ -293,7 +293,7 @@
     } else { $('ccEta').textContent = '—'; $('ccEtaL').textContent = `Done about · ${c.binsLeft.toLocaleString()} bins left, no pace to read it from yet`; }
     if (c.schedule && c.schedule.on) {
       const sc = document.createElement('div'); sc.className = 'muted sched'; sc.id = 'ccSchedule';
-      sc.textContent = `${c.schedule.words}${c.schedule.offNow ? ` · ${c.schedule.offNow} now` : ''} · set under Settings → Count setup`;
+      sc.textContent = `${c.schedule.words}${c.schedule.offNow ? ` · ${c.schedule.offNow} now` : ''} · set under Settings → Count rules`;
       box.appendChild(sc);
     }
     tickCountClock();
@@ -2136,9 +2136,33 @@
   for (const b of document.querySelectorAll('[data-ic-go]')) b.onclick = () => api.showSub(b.dataset.icGo);
   if ($('icMissingLink')) $('icMissingLink').onclick = () => { location.href = '/missing'; };
 
+  /* Needs you now: the strip across the top of the dashboard. Only what this
+     login may open is shown; each item is a button to the place it is dealt with. */
+  async function refreshNeeds() {
+    const box = $('needsStrip');
+    if (!box || location.pathname.startsWith('/inventory') || !sessionId) { if (box) box.hidden = true; return; }
+    const d = await apiJson(`/api/admin/sessions/${sessionId}/needs`);
+    const items = (d.items || []).filter((x) => api.canTab(x.goto.page, x.goto.sub));
+    box.replaceChildren();
+    if (!items.length) {
+      box.className = 'needs calm';
+      box.append(Object.assign(document.createElement('span'), { className: 'needs-title', textContent: 'Nothing needs you right now' }));
+      box.hidden = d.session.status === 'closed';
+      return;
+    }
+    box.className = 'needs';
+    box.append(Object.assign(document.createElement('span'), { className: 'needs-title', textContent: 'Needs you now' }));
+    for (const x of items) {
+      const b = button(x.text, `needs-item ${x.level}`, () => api.goto({ ...x.goto, session: sessionId }));
+      b.dataset.need = x.key;
+      box.appendChild(b);
+    }
+    box.hidden = false;
+  }
+
   async function refreshAll() {
     if (!sessionId) return;
-    const jobs = [refreshSources, refreshPicker, refreshProgress, refreshAlerts];
+    const jobs = [refreshSources, refreshPicker, refreshProgress, refreshAlerts, refreshNeeds];
     for (const [name, fns] of Object.entries(paneJobs())) if (tab(name) && shown(name)) for (const f of fns) if (!jobs.includes(f)) jobs.push(f);
     await Promise.all(jobs.map((f) => Promise.resolve().then(f).catch(() => {})));
   }
@@ -3254,7 +3278,7 @@
       if (!b) return;
       const ok = api.can(key);
       b.disabled = !ok;
-      b.title = ok ? '' : `Not able to: this login may not ${what}. An admin can allow it under Settings → Logins → Supervisor logins.`;
+      b.title = ok ? '' : `Not able to: this login may not ${what}. An admin can allow it under Settings → Logins & access → Supervisor logins.`;
     };
     off('btnSendMsg', 'messages', 'message the floor');
     off('btnAssign', 'assign', 'queue aisles');
@@ -3275,6 +3299,6 @@
   setInterval(() => { if (api.token && sessionId) refreshAll().catch(() => {}); }, 30000);
   /* An SOS cannot wait for the half-minute refresh: somebody is standing in an
      aisle waiting to hear that anybody at all has seen it. */
-  setInterval(() => { if (api.token && sessionId) refreshAlerts().catch(() => {}); }, 8000);
+  setInterval(() => { if (api.token && sessionId) { refreshAlerts().catch(() => {}); refreshNeeds().catch(() => {}); } }, 8000);
   setInterval(() => { if (api.token && sessionId) refreshClocks().catch(() => {}); }, 15000);
 })();

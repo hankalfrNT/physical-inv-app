@@ -437,3 +437,6 @@ html.has-systems[data-system-color="orange"] #systemPick button.selected { color
 .cam-row .cam-light[hidden] { display: none; }
 /* on a tablet's bigger screen the scanner stays a scanner-sized column, centered */
 body.tablet main, body.tablet .app { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+/* More: the now-and-then buttons, under the counting ones */
+.morebox { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-top: 8px; border: 1px dashed var(--line, #334); border-radius: 12px; }

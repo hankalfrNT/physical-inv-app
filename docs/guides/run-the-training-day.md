@@ -1,6 +1,6 @@
 # How to — Run the training day
 
-**Role:** Trainers, count supervisors  **Login profile:** Admin (to set the training count up and print), any login with the Testing Suite on the day  **Pages:** Testing Suite → Classroom training, Dashboard → Team plan, Dashboard → Second counts, Reports → Pallet report  **Functions:** the training count, the printed wall, the pocket cards, the films and the slide deck, reset for the next class
+**Role:** Trainers, count supervisors  **Login profile:** Admin (to set the training count up and print), any login with the Testing Suite on the day  **Pages:** Testing Suite → Classroom training, Dashboard → Team plan, Inventory Control → Second counts, Reports → Pallet report  **Functions:** the training count, the printed wall, the pocket cards, the films and the slide deck, reset for the next class
 
 This is the trainer's run sheet: what to print and hang the day before, how a two-hour session
 goes, what to say at each spot on the wall, what the office screen shows while the class counts,

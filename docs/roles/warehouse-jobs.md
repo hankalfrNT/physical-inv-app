@@ -134,7 +134,7 @@ and adjustments work as on a full count, on the cycle program, for inventory con
 
 ## 7 — The pallet system under the desks
 
-Both desks open the web address an admin sets under *Settings → Integrations → Pallet system*,
+Both desks open the web address an admin sets under *Settings → Connections → Pallet system*,
 framed under the strip. A system whose sign-in does not stick inside a plain frame (ASP.NET sites,
 most in-house systems) is shown **through this app** instead — still framed under the strip, but
 fetched by the server and shown as part of this site, so the sign-in sticks; sign in once in the
@@ -152,7 +152,7 @@ works. Scanners pick a change up when they are next online.
 | The gun does not offer Front2Back | No moves are waiting, or the job is unticked under Settings → Scanners → Jobs on the scanners | Build a move list; an admin ticks the job back on |
 | The gun does not offer Not in Location | Nothing on the list, or the job is unticked | Add to the list; an admin ticks the job back on |
 | A pallet on the gun's desk cannot be moved | The bin behind is not empty, or the pallet is not there | Leave it with ›; skip it with the reason from Front bins |
-| No pallet system under the strip | No address set (the gun says so), or the system refuses to be framed | Settings → Integrations → Pallet system (admin). A system that refuses framing cannot appear on the gun; work it from the office desk's new-tab link |
+| No pallet system under the strip | No address set (the gun says so), or the system refuses to be framed | Settings → Connections → Pallet system (admin). A system that refuses framing cannot appear on the gun; work it from the office desk's new-tab link |
 | A move was done but the list still shows it open | The gun had no signal | It uploads with the next signal; Refresh on the gun pushes it |
 | A found pallet is still on the list | Same | Same; the gun's Refresh sends it |
 | Upload refused: *row N: bin is not on this count* | The move list names a bin the newest bin list does not have | Fix the row, or upload the bin list first |

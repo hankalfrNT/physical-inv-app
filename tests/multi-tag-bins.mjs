@@ -8,6 +8,7 @@
  */
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
+import { more } from './helpers.mjs';
 
 const S = new URL('.', import.meta.url).pathname;
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -127,7 +128,7 @@ await countOne('P-6', 30, 'A01A003');
 await gun.waitForTimeout(400);
 check('Gun: once a pallet is counted, Another label on the pallet just counted names it',
   await gun.$eval('#btnSameLabel', (b) => !b.hidden) && /P-6/.test(await gun.textContent('#btnSameLabel')), clean(await gun.textContent('#btnSameLabel')));
-await gun.click('#btnSameLabel'); await gun.waitForTimeout(500);
+await more(gun, '#btnSameLabel'); await gun.waitForTimeout(500);
 check('Gun: it asks for the next label on that pallet, in its bin, with no bin scan',
   /Scan LABEL 2 on this pallet/i.test(await gun.textContent('#prompt')) && /A01A003/.test(await gun.textContent('#ctx')), clean(await gun.textContent('#prompt')));
 await scan('P-6B');
@@ -219,7 +220,7 @@ check('Gun: the "tap here to scan" warning is out of the way while the app has t
   await gun.$eval('#armBar', (b) => b.hidden));
 
 /* ---- the scan box keeps the focus, whatever gets tapped ---- */
-await gun.click('#btnHistory'); await gun.waitForTimeout(500);
+await more(gun, '#btnHistory'); await gun.waitForTimeout(500);
 await gun.click('#btnHistoryBack').catch(() => {});   // Back - not the first button on the screen, which is a Void
 await gun.waitForTimeout(700);
 if (await gun.$('#scrScan.active')) {

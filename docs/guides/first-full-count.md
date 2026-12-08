@@ -61,7 +61,7 @@ back to look again where the two disagree, and gives you the adjustments for the
 | **The scanner app** | What runs on each Zebra. Each scanner has its own link |
 
 **The count picker.** The box at the top of every office page says which count you are looking at.
-Everything on Settings → Count setup, Lists & racking and the Dashboard is for the count in that box.
+Everything on Settings → Count rules, Lists & racking and the Dashboard is for the count in that box.
 When you have more than one count, check it before you upload or change anything.
 
 **Words you will meet.**
@@ -93,11 +93,11 @@ crew, Settings and the User guide.
 ![](../images/sign-in.png)
 
 **Five wrong passwords** lock that login out from that computer for 15 minutes. Wait, or ask another
-admin to press **Unlock** on your row under Settings → Logins.
+admin to press **Unlock** on your row under Settings → Logins & access.
 
 ## 3 — Switch off everything but full counts
 
-**Settings → Site & systems → What is switched on.**
+**Settings → Site → What is switched on.**
 
 1. Press **Full counts and second counts only**.
 2. Cycle counts, Front bins, Not in Location, the Map, Adjustments and Reports leave the side panel,
@@ -114,7 +114,7 @@ Nothing is deleted. **Everything on** brings every part back, exactly as it was.
 
 ## 4 — Your site's name and logo
 
-**Settings → Site & systems.** Optional, but it makes every screen look like yours.
+**Settings → Site.** Optional, but it makes every screen look like yours.
 
 1. **Site name** — the app's name (*Full Harvest Inventory* to start) and the location under it.
    It saves as you type, and shows at once on every office page, the sign-in, the scanners and the office board.
@@ -126,7 +126,7 @@ Nothing is deleted. **Everything on** brings every part back, exactly as it was.
 
 ## 5 — A login for each supervisor
 
-**Settings → Logins → Supervisor logins.** Give every person their own login, so the log can say
+**Settings → Logins & access → Supervisor logins.** Give every person their own login, so the log can say
 who did what. Counters on the scanners do **not** need a login: they sign on with a team number and
 their clock-in number.
 
@@ -342,8 +342,8 @@ many minutes of quiet raises an amber bar on the dashboard. 10 is a good start. 
 
 ![](../images/full-counts.png)
 
-The **Set-up** tab on Full Counts lists what the new count still needs, each with a link to where it
-is done. Keep it open in a second tab while you work through the next steps.
+**Get ready** on the count's row in Full Counts opens its checklist under Settings → Count rules: what
+the new count still needs, each with a link to where it is done. Keep it open in a second tab while you work through the next steps.
 
 ## 12 — Upload the bin list and the inventory report
 
@@ -411,7 +411,7 @@ card below lists REC and PRYSTG.
 
 Once on a count, every later bin-list upload puts them back, **Replace what is there** included. In
 step 15 queue REC and PRYSTG onto a team like any aisle; **Auto-assign** leaves them out on purpose,
-so hand them out yourself. **Ready for count day** and the count-day checklist keep saying so until
+so hand them out yourself. the **Get ready** list and its site settings check keep saying so until
 they are on the count and with a team.
 
 ![](../images/settings-floor-bins.png)
@@ -432,7 +432,7 @@ block, so two teams are never working the same racking from both sides.
 
 ## 14 — The count's options
 
-**Settings → Scanners → This count on the scanners**, with the count in the picker. Every scanner
+**Settings → Count rules → How this count runs**, with the count in the picker. Every scanner
 setting is on the Scanners tab: the scanners themselves, what they offer, how the counting screen is
 put together, and this card for the count picked at the top. Each option on it says what it does.
 
@@ -544,7 +544,7 @@ scanner. Print it at **100%** on plain white paper, or the scanner will refuse t
 
 ![](../images/testing-tab.png)
 
-**A trial run on the real floor.** **Settings → Count setup → Count session → Make this a trial
+**A trial run on the real floor.** **Settings → Count rules → This count → Make this a trial
 run** turns the count into a rehearsal. The scanners and the dashboard show **TRIAL RUN**, and
 nothing can go to the ERP. Count an aisle or two for real to find missing rack labels and crews
 unsure of the buttons. When you are done, press **End the trial — clear it for the real count** and
@@ -552,14 +552,14 @@ type **CLEAR**. Every counted line goes, while the lists, the plan and the setti
 
 ## 17 — The day before: Ready for count day
 
-**Settings → Count setup → Count-day checklist.** Everything a count day needs, in the order it
+**Settings → Count rules → Get ready.** Everything a count day needs, in the order it
 happens: the week before, the day before, the morning, during, and closing out. Each line has
 **How?** with the steps in a few words and a link to the section of this guide, and a button to the
 place in the app. A line marked *app* ticks itself from the database and the log: the bin list is up,
 the plan is queued, a backup was taken. The rest you tick as you go, and the tick says who and when.
 **🖨 Print the checklist** puts it on paper with the same boxes. Ticks are kept per count.
 
-**Settings → Count setup → Ready for count day.** A check of everything a count day needs, worked out
+**Settings → Count rules → Get ready → Site settings check.** A check of everything a count day needs, worked out
 fresh each time the page opens. Red is something that will stop the count. Amber works, but you would
 want to know. Each line has a button to the card that fixes it.
 
@@ -575,15 +575,15 @@ backups.
 
 ![](../images/settings-ready.png)
 
-Under it, **Getting a count started** is the checklist for the count itself: the bin list, the report,
-the scanners, the counting screen, the racking blocks, the crew and the team plan.
+The **Get ready** list above it is the checklist for the count itself: the bin list, the report,
+the scanners, the counting screen, the racking blocks, the crew and the team plan, and the rest of the day.
 
-![](../images/settings-getting-started.png)
+![](../images/settings-countday.png)
 
 ## 18 — Count day: the morning
 
-1. Open **Settings → Count setup → Ready for count day** and clear anything red.
-2. On **Scanners → This count on the scanners**, check **Show on the scanners** and **Scanners start here** are both on, and
+1. Open **Settings → Count rules → Get ready → Site settings check** and clear anything red.
+2. On **Count rules → How this count runs**, check **Show on the scanners** and **Scanners start here** are both on, and
    that it is not still a trial run.
 3. Check **Settings → Scanners → Jobs on the sign-on screen** has **Full count** alone.
 4. Charge the scanners and put the team QR cards out.
@@ -662,7 +662,7 @@ always reads English.
 
 **The clock on the count**, under the progress bar: on the clock, downtime (quiet spells over the
 stopped-scanning limit), counting time, the pace of the last half hour, and **Done about**. Give
-it the shift's hours and breaks under **Settings → Count setup → The hours the count is worked**
+it the shift's hours and breaks under **Settings → Count rules → The hours the count is worked**
 and *Done about* steps over lunch and stops at the bell, saying how many bins would be left at it
 and that they wait for the next shift.
 
@@ -673,7 +673,7 @@ time (a dead battery, or stuck behind a trailer), and an aisle nobody has starte
 
 ## 21 — Second counts
 
-**Inventory Control → Second counts** (the same as Dashboard → Second counts). A second count is a
+**Inventory Control → Second counts** (the same as Inventory Control → Second counts). A second count is a
 bin another team goes back to, because the first count disagreed with the report by more than the
 thresholds in step 14.
 
@@ -739,7 +739,7 @@ the stock to take off, with the net. With **Adjustments need approval** on (step
 1. The list is every pallet that differs from the report by more than the threshold, biggest first.
 2. Tick the ones you are satisfied with. **Select all shown** takes the screenful.
 3. Pick a **reason** and add a note if it helps. The reasons are set under **Settings →
-   Integrations → Adjustment reasons**.
+   Connections → Adjustment reasons**.
 4. Press **Approve selected**, or **Reject selected** if the system should keep its number.
 
 Nothing unsigned reaches the ERP file. A pallet counted again after it was approved comes back to
@@ -754,7 +754,7 @@ closed, because until then it may simply not have been reached.
 
 Two ways, depending on how your site enters adjustments.
 
-**A file the ERP imports: Settings → Integrations → Send to the ERP.**
+**A file the ERP imports: Settings → Connections → Send to the ERP.**
 
 1. Choose the **layout** that matches your ERP. Pick the **System** if the warehouse holds more than
    one.
@@ -782,7 +782,7 @@ uploaded**. The guide **The ERP upload, an aisle at a time** has the whole routi
 1. **Settings → Backups & log → Back up now.**
 2. On **Inventory Control → Reports**, press **Final report** once it is on.
 3. Press **Export everything (Excel)** and keep the workbook on the shared drive.
-4. **Settings → Count setup → Count session → Close session** — or **Close this count** beside the
+4. **Settings → Count rules → This count → Close session** — or **Close this count** beside the
    count picker on the Dashboard, which the Count supervisor and Inventory control roles have
    without Settings. A closed count is read-only: the scanners can no longer send lines to it, and
    its reports stay for good. **Reopen this count** on the same button undoes it.

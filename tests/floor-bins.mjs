@@ -10,7 +10,7 @@
  */
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
-import { signIn, pickSession, expandSubTabs, openPlanMore } from './helpers.mjs';
+import { signIn, pickSession, expandSubTabs, openPlanMore, more } from './helpers.mjs';
 
 const S = new URL('.', import.meta.url).pathname;
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -164,7 +164,7 @@ check('…counting spot 10 out of order is fine: the guide walks on to 11 and no
 await g2.click('#btnEmpty').catch(() => {}); await g2.waitForTimeout(250); await s2('PRYSTG#2');
 check('…an empty staging spot is checked off as empty, and the guide goes on to 3', /PRYSTG#2 recorded as EMPTY/.test(clean(await g2.textContent('#scanMsg'))) && (await nextCode(g2)) === 'PRYSTG#3' && /3 of 16/.test(clean(await g2.textContent('#nextBin'))), clean(await g2.textContent('#scanMsg')).slice(0, 60) + ' | ' + clean(await g2.textContent('#nextBin')).slice(0, 50));
 /* a run of empty staging spots: from #3 to #16, the numbers in order, not a dictionary slice */
-await g2.click('#btnEmptyRun'); await g2.waitForTimeout(300);
+await more(g2, '#btnEmptyRun'); await g2.waitForTimeout(300);
 const er = async (v) => { await g2.fill('#fEmptyScan', v); await g2.press('#fEmptyScan', 'Enter'); await g2.waitForTimeout(350); };
 await er('PRYSTG#3'); await er('PRYSTG#16');
 const erRows = await g2.$$eval('#erList .errow', (rs) => rs.map((r) => ({ code: r.querySelector('b').textContent, on: r.querySelector('input').checked, done: r.querySelector('input').disabled })));

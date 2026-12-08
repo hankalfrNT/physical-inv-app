@@ -80,6 +80,17 @@
           <label class="cb" style="margin-top:10px"><input type="checkbox" id="fListKeepOrder"> Walk them in the order given <span class="muted">(otherwise in bin order)</span></label>
         </div>
       </div>
+      <div class="inline fillfrom" style="margin-top:12px">
+        <div class="auto"><label for="fFillBy">Fill the box from</label>
+          <select id="fFillBy">
+            <option value="stale">Bins not counted in…</option>
+            <option value="differ">Bins that differed last time</option>
+          </select></div>
+        <div class="auto" id="fillDaysWrap"><label for="fFillDays">Days</label><input id="fFillDays" type="number" min="0" value="30" style="width:90px"></div>
+        <div class="auto"><label for="fFillAisle">Aisle <span class="muted">optional</span></label><input id="fFillAisle" placeholder="any" style="width:110px"></div>
+        <div class="auto"><label for="fFillLimit">How many</label><input id="fFillLimit" type="number" min="1" max="5000" value="50" style="width:90px"></div>
+        <div class="auto"><button class="ghost" id="btnFill">Fill</button></div>
+      </div>
       <div class="inline" style="margin-top:12px">
         <div class="auto"><button class="primary" id="btnSendList">Send to the scanners</button></div>
         <div class="auto"><button class="ghost" id="btnClearList">Clear</button></div>
@@ -106,11 +117,18 @@
       <div class="inline">
         <div><label for="fResultsList">List</label><select id="fResultsList"></select></div>
         <div class="auto"><button id="btnResultsCsv">Download CSV</button></div>
+        <div class="auto"><button id="btnAgainDiffer" title="A new list of the bins on this one that did not match the report, and any nobody got to">Send the differences again</button></div>
       </div>
       <div class="hint" id="resultsReportHint" style="margin-top:8px"></div>
       <div class="grid" id="resultsStats" style="margin-top:12px"></div>
       <div style="overflow-x:auto;margin-top:12px"><table id="resultsTable"></table></div>
       <div class="feedback" id="resultsMsg"></div>
+    </div>
+
+    <div class="card" id="accuracyCard">
+      <h2>Accuracy <span class="muted" id="accuracySub">the share of counted bins that matched the report, list by list</span></h2>
+      <div class="acc-chart" id="accuracyChart"></div>
+      <div style="overflow-x:auto;margin-top:12px"><table id="accuracyTable"></table></div>
     </div>
       </div>
 

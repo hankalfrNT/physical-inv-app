@@ -126,12 +126,12 @@ const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, 
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/settings#gun`);
+await page.goto(`${BASE}/settings#start`);
 await signIn(page);
 await pickSession(page, S);
 await page.waitForTimeout(800);
 check('Settings → Count session has the Third count option, ticked for this count', await page.isChecked('#fThirdCount'));
-await page.goto(`${BASE}/admin#second`);
+await page.goto(`${BASE}/inventory#second`);
 await page.waitForSelector('#scrMain.active');
 await page.addStyleTag({ content: '[data-sub] { display: block !important; }' });
 await pickSession(page, S);

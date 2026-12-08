@@ -5,6 +5,7 @@
  * the pallet is counted again in the bin the task is for.
  */
 import { chromium } from 'playwright-core';
+import { more, offered } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -46,10 +47,10 @@ const skip = async () => { if (await gun.isVisible('#btnSkip')) { await gun.clic
 const T = (sel) => gun.textContent(sel).then(clean);
 
 /* ---------------- bin first ---------------- */
-check('Bin first: the line starts with the bin, and the button is there before it', /Scan BIN LOCATION/.test(await T('#prompt')) && await gun.isVisible('#btnMultiLabel'), await T('#prompt'));
+check('Bin first: the line starts with the bin, and the button is there before it', /Scan BIN LOCATION/.test(await T('#prompt')) && await offered(gun, '#btnMultiLabel'), await T('#prompt'));
 await scan('M01A001');
-check('…and still there once the bin is in, before the first pallet', /Scan PALLET ID/.test(await T('#prompt')) && await gun.isVisible('#btnMultiLabel'));
-await gun.click('#btnMultiLabel'); await gun.waitForTimeout(300);
+check('…and still there once the bin is in, before the first pallet', /Scan PALLET ID/.test(await T('#prompt')) && await offered(gun, '#btnMultiLabel'));
+await more(gun, '#btnMultiLabel'); await gun.waitForTimeout(300);
 check('Tapped with the bin already in: no second bin scan, straight to label 1', /Scan LABEL 1 on this pallet/.test(await T('#prompt')) && /M01A001/.test(await T('#ctx')), await T('#prompt'));
 await scan('ML-1'); await scan('10'); await skip();
 check('Label 1 in; label 2 asked for in the same bin', /Scan LABEL 2 on this pallet/.test(await T('#prompt')) && /M01A001/.test(await T('#ctx')), await T('#prompt'));
@@ -64,13 +65,13 @@ check('Both labels counted with their own quantity in M01A001, both matching', r
   JSON.stringify([r1 && [r1.counted_qty, r1.status], r2 && [r2.counted_qty, r2.status]]));
 
 /* Back from label 1, before anything is in, cancels and starts the line again */
-await gun.click('#btnMultiLabel'); await gun.waitForTimeout(300);
+await more(gun, '#btnMultiLabel'); await gun.waitForTimeout(300);
 check('From the very start (no bin yet), it asks for the bin', /Scan the BIN this pallet is in/.test(await T('#prompt')));
 await gun.click('#btnBack'); await gun.waitForTimeout(300);
 check('Back before anything is in cancels it, nothing recorded', /Scan BIN LOCATION/.test(await T('#prompt')) && await gun.isHidden('#btnMultiDone'));
 /* a second label seen late, on a bin-first site: the button is where the line starts - at the bin */
-check('Bin first: "Another label on the pallet just counted" is offered at the start of the next line, before the bin', await gun.isVisible('#btnSameLabel') && /ML-2/.test(await T('#btnSameLabel')), await T('#btnSameLabel'));
-await gun.click('#btnSameLabel'); await gun.waitForTimeout(300);
+check('Bin first: "Another label on the pallet just counted" is offered at the start of the next line, before the bin', await offered(gun, '#btnSameLabel') && /ML-2/.test(await T('#btnSameLabel')), await T('#btnSameLabel'));
+await more(gun, '#btnSameLabel'); await gun.waitForTimeout(300);
 check('…it keeps that pallet\'s bin and asks for the next label', /Scan LABEL 2 on this pallet/.test(await T('#prompt')) && /M01A001/.test(await T('#ctx')), await T('#prompt') + ' ' + await T('#ctx'));
 await gun.click('#btnBack'); await gun.waitForTimeout(400);
 check('…and Back leaves it as it was, a new line starting at the bin', /Scan BIN LOCATION/.test(await T('#prompt')) && await gun.isHidden('#btnMultiDone'), await T('#prompt'));
@@ -82,8 +83,8 @@ await gun.click('#btnToAssign'); await gun.waitForSelector('#scrAssign.active');
 await gun.click('#btnAssignRefresh'); await gun.waitForTimeout(900);
 await gun.click('#btnRecounts'); await gun.waitForSelector('#scrScan.active'); await gun.waitForTimeout(500);
 check('Second count: the gun is on bin M01A001', /SECOND COUNT · bin M01A001/.test(await T('#recountBanner')), await T('#recountBanner'));
-check('…and the button is offered there too', await gun.isVisible('#btnMultiLabel'));
-await gun.click('#btnMultiLabel'); await gun.waitForTimeout(300);
+check('…and the button is offered there too', await offered(gun, '#btnMultiLabel'));
+await more(gun, '#btnMultiLabel'); await gun.waitForTimeout(300);
 await scan('M01A002');
 check('…a different bin is refused, as on any second count', /This second count is for bin M01A001/.test(await T('#scanMsg')), await T('#scanMsg'));
 await scan('M01A001');
@@ -119,7 +120,7 @@ await g2.waitForSelector('#scrScan.active, #scrAssign.active', { timeout: 8000 }
 if (await g2.$('#scrAssign.active')) { await g2.click('#btnCount'); await g2.waitForSelector('#scrScan.active'); }
 await g2.waitForTimeout(600);
 check('Pallet first: the line starts at the pallet', /Scan PALLET ID/.test(clean(await g2.textContent('#prompt'))));
-await g2.click('#btnMultiLabel'); await g2.waitForTimeout(400);
+await more(g2, '#btnMultiLabel'); await g2.waitForTimeout(400);
 check('…more than one label: the bin comes first', /Scan the BIN this pallet is in/.test(clean(await g2.textContent('#prompt'))), clean(await g2.textContent('#prompt')));
 await g2.waitForTimeout(16000);                                   // past the settings refresh's own gap
 await g2.evaluate(() => window.dispatchEvent(new Event('online')));   // which the next sync runs

@@ -112,7 +112,7 @@ Scanners need internet access for this option, not just warehouse Wi-Fi.
 | `SITE_TIMEZONE` | `America/New_York` | The warehouse's clock — the date a cycle-count list is sent out under |
 | `SYSTEM_NAME` | `LIVE` | This system's name in the switcher and on its banner — `TEST` on the TEST deployment |
 | `SYSTEM_HOME_URL` | — | On TEST (or any other linked system): the home (LIVE) system's address. Unset means this is the home |
-| `SYSTEM_LINK_KEY` | — | The key the home signs hand-offs with: copy it from LIVE's Settings → Site & systems → Systems |
+| `SYSTEM_LINK_KEY` | — | The key the home signs hand-offs with: copy it from LIVE's Settings → Site → Systems |
 | `SYSTEM_COLOR` | `green` / `orange` | The system's color: green, orange, purple, blue, red or gray |
 | `ONEDRIVE_CLIENT_ID` | — | The Azure app registration's Application (client) ID for backups to OneDrive; can be set in Settings instead |
 | `ONEDRIVE_TENANT` | `common` | Microsoft tenant for that sign-in; leave as `common` unless IT says otherwise |
@@ -126,19 +126,19 @@ sign-in covers all of them.
 
 | Section | Sub-tabs |
 |---|---|
-| **Dashboard** (`/admin`) | Progress (with the clock on the count: time on the clock since the first sign-on, downtime, counting time, pace and *done about*, ticking; each team's downtime and lines an hour) · Map · Team plan · Alerts · Second counts · Adjustments (with *Entered in the ERP*: mark lines keyed into the ERP by hand, from the table or by uploading the ERP worksheet back with its In ERP column filled, so nothing is keyed twice) · Reports — the live view of the count in the picker |
-| **Full Counts** (`/full`) | Counts · New count · Set-up — every wall-to-wall, open and closed; which one the scanners land on; start one; what it still needs |
-| **Cycle counts** (`/cycle`) | Lists · Still open · Results · Program & data |
+| **Dashboard** (`/admin`) | the live floor: a **Needs you now** strip on every tab (an unanswered SOS, teams gone quiet, adjustments to approve, third counts, second counts nobody picked up, the fix list — each a button to where it is dealt with) · Progress (with the clock on the count: time on the clock since the first sign-on, downtime, counting time, pace and *done about*, ticking; each team's downtime and lines an hour) · Map · Team plan · Alerts & messages |
+| **Inventory Control** (`/inventory`) | reconciling: Overview · Second counts · Adjustments (with *Entered in the ERP*: mark lines keyed into the ERP by hand, from the table or by uploading the ERP worksheet back with its In ERP column filled, so nothing is keyed twice) · Reports (a menu of its own along the top, the Pallet report first). An old link to the dashboard's second counts, adjustments or reports lands here |
+| **Full Counts** (`/full`) | Counts · New count — every wall-to-wall, open and closed; which one the scanners land on; **Get ready** opens its checklist; start one, with its bin list and inventory report if you have them |
+| **Cycle counts** (`/cycle`) | Lists (fill the box from the bins not counted in N days or the ones that differed last time; **Send again** on any list) · Still open · Results (with *Send the differences again*, and the **Accuracy** of each list as a chart) · Program & data |
 | **Teams & crew** (`/teams`) | Teams · Employees · Gear sizes · Equipment rules |
-| **Settings** (`/settings`) | Count setup · Lists & racking · Scanners · Integrations · Backups & log · Logins · Site & systems |
+| **Settings** (`/settings`) | Count rules (the **Get ready** list, this count, how it runs, its hours, the stopped-scanning alert) · Lists & racking · Scanners (for every count) · Connections · Backups & log · Logins & access · Site |
 | **Front bins** (`/front`) | Pallets to move back · Move desk · Front-placed bins. The gun has the same desk: Front2Back at sign-on with a badge alone, pick the aisle, the pallet and its two bins, the pallet system framed under them (plain, or through this app so its sign-in sticks), Moved — next |
 | **Not in Location** (`/missing`) | the list, and a find desk; on the gun, Not in Location at sign-on with a badge alone, the aisle it was last seen in, the pallet system framed under the strip, Found — next |
-| **Testing Suite** (`/testing`) | the real scanner on a practice count of your own. *Practice* picks the job and the page follows it — the full count, its second counts (another crew's aisle that comes back to the gun, and one to raise by hand), a cycle count, Front2Back, Not in Location — offering only what the login may do for real and saying why the rest is missing |
+| **Testing Suite** (`/testing`) | the real scanner on a practice count of your own; for an admin, **Every login's practice** at the foot of the page (who practiced, what they tried, export or delete one person's lot — `/practice` lands there). *Practice* picks the job and the page follows it — the full count, its second counts (another crew's aisle that comes back to the gun, and one to raise by hand), a cycle count, Front2Back, Not in Location — offering only what the login may do for real and saying why the rest is missing |
 | **Settings → Scanners → What the scanners offer** | one section, one Save: the jobs on the sign-on screen (tick the full count alone on count day), comments (ask / required / the wait / the one-tap reasons), the override reasons, the SOS list |
-| **Settings → Site & systems → What is switched on** | hide the parts of the app nobody needs yet, for every login and the scanners: *Full counts and second counts only* leaves the count, its second counts, the alerts and the Testing Suite; *Everything on* brings the rest back; or tick by part. Hidden, not forbidden — roles still apply, nothing is deleted, a bookmark to a hidden page says so |
-| **Settings → Site & systems → Site name** | the app's own name and the location under it, out of the box *Full Harvest Inventory · Front Royal*; a change lands on every page, the guns, the board and the installed app's manifest |
-| **Practice data** (`/practice`) | admins only: every login's practice from the Testing Suite — who has practiced, each run with what was tried and how far it got, export one person's lot, delete it to start them fresh. Practice counts are never in a dashboard's picker |
-| **Settings → Site & systems → Systems** | LIVE, TEST and any other, each its own deployment at its own address. The home (LIVE) lists the others, says which logins may use each and whether the scanners may switch; people switch from the sidebar or the sign-in box and scanners from the sign-on screen, handed over with a signed one-time ticket, no second password. TEST wears an orange banner on every page |
+| **Settings → Site → What is switched on** | hide the parts of the app nobody needs yet, for every login and the scanners: *Full counts and second counts only* leaves the count, its second counts, the alerts and the Testing Suite; *Everything on* brings the rest back; or tick by part. Hidden, not forbidden — roles still apply, nothing is deleted, a bookmark to a hidden page says so |
+| **Settings → Site → Site name** | the app's own name and the location under it, out of the box *Full Harvest Inventory · Front Royal*; a change lands on every page, the guns, the board and the installed app's manifest |
+| **Settings → Site → Systems** | LIVE, TEST and any other, each its own deployment at its own address. The home (LIVE) lists the others, says which logins may use each and whether the scanners may switch; people switch from the sidebar or the sign-in box and scanners from the sign-on screen, handed over with a signed one-time ticket, no second password. TEST wears an orange banner on every page |
 | **User guide** (`/guide`) | the SOP inside the app: journeys, what goes wrong at each step, an Ask box that answers a question or a pasted message, and a live "Right now" read of the count. Open to every login |
 
 Two splits, both deliberate. **Running a count** is the Dashboard; **setting one up** is
@@ -229,9 +229,23 @@ context for the whole page, not a field in one card. Its menu carries a row per 
 the type (full or cycle), whether it is open or closed, how far along it is and when it was
 last scanned — a name alone stops telling two counts apart once a site has a few.
 
-**Start a new count** takes the bin list and the inventory report with it, so a new count
+**Full Counts → New count** takes the bin list and the inventory report with it, so a new count
 arrives with something to validate against. Both are optional at that moment; whatever is
-missing shows up under **Settings → Count setup**.
+missing shows up on the **Get ready** list under **Settings → Count rules**.
+
+### Every table: filter and sort
+
+Every table on the office pages has a filter box above it — any column, or one picked
+column — and a **Sort** picker; a click on a heading sorts by it too (up, down, then back
+to the page's own order). The filter and the sort stay put when the table refreshes, and
+for the rest of the browser session.
+
+### The scanner's More button
+
+The counting screen keeps the scan box, Back, Skip, Empty, *Label will not scan* and SOS in
+view. The buttons needed now and then — several empty bins in a row, a pallet with more
+than one label, another label on the pallet just counted, History, Report a problem — sit
+behind **More ▾**, and it closes again once one is pressed or the next line is scanned.
 
 ### Deleting a count
 
@@ -255,7 +269,7 @@ thing in the app that cannot be undone, so:
 A refused delete does none of that work: the guards run before anything expensive, so a
 rejected attempt leaves no backup behind.
 
-### Count setup — Settings
+### Count rules — Settings
 
 A checklist for a count that is not running yet, worked out from the database rather than
 from a box somebody ticked, so it cannot claim something is done that is not. Each step
@@ -619,7 +633,7 @@ Supervisor (`Authorization: Bearer <token>` from `POST /api/admin/login`):
 
 Every aisle a team hands back is written to disk at once — its count lines, pallets, bins,
 second counts and fix-list items as CSV files under `exports/session-<id>/aisle-<AISLE>-<stamp>/`
-beside the backups (`EXPORT_DIR` to move it). **Final report** on Dashboard → Reports files every
+beside the backups (`EXPORT_DIR` to move it). **Final report** on Inventory Control → Reports files every
 sheet of Export everything the same way, and is offered only when every bin has a count and no
 second count is open. `GET /api/admin/sessions/:id/archives` lists them; `…/archives/file?folder=&file=`
 downloads one; `POST …/archives/final` files the report (409 with the reasons until the count is whole).
@@ -674,7 +688,7 @@ Script the admin pastes into their own Google account (the card writes it, key i
 Google Cloud project and nothing for IT; copies are gzipped. OneDrive uses a device-code sign-in
 against an Azure app registration (chunked uploads). The newest 30 are kept in either.
 
-**Ready for count day.** Settings → Count setup opens on a check of the site's settings
+**Ready for count day.** The **Get ready** list on Settings → Count rules folds in a check of the site's settings
 against a count day — the jobs on the scanners, scanners enrolled, the crew list, alerts,
 backups and OneDrive, a default password — worst first, each with a button to the card that
 fixes it (`GET /api/admin/readiness`).
@@ -729,7 +743,7 @@ change is recorded in the audit log against the person who made it, and password
 stored scrypt-hashed, never in the clear.
 
 There is **no shared password**. Every person signs in as themselves, and the log names who
-did what. What each login may use is ticked per login under **Settings → Logins**; Settings
+did what. What each login may use is ticked per login under **Settings → Logins & access**; Settings
 itself is for admins only.
 
 ### The superadmin

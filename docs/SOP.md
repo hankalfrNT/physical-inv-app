@@ -47,10 +47,9 @@ on a PC.
 | **Scanner** | its own link, `/?d=…` | Counters, on the handhelds | Each scanner has its own link; the bare address opens the supervisor sign-in |
 | **Dashboard** | `/admin` | Supervisor running the count — the live view of the count in the picker | Supervisor login |
 | **Full Counts** | `/full` | Every wall-to-wall on the site: open and closed, how far each got, which one the scanners land on; start a new one; what a count still needs | Supervisor login (the Dashboard's access) |
-| **Inventory Control** | `/inventory` | The dashboard's Second counts, Adjustments and Reports on a page of their own, with an **Overview** in front: how much is counted, what is still being counted again, what the count adds and takes off, how much is in the ERP, and whether the final report can be filed. With cycle counts on, the open cycle counts are there too. |
+| **Inventory Control** | `/inventory` | Second counts, Adjustments and Reports — they live here only; the dashboard is the live floor — with an **Overview** in front: how much is counted, what is still being counted again, what the count adds and takes off, how much is in the ERP, and whether the final report can be filed. With cycle counts on, the open cycle counts are there too. |
 | **Settings** | `/settings` | Whoever sets the count up | Supervisor login |
 | **Office board** | `/board` | Anyone — put it on the office TV | **None.** Read-only |
-| **Practice data** | `/practice` | An admin: every login's runs in the Testing Suite | Admin login |
 | **Cycle counts** | `/cycle` | Whoever runs the daily program | Supervisor login |
 | **User guide** | `/guide` | Anyone with a login — new starters first | Supervisor login, any access |
 
@@ -188,7 +187,7 @@ the page's name and a **Menu** button that opens the pages, the search box and *
 
 ### Step 4 — Create a login for each supervisor
 
-**Settings → Logins → Supervisor logins.**
+**Settings → Logins & access → Supervisor logins.**
 
 1. Type the person's **name**, a **username** and choose their **role**:
    - **Admin** — everything, Settings and logins included.
@@ -260,14 +259,14 @@ cycle counts switched off, no cycle count appears in it.
 
 **Practice counts are not in the picker.** Nobody's practice count from the Testing Suite is
 listed in a dashboard's count picker — not even an admin's — so no page ever opens on one by
-mistake. An admin reads every login's practice under **Learn → Practice data** (Step 8c-1).
+mistake. An admin reads every login's practice at the foot of the **Testing Suite** (Step 8c-1).
 
 **A procedure per role.** Each profile has a short SOP of its own under `docs/roles/` (and as a
 PDF beside it): Admin, Supervisor, Inventory control, Count supervisor, Warehouse jobs, Cycle
 counter, and one for the counters on the handhelds. Hand a new login the right one; this manual
 is the reference behind them.
 
-**Where the sign-ons come from (site admin only).** *Settings → Logins → Where sign-ons come
+**Where the sign-ons come from (site admin only).** *Settings → Logins & access → Where sign-ons come
 from* — a card only the site admin sees (the login the site started with). Every scanner that
 opens its link or signs a team on, and every login to the office pages, is written down with the
 **network address** it came from; each address is looked up once — country, region, city and the
@@ -285,7 +284,7 @@ admin asking for it is refused.
 
 ### Step 4a — Switch off what nobody needs yet
 
-**Settings → Site & systems → What is switched on.** Admins only.
+**Settings → Site → What is switched on.** Admins only.
 
 A team with a few days to learn the count does not need cycle counts, front bins or the map in
 front of it. An admin can switch the parts of the app the site is not using off — for everyone,
@@ -333,7 +332,7 @@ to it: it takes the people and the scanners LIVE hands over, and nothing else.
    should run.
 2. Give that service three variables: `SYSTEM_NAME` = **TEST**, `SYSTEM_HOME_URL` = LIVE's address
    (for example `https://full-harvest.up.railway.app`), and `SYSTEM_LINK_KEY` = LIVE's link key
-   (on LIVE: **Settings → Site & systems → Systems → The link key → Copy**). Or sign in on TEST with its
+   (on LIVE: **Settings → Site → Systems → The link key → Copy**). Or sign in on TEST with its
    own superadmin and paste the same two into its Systems card.
 3. On LIVE, **Systems → Add a system**: name **TEST**, TEST's Railway address, a color. Under
    **On the scanners**, choose where the guns count: **LIVE and TEST** (switched on the gun),
@@ -350,7 +349,7 @@ Signing in on TEST directly is only for its own superadmin (its Railway variable
 up.
 
 **Logins someone already made on TEST.** If people were set up on TEST before it was linked, bring
-them over instead of making them again: on LIVE, **Settings → Logins → Supervisor logins →
+them over instead of making them again: on LIVE, **Settings → Logins & access → Supervisor logins →
 Copy logins from TEST**. LIVE asks TEST (signed with the link key, as a switch is) and lists TEST's
 own logins with what would happen to each:
 
@@ -486,7 +485,7 @@ them.
   equipment, and the auto plan leaves them out on purpose. On the gun the assignment says *floor
   pallets — count every pallet standing here* and the walk goes PRYSTG#1, #2 … #16. Taking an
   aisle off the list makes it an ordinary aisle again; its bins stay.
-- **Ready for count day** and the count-day checklist say when the floor bins are not on the count,
+- the **Get ready** list and its site settings check say when the floor bins are not on the count,
   and when nobody has them.
 
 ![](images/settings-floor-bins.png)
@@ -653,7 +652,7 @@ cold store, most urgent first: an injury, **equipment broken down**, **needing a
 somebody shut in, racking that looks unsafe, a spill, blocked bins, a scanner problem. Each SOS shows
 on the dashboard (a red bar above every tab, with a chime) and, if the channel is set up, in Teams.
 
-**To send alerts to a Teams channel as well** (Settings → Integrations → Microsoft Teams channel):
+**To send alerts to a Teams channel as well** (Settings → Connections → Microsoft Teams channel):
 
 1. In Teams, click **⋯** beside the channel → **Workflows** → *Post to a channel when a webhook
    request is received*.
@@ -680,7 +679,7 @@ dashboard — and a card in the Teams channel if **Send it to the Teams channel 
 
 ![](images/settings-teams-channel.png)
 
-*The Teams channel it goes to, under Integrations: the address is kept, never shown again in full.*
+*The Teams channel it goes to, under Connections: the address is kept, never shown again in full.*
 
 ### Step 8c — The Testing Suite: try the scanner on test data
 
@@ -804,9 +803,10 @@ printing, and every guide on the User guide page has **⬇ Word** beside its PDF
 class** clears what a class counted; **Remove** takes it all away before count day. The run sheet is
 the guide *Run the training day*.
 
-### Step 8c-1 — Practice data: every login's practice, for an admin
+### Step 8c-1 — Every login's practice, for an admin
 
-**Learn → Practice data** (`/practice`) is in the sidebar for admins only. It lists every
+**Testing Suite → Every login's practice** — a card at the foot of the Testing Suite, shown to
+admins only (the old `/practice` address lands on it). It lists every
 login's practice from the Testing Suite in one place — the practice itself stays each person's
 own, and this is the one page that sees all of it:
 
@@ -821,12 +821,11 @@ own, and this is the one page that sees all of it:
   person did (the same one the Testing Suite gives them). **Delete** takes a person's practice
   away — every run — so the Testing Suite starts them fresh next time; it is written to the log.
 
-Nothing here touches a real count, and a supervisor opening the address is sent on to a page
-they may use.
+Nothing here touches a real count, and a supervisor does not see the card at all.
 
 ![](images/practice-data.png)
 
-*Learn → Practice data: every login's runs, who tried what, and how far they got.*
+*Every login's practice: every login's runs, who tried what, and how far they got.*
 
 ### Step 8d — The user guide: this document, inside the app
 
@@ -987,9 +986,9 @@ The jobs on the sign-on screen change the next time a scanner is online.
 **Full Counts** in the sidebar is the home of the wall-to-walls: a table of every full count,
 open and closed, with bins counted, lines and second counts open, **Open on the dashboard**,
 **Scanners land here** (the count every gun opens on at sign-on) and **Close** / **Reopen**;
-a **New count** tab that creates one; and a **Set-up** tab that lists what the count in the
-picker still needs, each step linking to where it is done. The count's options stay under
-*Settings → Count setup → Count session*, and the Dashboard stays the live view of whichever
+a **New count** tab that creates one, with its bin list and inventory report if you have them;
+and **Get ready** on each open count, which opens its checklist under *Settings → Count rules*.
+The count's options are there too, under *How this count runs*, and the Dashboard stays the live view of whichever
 count the picker holds. Cycle counts have their own page, *Cycle counts*, the same way.
 
 ![](images/full-counts.png)
@@ -1000,17 +999,16 @@ count the picker holds. Cycle counts have their own page, *Cycle counts*, the sa
 cycle count in the picker at the top of any page, and a cycle-counter login sees no full count.
 
 
-**Settings → Count setup → Count session → Start a new count.**
+**Full Counts → New count.**
 
 1. **Name** it something you will recognize later: `Q3 2026 wall-to-wall`.
-2. **Type**:
-   - **Full count** — teams work whole aisles. This is a wall-to-wall.
-   - **Cycle count** — a list of bins sent out to be counted blind; see Part 6.
-3. **Bin list** — attach it here, or upload it later in Settings.
-4. **Inventory report** — what the ERP thinks is on hand. **Attach it.** With it you get
+2. **Bin list** — attach it here, or upload it later in Settings.
+3. **Inventory report** — what the ERP thinks is on hand. **Attach it.** With it you get
    variances, second counts and an ERP adjustment file. Without it the count still
    records what is there, but nothing is compared against anything.
-5. Press **Create count**.
+4. Press **Create count**.
+
+A cycle count is made on its own page, **Cycle counts → Program & data → New program**; see Part 6.
 
 The new count inherits the rack drawing the last one used, so the map works immediately.
 
@@ -1018,12 +1016,12 @@ The new count inherits the rack drawing the last one used, so the map works imme
 
 *The count is picked in the header, on every supervisor page. Each row carries its own progress, so two counts are never confused.*
 
-### Step 11a — Ready for count day
+### Step 11a — The site settings check
 
-**Settings → Count setup → Ready for count day.**
+**Settings → Count rules → Get ready → Site settings check** (open it out at the foot of the list).
 
-The first card on Settings checks the *site* against what a count day needs, worked out
-fresh every time the page opens — the count's own lists are the checklist below it. Each
+The fold at the foot of the Get ready list checks the *site* against what a count day needs, worked out
+fresh every time the page opens — its result is the list's *Ready for count day: nothing red* line. Each
 line is green, amber (*works, but you would want to know*) or red (*the count will not go as
 planned*), the worst first, and each amber or red line has a button that opens the card that
 puts it right. It looks at:
@@ -1041,11 +1039,11 @@ Run it the afternoon before, and again first thing. **Check again** re-reads it 
 
 ![](images/settings-ready.png)
 
-*Ready for count day: red first, then amber, then what is already right — each with a way to the fix.*
+*The site settings check: red first, then amber, then what is already right — each with a way to the fix.*
 
-### Step 11b — The count-day checklist
+### Step 11b — The Get ready list
 
-**Settings → Count setup → Count-day checklist.** Everything a count day needs, in the order it
+**Settings → Count rules → Get ready.** Everything a count day needs, in the order it
 happens — the week before, the day before, the morning, during, and closing out. Each line has
 **How?**: the steps in a few words, and a link to the section of the first-full-count guide with the
 whole story; its button takes you to the place in the app. A line marked *app* ticks itself from the
@@ -1056,28 +1054,18 @@ says who and when. Ticks are kept per count, so the next count starts with a cle
 
 ![](images/settings-countday.png)
 
-*The count-day checklist: the phases of the day, each line with how, where, and whether it is done.*
+*The Get ready list: the phases of the day, each line with how, where, and whether it is done.*
 
-### Step 12 — Check the guided setup
+### Step 12 — Check what is still missing
 
-**Settings → Count setup.**
-
-A checklist worked out from what is actually in the database, not from a box somebody
-ticked. It tells you what is still missing and takes you straight to the screen that
-fixes it. For a full count it wants: the bin list, the inventory report, registered
-scanners, the scanner screen, racking blocks, a crew roster and a team plan.
-
-![](images/settings-getting-started-new.png)
-
-*A new count: two things stop anybody scanning, the rest are recommended. Every step links to the screen that fixes it.*
-
-![](images/settings-getting-started.png)
-
-*The same checklist once that count is ready to run: every step green, and the count already running.*
+The first lines of the **Get ready** list are worked out from what is actually in the database,
+not from a box somebody ticked: the bin list, the inventory report, the crew and teams, the
+scanners, the racking blocks, the plan. Each one's button takes you straight to the screen that
+fixes it, and the line ticks itself once it is done.
 
 ### Step 13 — Set the count's options
 
-**Settings → Scanners → This count on the scanners.** These apply to the count picked at the top of the page,
+**Settings → Count rules → How this count runs.** These apply to the count picked at the top of the page,
 and a scanner that is already counting picks up a change within about half a minute. The
 questions it asks change between pallets, never mid-line.
 
@@ -1111,11 +1099,11 @@ questions it asks change between pallets, never mid-line.
 
 ![](images/settings-count-session.png)
 
-*Settings &rarr; Scanners &rarr; This count on the scanners: every option above, on one card, each saying what it does, for the count picked at the top of the page.*
+*Settings &rarr; Scanners &rarr; How this count runs: every option above, on one card, each saying what it does, for the count picked at the top of the page.*
 
 ### Step 13a — A trial run, before the real count
 
-**Settings → Count setup → Count session → Trial run.**
+**Settings → Count rules → This count → Trial run.**
 
 The way to find out that a crew does not know the empty-bin button, or that an aisle has no
 rack labels, is to run the count for real a shift or a day before it matters. **Make this a
@@ -1613,7 +1601,7 @@ and asks the same question: can you read it or not?
 *Either way the pallet still gets counted — walking away from it is the one thing that
 would put the count out.*
 
-The line is marked either way, and the bin turns up on **Dashboard → Reports → Labels to
+The line is marked either way, and the bin turns up on **Inventory Control → Reports → Labels to
 replace** with what was counted there. A pallet with nothing readable on it counts as a
 pallet not on the report, so it also shows on the pallet report as `NOT IN MASTER` — which
 is exactly what it is until somebody puts a label on it.
@@ -1696,7 +1684,7 @@ with an empty bin behind it — or takes one you upload (Pallet, From bin, To bi
 3. The gun opens the **move desk**, the same strip as the office's: the **pallet**, the bin it is
    in (**from**) and the bin it goes to (**to**), **‹ ›** to step through the aisle, and
    underneath, the **pallet system's own screen** (the address the office set under *Settings →
-   Integrations → Pallet system*; the gun shows the screen, never the address). There is nothing
+   Connections → Pallet system*; the gun shows the screen, never the address). There is nothing
    to scan in the app: the move is booked, and scanned, in that screen. (Only when the office had
    to set the system to open *in its own window* does the gun show a button instead, **Open the
    pallet system for this pallet**; sign in there once, book the move, and come back with the
@@ -1718,7 +1706,7 @@ top, with **‹ ›** to step through the list, and the pallet system's own scre
 framed at the size of a Zebra's screen — the same slab as the Testing Suite's gun — so it shows
 what the crew see on a handheld; **Full width** opens it out across the page when a system's own
 screens need the room, and the choice is kept on that computer (the address is set once under
-*Settings → Integrations → Pallet system*). Make the move there, press
+*Settings → Connections → Pallet system*). Make the move there, press
 **Mark moved**, and the next one comes up; **Skip** leaves one for a look, with the reason.
 
 **When the sign-in does not stick in the frame.** A page shown inside another site's frame is
@@ -1726,7 +1714,7 @@ screens need the room, and the choice is kept on that computer (the address is s
 `SameSite=None` — classic **ASP.NET** sites (`.aspx` pages), most in-house systems — never stays
 signed in there: the form submits, the browser drops the cookie, the login page comes back. Many
 such sites also refuse to be framed at all (a blank box). This is the system's doing, not the
-app's. **Check the address** under *Settings → Integrations → Pallet system* reads the system's
+app's. **Check the address** under *Settings → Connections → Pallet system* reads the system's
 own headers and says which of the two it is; then **How it opens** has the answer:
 
 - **Through this app** keeps the frame under the strip and makes it work: this server fetches the
@@ -1758,7 +1746,7 @@ owner can make a plain frame work by setting its cookies to `SameSite=None; Secu
 
 ![](images/settings-pallet-system.png)
 
-*Settings &rarr; Integrations &rarr; Pallet system: the address the desk opens, set once.*
+*Settings &rarr; Connections &rarr; Pallet system: the address the desk opens, set once.*
 
 ### Step 16 — The supervisor's procedure (on the dashboard)
 
@@ -1767,7 +1755,7 @@ the count has **Close this count** (Step 22). It refreshes itself every 30
 seconds, fetching only the tab on screen (plus the progress figures and the alerts, which are
 light), so three dashboards left open on a big count do not keep rebuilding the pallet report.
 
-> **How it looks** is up to you: **Settings → Site & systems → Appearance** offers four themes —
+> **How it looks** is up to you: **Settings → Site → Appearance** offers four themes —
 > *Midnight* (dark blue), *Graphite* (dark gray), *Daylight* and *Frost* (light) — nine accent
 > colors, the text size, how tightly the tables sit, the corners, the sidebar's width and the
 > strength of the lines. It is kept per computer, so the office TV can be dark and a desk can be
@@ -1817,7 +1805,7 @@ light), so three dashboards left open on a big count do not keep rebuilding the 
   anybody did on it, not at the click that closed it the next morning, and reads *Took*. All of
   it is in **Export everything**: the Summary sheet, a *Downtime* sheet of the spells, and the
   Teams sheet with each team's downtime, counting time and pace.
-  **The hours the count is worked** (Settings → Count setup, the card under the checklist): tick
+  **The hours the count is worked** (Settings → Count rules, the card under the checklist): tick
   *Use these hours*, give the shift's start and end and add the breaks, and *Done about* steps
   over the breaks and stops at the bell — *after lunch 12:00–12:30*, or *not by 14:30: about 310
   bins would be left at the bell, done the next shift*. A quiet spell that falls in a break is
@@ -1976,7 +1964,7 @@ clock-in numbers. `/crew?shift=1` or `?shift=2` pins a screen to one shift; the 
 
 *The crew board: one shift at a time — each team's people, where it is counting, and whether it is scanning.*
 
-**What the crew board shows is the admin's.** *Settings → Site & systems → Crew board*: the **shift
+**What the crew board shows is the admin's.** *Settings → Site → Crew board*: the **shift
 shown** — the one on now by the warehouse clock (between shifts, the one coming in next), or the
 1st or the 2nd always; the **shift times** the clock is judged against — *1st shift from 06:00 to
 14:00, 2nd shift from 14:00 to 22:00* until they are changed; when the shifts move, change them here
@@ -1993,7 +1981,7 @@ scrolling on that screen alone — for the screen by the supervisor's desk, say.
 
 ![](images/settings-crew-board.png)
 
-*Settings → Site & systems → Crew board: the shift shown, what each card carries, and the scrolling.*
+*Settings → Site → Crew board: the shift shown, what each card carries, and the scrolling.*
 
 ---
 
@@ -2030,7 +2018,7 @@ otherwise what holds the final report.
 
 ### Step 18 — Work the second counts
 
-**Dashboard → Second counts.**
+**Inventory Control → Second counts.**
 
 A second count is a bin somebody has to walk back to. They are raised automatically when
 a line disagrees with the inventory report (subject to your thresholds), or by a
@@ -2074,7 +2062,7 @@ supervisor.
   nobody has yet. Handing some to a team narrows what the *other* teams see, not what that team
   sees; *Send them all to team* (below) is the way to give every one to one team.
 - **One team for the second counts.** If one team does them all — inventory control's, say —
-  tick **Send them all to team** in the count's settings (*Settings → Scanners → This count on the scanners →
+  tick **Send them all to team** in the count's settings (*Settings → Count rules → How this count runs →
   Second counts*) and type its team number. Every new second count is given to that team, and the
   open ones nobody had yet go to it at once. It stays blind: a bin that team counted first is never
   its own second count — that one stays open for any other team — and a third count only goes to it
@@ -2086,7 +2074,7 @@ supervisor.
   **Team** box on each row still moves one at a time. Untick it, and new second counts are for any
   team again; the ones already handed out stay where they are.
 - **Third count.** Tick **Third count when the second settles nothing** in the count's settings
-  (*Settings → Scanners → This count on the scanners → Second counts*; off on a new count). From then on a bin
+  (*Settings → Count rules → How this count runs → Second counts*; off on a new count). From then on a bin
   whose second count agrees with neither its first count nor the report is sent back a **third
   time**, by a team that did **neither** count — on the gun it reads *THIRD COUNT · bin …* — and
   its count stands over both. Judged when the second count's lines reach the server, so a gun that
@@ -2128,7 +2116,7 @@ the dashboard, with the tips following each step (Step 8c).
 
 ### Step 19 — Read the reports
 
-**Dashboard → Reports.**
+**Inventory Control → Reports.**
 
 **Fix list** — what the floor found that somebody has to put right, on one list: **labels that would
 not scan** (pallet or rack — rack first, every counter after walks up to that bin), **damage** reported
@@ -2164,7 +2152,7 @@ Progress tile's number is the first kind only.
 
 **Crew metrics** — how each team and each person worked the count: time on the count and counting
 time, the **quiet spells** over the stopped-scanning limit and how much of that was **off-task** (a spell
-inside a scheduled break is a break — set the hours under Settings → Count setup), the longest spell, pace
+inside a scheduled break is a break — set the hours under Settings → Count rules), the longest spell, pace
 in bins and lines an hour, the typical seconds between scans, and the habits a count sees: overrides,
 pallets and bins off the list, bins counted outside the plan, duplicates, voids, labels that would not
 scan, second counts worked, stopped-scanning alerts and SOS calls, summed up in a word (*clean*, or what
@@ -2235,7 +2223,7 @@ says how many rows match out of the whole report; **Clear filters** is back to t
 
 ### Step 20 — Approve the adjustments
 
-**Dashboard → Adjustments.** Only on counts with **Adjustments need approval** turned on
+**Inventory Control → Adjustments.** Only on counts with **Adjustments need approval** turned on
 (step 13). With it off this tab says so, and every difference goes into the ERP file as it
 always did.
 
@@ -2245,7 +2233,7 @@ A variance is not an adjustment until somebody owns it. This is where that happe
    says, what was counted, and what the ERP would move.
 2. Tick the ones you have satisfied yourself about. **Select all shown** takes the
    screenful.
-3. Pick a **reason** — your site's list, set in Settings → Integrations → Adjustment reasons —
+3. Pick a **reason** — your site's list, set in Settings → Connections → Adjustment reasons —
    and add a note if it helps.
 4. **Approve selected**, or **Reject selected** if the count is wrong and the system should
    keep its number.
@@ -2274,7 +2262,7 @@ goes through without anybody being asked; APPROVED carries the reason and the na
 
 ### Step 20a — Mark what has been keyed into the ERP
 
-**Dashboard → Adjustments → Entered in the ERP.** For a site that keys the adjustments into the
+**Inventory Control → Adjustments → Entered in the ERP.** For a site that keys the adjustments into the
 ERP by hand, from the worksheet, over a day or two — and must not key a line twice.
 
 1. **Download the ERP worksheet (CSV)**: every adjustment line — side, pallet, item, bin, why,
@@ -2298,7 +2286,7 @@ to key, for the system picked. *Hide lines keyed into the ERP* leaves only what 
 tile *Approved, not yet keyed* keeps the score. These are the same marks as the worksheet's below
 and the aisle sheets', so the three never disagree.
 
-**An aisle at a time: Dashboard → Adjustments → ERP upload, an aisle at a time.** For putting a
+**An aisle at a time: Inventory Control → Adjustments → ERP upload, an aisle at a time.** For putting a
 wall-to-wall into the ERP aisle by aisle, as the aisles are finished:
 
 1. The table lists every aisle: its pallets, how many are counted, how many differ from the
@@ -2336,7 +2324,7 @@ that may approve adjustments — inventory control, admins, supervisors.
 
 ### Step 21 — Send it to the ERP
 
-**Settings → Integrations → Send to the ERP.**
+**Settings → Connections → Send to the ERP.**
 
 1. Choose the **layout** that matches your ERP. Column names and which rows are included
    are configuration — add a layout rather than editing the file by hand afterwards.
@@ -2354,11 +2342,11 @@ the file the ERP gets is the same story the log tells.
 
 ![](images/settings-erp.png)
 
-*Settings &rarr; Integrations. Preview before you download; the layout decides the column names and which rows are included.*
+*Settings &rarr; Connections. Preview before you download; the layout decides the column names and which rows are included.*
 
 ### Step 22 — Close the count
 
-**Settings → Count setup → Count session → Close session** — or, on the Dashboard, **Close this
+**Settings → Count rules → This count → Close session** — or, on the Dashboard, **Close this
 count** beside the count picker, which the *Count supervisor* and *Inventory control* roles have
 (Settings is admin-only; the login list calls it *Close a count when the day is done, reopen it*).
 A closed count is read-only: scanners can no longer post lines to it, and its reports stay
@@ -2542,6 +2530,18 @@ the office sends out a **list of bins** and somebody counts them, blind.
    quantity short.
 8. A list can come off the scanners: **Remove** on the Lists tab, or **Clear rest** once some
    of it is counted. Counts already recorded are kept.
+9. **The next list, filled for you.** Above *Send to the scanners*, **Fill the box from** puts bins in
+   the box: *Bins not counted in…* (the days you give — never-counted bins first, then the
+   oldest) or *Bins that differed last time* (the bins whose last count on a list did not match
+   the report, the biggest miss first), for one aisle or all, as many as you ask. Check them over
+   and send. Bins already waiting on a list are left out.
+10. **Send again.** Every list has **Send again** — every bin on it, out again as a new list.
+    With a report, Results has **Send the differences again**: only the bins that did not match,
+    and any nobody got to.
+11. **Accuracy.** Under Results, with an inventory report on the program, each list's share of
+    counted bins that matched the report — every pallet's quantity and bin, and nothing the
+    report put there missing — as a bar per list (green from 95%, amber from 80%) and a table,
+    with the program's overall figure above it.
 
 Each cycle count is *the* count for its bins, not a second opinion. With an inventory report
 on the program and automatic second counts on, a disagreement raises a second count as on a
@@ -2558,7 +2558,7 @@ full count, and the adjustments and the ERP file work the same way on the cycle 
 | What you see | What it means | What to do |
 |---|---|---|
 | Gun: *"this scanner is no longer authorized"* | Its link was reset or the scanner was removed | Settings → Scanners → **Reset link**, open the new link on the device |
-| A page is not in the sidebar, or a bookmark to it says *"… is switched off"* | An admin switched that part of the app off for the site (Step 4a) | Settings → Site & systems → **What is switched on**: tick it back, or **Everything on** |
+| A page is not in the sidebar, or a bookmark to it says *"… is switched off"* | An admin switched that part of the app off for the site (Step 4a) | Settings → Site → **What is switched on**: tick it back, or **Everything on** |
 | The jobs under Settings → Scanners are grayed out | Their part of the app is switched off for the site; the ticks are kept | Switch the part back on under **What is switched on** if the scanners should offer it |
 | Gun: *"Offline and no list cached for this session"* | The handheld has never downloaded this count | Carry it into Wi-Fi once and sign on again |
 | Gun says `OFFLINE` with lines queued | Normal in a dead spot | Nothing. They upload when it gets a signal. Do not wipe the device |
@@ -2572,13 +2572,13 @@ full count, and the adjustments and the ERP file work the same way on the cycle 
 | A line is in a bin called `NO-LABEL-BIN-F01-1` | The rack label would not scan, and the app had nothing to suggest — an unguided count, with the pallet not on the report either | The quantity is safe. Relabel the bay, then correct the bin on the line if it matters; the relabel list says which aisle it was in |
 | The note is not on the board | The board polls every 15 seconds by default, or the note is on a different count | Wait a few seconds; check the board is pinned to the same count (`/board?session=12`) |
 | A change you made does not appear on the scanners | The gun is still running the app it loaded before the change | Site settings (questions, reasons, text size) reach a running gun within about half a minute and need nothing. A new **version of the app** needs the page to reload: with **Update itself after a deploy** on it does that by itself between pallets, within a couple of minutes of somebody picking the gun up. To force it: tap the green **Update ready** bar, or close the app fully (not just the home button) and reopen it. Reinstalling is never necessary |
-| An SOS did not reach Teams | The channel address is wrong, expired, or Teams was down | The alert is still on the dashboard — the row says what Teams answered. Settings → Integrations → **Send a test card** to check the address. Microsoft is retiring the old *Incoming Webhook* connectors; if yours was one, make a **Workflows** one instead |
+| An SOS did not reach Teams | The channel address is wrong, expired, or Teams was down | The alert is still on the dashboard — the row says what Teams answered. Settings → Connections → **Send a test card** to check the address. Microsoft is retiring the old *Incoming Webhook* connectors; if yours was one, make a **Workflows** one instead |
 | A counter says they pressed SOS and nothing happened | The gun had no signal | The gun tells them: *"No signal — this has NOT been sent."* It sends itself the moment there is signal. In a dead zone, walking ten meters usually fixes it |
 | The printed barcodes will not scan | The page was printed “fit to page”, or on glossy paper | Print again at **100%** on plain white paper. If a gun still refuses them, print with **Per row: 1** — the bars are wider on a bigger label |
 | A code in the spreadsheet will not print | Code 128 carries plain ASCII only — an accented letter or a smart quote cannot be drawn | The book says which character it was; retype that code with plain letters and numbers |
-| The app still shows the old name somewhere | The name was changed under Settings → Site & systems → Site name | Supervisor pages change at once. A scanner picks it up when it is next online; the board on its next refresh. The name under a home-screen icon comes from the app's install and updates when the app is next reinstalled |
-| The strip on the gun shows the pallet but no system under it | No pallet system address is set (the gun says so), or the system refuses to be framed | Settings → Integrations → Pallet system: **Check the address**, then **How it opens → Through this app** (the frame works again) or, if the server cannot reach the system, **In its own window** |
-| The pallet system under the desk shows its login page, and signing in only brings the login page back | The system's sign-in cookies are set without SameSite=None (an ASP.NET site, most in-house systems), so the browser drops them inside a plain frame | Settings → Integrations → Pallet system → **Through this app**: the frame stays and the sign-in sticks. Or the system's owner sets its cookies to SameSite=None; Secure |
+| The app still shows the old name somewhere | The name was changed under Settings → Site → Site name | Supervisor pages change at once. A scanner picks it up when it is next online; the board on its next refresh. The name under a home-screen icon comes from the app's install and updates when the app is next reinstalled |
+| The strip on the gun shows the pallet but no system under it | No pallet system address is set (the gun says so), or the system refuses to be framed | Settings → Connections → Pallet system: **Check the address**, then **How it opens → Through this app** (the frame works again) or, if the server cannot reach the system, **In its own window** |
+| The pallet system under the desk shows its login page, and signing in only brings the login page back | The system's sign-in cookies are set without SameSite=None (an ASP.NET site, most in-house systems), so the browser drops them inside a plain frame | Settings → Connections → Pallet system → **Through this app**: the frame stays and the sign-in sticks. Or the system's owner sets its cookies to SameSite=None; Secure |
 | Through this app, the frame says "The pallet system did not answer" | This server cannot reach the system — it is on the warehouse's own network and the app runs on Railway | Run the app on a PC in the building (README: *On a PC in the warehouse*), ask IT to expose the system to the server, or use *In its own window* |
 | The site's address opens the supervisor sign-in, not the scanner | That is how it works: the bare address is the office's | A scanner is opened from its own link under Settings → Scanners (`/?d=…`); after that its home-screen icon lands on the app. If a handheld lost that (site data cleared), open its link again |
 | A gun does not offer the cycle count, Front2Back or Not in Location | That job is unticked under Settings → Scanners → What the scanners offer | Deliberate during a wall-to-wall; tick it back on when the count is over |
@@ -2599,7 +2599,7 @@ full count, and the adjustments and the ERP file work the same way on the cycle 
 | The browser's address bar is in the way | Same thing — the app is not installed | As above. For a device that should run nothing else, use Zebra's Enterprise Home Screen |
 | Gun: *"Team N is counting aisle X"* | Another team holds that racking block | Wait, or hand the other aisle back first |
 | Second-count list is enormous | Thresholds are at 0 | Set **Recount over** and **or over %**, and a **cap** (Part 3, step 13) |
-| The map is a schematic, not your drawing | No rack drawing on this count | Settings → Scanners → This count on the scanners → **Map drawing** |
+| The map is a schematic, not your drawing | No rack drawing on this count | Settings → Count rules → How this count runs → **Map drawing** |
 | A reason code edit "did not reach" a gun | It takes up to about half a minute, and only lands between pallets; a gun on an old build does not take it at all | Wait for the counter to finish the pallet they are on; check the build line on the sign-on screen matches the server |
 | Can nobody sign in? | All logins lost | The superadmin is made from the Railway variables the first time the app starts; if it was deleted or demoted later, set `SUPERADMIN_USER` to a new username and restart, which makes a fresh admin login |
 | Numbers look wrong after an ERP import | The inventory report moved on | Re-upload it (an upload adds to and updates what is loaded), then re-read the pallet report. Throwing the loaded report away first — **Override** — is the site admin's alone |

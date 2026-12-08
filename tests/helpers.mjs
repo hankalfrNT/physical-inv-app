@@ -101,3 +101,12 @@ export async function openPlanMore(page) {
   const open = await page.evaluate(() => document.body.classList.contains('plan-more-open'));
   if (!open) { await page.click('#btnPlanMore'); await page.waitForTimeout(250); }
 }
+
+/* The scanner keeps its now-and-then buttons (several empty bins, more than
+   one label, another label, History, Report a problem) behind More. */
+export async function more(page, sel) {
+  if (await page.$eval('#moreBox', (b) => b.hidden)) await page.click('#btnMore');
+  await page.click(sel);
+}
+/** The gun offers that button now - under More, so not necessarily on screen. */
+export const offered = (page, sel) => page.$eval(sel, (b) => !b.hidden && !!b.closest('section.screen.active'));

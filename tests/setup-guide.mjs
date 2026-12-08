@@ -77,49 +77,45 @@ check('Picker: choosing one switches the whole page to it',
   clean(await page.textContent('#sessionPick .sess-btn')));
 await page.screenshot({ path: `${S}screenshots/session-picker.png`, clip: { x: 0, y: 0, width: 1000, height: 560 } });
 
-/* ---- creating a count with its lists: Settings → Count setup ---- */
-await page.goto(BASE + '/settings#start');
+/* ---- creating a count with its lists: Full Counts → New count ---- */
+await page.goto(BASE + '/full#new');
 await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(1500);
-check('Settings: the Count session card sits under Count setup', await page.$eval('[data-sub="start"]', (el) => el.classList.contains('active') && !!el.querySelector('#sessionCard')));
+check('Settings no longer starts counts: no create form there, and Full Counts → New count has one', !!(await page.$('#fNewBins')) && !!(await page.$('#fNewPallets')));
 await page.fill('#fNewName', 'count with its lists');
 await page.setInputFiles('#fNewBins', { name: 'bins.csv', mimeType: 'text/csv', buffer: Buffer.from(BINS) });
 await page.setInputFiles('#fNewPallets', { name: 'report.csv', mimeType: 'text/csv', buffer: Buffer.from(PALLETS) });
 await page.click('#btnCreate');
-await page.waitForFunction(() => /Created/.test(document.getElementById('sessionMsg').textContent), null, { timeout: 60000 });
+await page.waitForFunction(() => /Created/.test(document.getElementById('newMsg').textContent), null, { timeout: 60000 });
 await page.waitForTimeout(1500);
-const created = clean(await page.textContent('#sessionMsg'));
+const created = clean(await page.textContent('#newMsg'));
 check('Creating a count uploads the bin list and the inventory report with it',
-  /Created full count/.test(created) && /bins\.csv/.test(created) && /report\.csv/.test(created), created.slice(0, 150));
+  /Created “count with its lists”/.test(created) && /bins\.csv/.test(created) && /report\.csv/.test(created), created.slice(0, 150));
 const madeId = (await j(await fetch(`${BASE}/api/admin/sessions`, { headers: A }))).find((x) => x.name === 'count with its lists').id;
 const madeState = await j(await fetch(`${BASE}/api/admin/sessions/${madeId}/setup`, { headers: A }));
 check('...and both land on the new count, not on the one that was open before',
   madeState.steps.find((x) => x.key === 'bins').done && madeState.steps.find((x) => x.key === 'pallets').done,
   madeState.steps.filter((x) => x.done).map((x) => x.key).join(','));
 
-/* ---- the guided setup ---- */
+/* ---- getting it ready: Settings → Count rules → Get ready ---- */
 await page.goto(BASE + '/settings');
 await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(1800);
-check('Settings: Count setup is the first sub-tab',
-  (await page.$eval('#subTabs button', (b) => b.textContent.trim())) === 'Count setup');
-await page.evaluate(() => window.appApi.showSub('start')); await page.waitForTimeout(1500);
-await pickSession(page, empty.id).catch(() => {});
-await page.selectOption('#fSessionPick', String(empty.id)).catch(() => {});
+check('Settings: Count rules is the first sub-tab, with this count on it',
+  (await page.$eval('#subTabs button', (b) => b.textContent.trim())) === 'Count rules' && !!(await page.$('[data-sub="start"] #sessionCard')) && !(await page.$('#fNewMode')));
+await page.evaluate(() => window.appApi.showSub('start')); await page.waitForTimeout(1000);
+const bare = await j(await fetch(`${BASE}/api/admin/sessions`, { method: 'POST', headers: A, body: JSON.stringify({ name: 'still bare' }) }));
+await page.reload(); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(1200);
+await pickSession(page, bare.id).catch(() => {});
+await page.selectOption('#fSessionPick', String(bare.id)).catch(() => {});
 await page.waitForTimeout(1800);
-check('Setup: every step is on screen with a status and an action',
-  (await page.$$('#startSteps li')).length === 7 && (await page.$$('#startSteps li button')).length === 7,
-  `${(await page.$$('#startSteps li')).length} steps`);
-check('Setup: the done step is marked done and the blocking ones are flagged',
-  (await page.$$('#startSteps li.done')).length >= 1 && (await page.$$('#startSteps li.blocking')).length >= 1,
-  `${(await page.$$('#startSteps li.done')).length} done, ${(await page.$$('#startSteps li.blocking')).length} blocking`);
-check('Setup: it says how many things still block counting',
-  /still needed before anyone can scan/.test(await page.textContent('#startMsg')), clean(await page.textContent('#startMsg')).slice(0, 80));
-check('Setup: a step explains itself rather than just naming a file',
-  /what the system thinks is on hand/i.test(await page.textContent('#startSteps')), '');
+const binsLine = '#countdayList .cd-item[data-key="bins"]';
+check('Get ready: one list — the bin list is a line on it, needed and not done',
+  !(await page.$('#startSteps')) && await page.$eval(binsLine, (el) => el.classList.contains('required') && !el.classList.contains('done')),
+  clean(await page.textContent(binsLine)).slice(0, 80));
+check('Get ready: the line that is done is ticked by the app', await page.$eval('#countdayList .cd-item[data-key="count"]', (el) => el.classList.contains('done')));
 await page.screenshot({ path: `${S}screenshots/setup-guide.png` });
-const jump = await page.$('#startSteps li.blocking button');
-await jump.click(); await page.waitForTimeout(900);
-check('Setup: its button takes you to the place that does it',
-  /lists|gun/.test(await page.evaluate(() => location.hash)) || (await page.$eval('[data-sub="lists"]', (el) => el.classList.contains('active'))),
+await page.click(`${binsLine} .cd-btns button:not(.ghost)`); await page.waitForTimeout(900);
+check('Get ready: a line\'s button takes you to the place that does it',
+  /lists/.test(await page.evaluate(() => location.hash)) || (await page.$eval('[data-sub="lists"]', (el) => el.classList.contains('active'))),
   await page.evaluate(() => location.hash));
 
 console.log('\nerrors:', errors.length ? errors : 'none');

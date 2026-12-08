@@ -86,7 +86,7 @@ check('Inventory control may', r.status === 200 && (await j(r)).unmarked === 1);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}/admin#adjust`);
+await page.goto(`${BASE}/inventory#adjust`);
 await signIn(page, { user: 'INV-CTRL', password: 'count-week-1' });
 await page.evaluate(() => window.appApi.showSub('adjust')); await page.waitForTimeout(1500);
 await page.click('#pnSide button[data-side="all"]'); await page.waitForTimeout(600);

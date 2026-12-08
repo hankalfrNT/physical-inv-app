@@ -5,6 +5,7 @@
  * count lands there again.
  */
 import { chromium } from 'playwright-core';
+import { more } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -67,7 +68,7 @@ await fetch(`${BASE}/api/admin/sessions/${S}/assignments/${plan.find((x) => x.te
 await signOn('8', 'E8001');
 check('Team 8 is counting the aisle on the same gun', /H01/.test(clean(await gun.textContent('#scrScan'))));
 for (let i = 2; i < 24; i++) await countBin(i);
-await gun.click('#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
+await more(gun, '#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
 const items = await gun.$$eval('#historyList .item .top span:first-child', (els) => els.map((e) => e.textContent));
 check('Lines pair pallet and bin as scanned', items.includes('HP-24 @ H01A024') && items.includes('HP-10 @ H01A010'), items.slice(0, 3).join(' | '));
 check('History holds team 8\'s lines only, in its last 20 bins: not team 7\'s two bins, not team 8\'s first two', items.length === 20 && items.every((t) => !/H01A00[1-4]\b/.test(t)) && items[0].includes('H01A024') && items[19].includes('H01A005'), `${items.length} · ${items[0]} … ${items[items.length - 1]}`);
@@ -80,7 +81,7 @@ check('Void sends the team back to the scan screen, the guide pointing at that b
 check('…with the message saying what to do', /Line voided — go back to H01A010/.test(clean(await gun.textContent('#scanMsg'))), clean(await gun.textContent('#scanMsg')));
 await countBin(9);
 check('A count landing in that bin ends the redirect: the guide moves on', !/Go back to/.test(clean(await gun.textContent('#nextBin'))), clean(await gun.textContent('#nextBin')));
-await gun.click('#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
+await more(gun, '#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
 check('History shows the voided line crossed out and the new one', (await gun.$$('#historyList .item.voided')).length === 1 && (await gun.$$eval('#historyList .item', (els) => els.filter((e) => /H01A010/.test(e.textContent)).length)) === 2);
 const voided = (await j(await fetch(`${BASE}/api/admin/sessions/${S}/pallets?limit=50`, { headers: A }))).rows.find((r) => r.pallet_id === 'HP-10');
 check('…and the office has the new count for that pallet', voided && Number(voided.counted_qty ?? voided.counted ?? voided.qty) === 19, JSON.stringify(voided && { status: voided.status, counted: voided.counted_qty ?? voided.counted }));

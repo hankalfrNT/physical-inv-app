@@ -178,11 +178,8 @@
         <button class="ghost" id="btnEmptyNo">No</button>
       </div>
     </div>
-    <button id="btnEmptyRun" class="ghost" hidden>Several empty bins in a row</button>
     <!-- a pallet with more than one label: the bin once, then each label with its own quantity -->
     <button id="btnMultiDone" class="primary" hidden>Done — that was every label</button>
-    <button id="btnMultiLabel" class="ghost" hidden>This pallet has more than one label</button>
-    <button id="btnSameLabel" class="ghost" hidden>Another label on the pallet just counted</button>
     <button id="btnNoScan" class="ghost" hidden>Label will not scan</button>
     <div class="row" id="noScanRow" hidden>
       <button id="btnNoScanType" class="ghost">I can read it — let me type it</button>
@@ -209,9 +206,16 @@
 
     <div class="row">
       <button id="btnToAssign" class="ghost">My aisle</button>
-      <button id="btnHistory" class="ghost">History</button>
+      <button id="btnMore" class="ghost" aria-expanded="false" aria-controls="moreBox">More ▾</button>
     </div>
-    <button id="btnIssue" class="ghost">Report a problem — damage, blocked bin</button>
+    <!-- the buttons a counter needs now and then, out of the way until asked for -->
+    <div class="morebox" id="moreBox" hidden>
+      <button id="btnEmptyRun" class="ghost" hidden>Several empty bins in a row</button>
+      <button id="btnMultiLabel" class="ghost" hidden>This pallet has more than one label</button>
+      <button id="btnSameLabel" class="ghost" hidden>Another label on the pallet just counted</button>
+      <button id="btnHistory" class="ghost">History</button>
+      <button id="btnIssue" class="ghost">Report a problem — damage, blocked bin</button>
+    </div>
     <button id="btnSos" class="sos">SOS — I need help</button>
   </section>
 
@@ -262,7 +266,7 @@
         <button id="btnMoveAisles" class="ghost">Aisles</button>
       </div>
       <div class="feedback" id="moveMsg"></div>
-      <div class="gnote" id="mvNoSys" hidden>No pallet system set yet — the office sets it under Settings → Integrations.</div>
+      <div class="gnote" id="mvNoSys" hidden>No pallet system set yet — the office sets it under Settings → Connections.</div>
       <div class="mvsys" id="moveSys" hidden></div>
     </div>
     <div class="feedback" id="moveAisleMsg"></div>
@@ -293,7 +297,7 @@
         <button id="btnFindAisles" class="ghost">Aisles</button>
       </div>
       <div class="feedback" id="findMsg"></div>
-      <div class="gnote" id="fdNoSys" hidden>No pallet system set yet — the office sets it under Settings → Integrations.</div>
+      <div class="gnote" id="fdNoSys" hidden>No pallet system set yet — the office sets it under Settings → Connections.</div>
       <div class="mvsys" id="findSys" hidden></div>
     </div>
     <div class="feedback" id="findDoneMsg"></div>

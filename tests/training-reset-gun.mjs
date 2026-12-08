@@ -8,6 +8,7 @@
  * the cycle list back to all six bins - without anybody signing off.
  */
 import { chromium } from 'playwright-core';
+import { more } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -96,7 +97,7 @@ if (!(await gun.isVisible('#scrScan.active'))) { await gun.click('#btnCount').ca
 await scan('T01A001'); await scan('TRN-1001');
 check('…a pallet counted before the reset is countable again: no "already counted"', !/already counted/i.test(clean(await gun.textContent('#scrScan'))) && /CANTIDAD|QUANTITY|qty/i.test(clean(await gun.textContent('#stepTitle').catch(() => '')) + clean(await gun.textContent('#scrScan'))), clean(await gun.textContent('#scanMsg')));
 await scan('40'); await gun.waitForTimeout(1200); await tick(gun);
-await gun.click('#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
+await more(gun, '#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
 const hist = await gun.$$eval('#historyList .item', (els) => els.map((e) => e.textContent));
 check('…History holds only what was counted since', hist.length === 1 && /TRN-1001/.test(hist[0]), `${hist.length}: ${hist.map((h) => h.slice(0, 30)).join(' | ')}`);
 

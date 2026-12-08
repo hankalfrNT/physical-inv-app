@@ -1,6 +1,6 @@
 /* Full Counts: every wall-to-wall on the site, in one place - which are open,
    how far each got, which one the scanners land on - with a new count started
-   here and a set-up list for the one in the picker. The dashboard stays the
+   here. Getting it ready is the Get ready list on Settings. The dashboard stays the
    live view of whichever count the picker holds. */
 (() => {
   'use strict';
@@ -55,6 +55,7 @@
         const row = document.createElement('div');
         row.className = 'fc-actions';
         row.appendChild(button('Open on the dashboard', 'sm primary', () => api.goto({ page: '/admin', sub: 'progress', session: s.id })));
+        if (s.status !== 'closed' && api.canTab('/settings', 'start')) row.appendChild(button('Get ready', 'sm', () => api.goto({ page: '/settings', sub: 'start', session: s.id })));
         if (mayAdmin && s.status !== 'closed') {
           row.appendChild(button('Scanners land here', 'sm', async () => {
             try { await postJson('/api/admin/default-session', { sessionId: s.id }); msg($('fcMsg'), 'ok', `Scanners open on “${s.name}” at sign-on now.`); await renderAll(); }
@@ -76,42 +77,33 @@
       'No full count yet — start one under New count.');
   }
 
-  async function renderSetup() {
-    const box = $('setupList');
-    box.innerHTML = '';
-    const s = sessions.find((x) => x.id === sessionId);
-    $('setupSub').textContent = s ? `for “${s.name}”` : '';
-    if (!s) { box.appendChild(Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Pick a count in the header, or start one.' })); return; }
-    const st = await apiJson(`/api/admin/sessions/${s.id}/setup`);
-    for (const step of st.steps || []) {
-      const el = document.createElement('div');
-      el.className = `setupstep ${step.need} ${step.done ? 'done' : ''}`;
-      const dot = document.createElement('div'); dot.className = 'dot';
-      const mid = document.createElement('div');
-      mid.appendChild(Object.assign(document.createElement('div'), { className: 't', textContent: step.title }));
-      mid.appendChild(Object.assign(document.createElement('div'), { className: 'd', textContent: step.done ? step.detail : `${step.why} ${step.detail ? '— ' + step.detail : ''}` }));
-      const go = document.createElement('div');
-      if (step.goto && step.goto.page && !step.done && api.canTab(step.goto.page, step.goto.sub)) {
-        go.appendChild(button(step.label || 'Go', 'sm', () => api.goto({ ...step.goto, session: s.id })));
-      } else if (step.done) go.appendChild(tag('done', 'done'));
-      el.append(dot, mid, go);
-      box.appendChild(el);
-    }
-    if ((st.steps || []).every((x) => x.done)) box.appendChild(Object.assign(document.createElement('div'), { className: 'hint', textContent: 'Everything the guided setup asks for is there. The count can be scanned.' }));
-  }
-
   async function renderAll() {
     await loadSessions();
     renderCounts();
-    await renderSetup();
   }
 
+  /* The lists can come with the count: both are optional, and the Get ready
+     list on Settings tracks whatever is left. */
   $('btnCreate').onclick = async () => {
+    const files = [['bins', $('fNewBins').files[0]], ['pallets', $('fNewPallets').files[0]]].filter(([, f]) => f);
     try {
+      msg($('newMsg'), 'warn', 'Creating…');
       const s = await postJson('/api/admin/sessions', { name: $('fNewName').value, mode: 'full' });
       $('fNewName').value = '';
       sessionId = s.id;
-      msg($('newMsg'), 'ok', `Created “${s.name}”.`, 'Upload its bin list and inventory report under Settings → Lists & racking; the Set-up tab lists the rest.');
+      const loaded = [], failed = [];
+      for (const [kind, file] of files) {
+        msg($('newMsg'), 'warn', `Reading ${file.name}…`);
+        try {
+          const stats = await apiJson(`/api/admin/sessions/${s.id}/master?kind=${kind}`,
+            { method: 'POST', headers: { 'content-type': 'text/csv' }, body: await window.appUi.fileToCsv(file) });
+          loaded.push(`${stats.rows.toLocaleString()} rows from ${file.name}`);
+        } catch (err) { failed.push(`${file.name}: ${err.message}`); }
+      }
+      $('fNewBins').value = ''; $('fNewPallets').value = '';
+      const what = `Created “${s.name}”.`;
+      if (failed.length) msg($('newMsg'), 'warn', what, `${loaded.length ? 'Imported ' + loaded.join(' and ') + '. ' : ''}Could not read ${failed.join('; ')}. Upload it under Settings → Lists & racking.`);
+      else msg($('newMsg'), 'ok', what, `${loaded.length ? 'Imported ' + loaded.join(' and ') + '. ' : ''}Settings → Count rules has its Get ready list.`);
       await renderAll();
     } catch (err) { msg($('newMsg'), 'err', err.message); }
   };

@@ -120,7 +120,7 @@ await sueRow.locator('select.rolepick').selectOption('inventory'); await adm.wai
 check('…and picking Inventory control sets the list to the count, adjustments and downloads', (await j(await fetch(`${BASE}/api/admin/users`, { headers: A }))).users.find((u) => u.username === 'SUE').access.join() === 'dashboard,full,testing,approve,export,close');
 await fetch(`${BASE}/api/admin/users/SUE`, { method: 'POST', headers: A, body: JSON.stringify({ access: ['testing', 'dashboard'] }) });
 check('Ticking a box saves it', (await j(await fetch(`${BASE}/api/admin/users`, { headers: A }))).users.find((u) => u.username === 'SUE').access.includes('testing'));
-check('…and the page itself has the Logins tab, being an admin', (await adm.$$eval('#subTabs button', (b) => b.map((x) => x.textContent.trim()))).some((t) => t === 'Logins'));
+check('…and the page itself has the Logins tab, being an admin', (await adm.$$eval('#subTabs button', (b) => b.map((x) => x.textContent.trim()))).some((t) => t === 'Logins & access'));
 
 /* the Testing Suite follows the list too: Sue now has testing and the dashboard, but no exports and no approvals */
 await page.goto(BASE + '/testing'); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(2500);
@@ -140,12 +140,13 @@ await ivyPage.goto(BASE + '/admin');
 await ivyPage.fill('#fUser', 'IVY'); await ivyPage.fill('#fPassword', 'count-desk-11'); await ivyPage.click('#btnLogin');
 await ivyPage.waitForSelector('#scrMain.active'); await ivyPage.waitForTimeout(2000);
 const ivyTabs = await ivyPage.$$eval('#subTabs button', (b) => b.map((x) => x.textContent.replace(/\d+$/, '').trim()));
-check('Tabs: the dashboard shows only the tabs she was given', ivyTabs.join(' | ') === 'Progress | Reports', ivyTabs.join(' | '));
-check('…the sidebar lists only those sections too', (await ivyPage.$$eval('#navTabs .sub[data-page="/admin"]', (a) => a.map((x) => x.textContent.trim()))).join(' | ') === 'Progress | Reports', (await ivyPage.$$eval('#navTabs .sub[data-page="/admin"]', (a) => a.map((x) => x.textContent.trim()))).join(' | '));
+check('Tabs: the dashboard shows only the tabs she was given - Reports is on Inventory Control now', ivyTabs.join(' | ') === 'Progress', ivyTabs.join(' | '));
+check('…the sidebar lists only those sections too', (await ivyPage.$$eval('#navTabs .sub[data-page="/admin"]', (a) => a.map((x) => x.textContent.trim()))).join(' | ') === 'Progress', (await ivyPage.$$eval('#navTabs .sub[data-page="/admin"]', (a) => a.map((x) => x.textContent.trim()))).join(' | '));
 check('…and Inventory Control, which mirrors Reports, has its overview and Reports alone', (await ivyPage.$$eval('#navTabs .sub[data-page="/inventory"]', (a) => a.map((x) => x.textContent.trim()))).join(' | ') === 'Overview | Reports', (await ivyPage.$$eval('#navTabs .sub[data-page="/inventory"]', (a) => a.map((x) => x.textContent.trim()))).join(' | '));
 // the pallet report is fetched when its tab is opened, not before
-await ivyPage.click('#subTabs button[data-goto="reports"]'); await ivyPage.waitForTimeout(1500);
-check('…and the page still works on what she has', /Count progress/.test(await ivyPage.textContent('#scrMain')) && (await ivyPage.$$('#palletTable tr')).length >= 1, `${(await ivyPage.$$('#palletTable tr')).length} rows`);
+const progressThere = /Count progress/.test(await ivyPage.textContent('#scrMain'));
+await ivyPage.goto(BASE + '/inventory#reports'); await ivyPage.waitForSelector('#scrMain.active'); await ivyPage.waitForTimeout(1500);
+check('…and the page still works on what she has', progressThere && (await ivyPage.$$('#palletTable tr')).length >= 1, `${(await ivyPage.$$('#palletTable tr')).length} rows`);
 await ivyPage.close();
 /* the popover offers the tabs under each page */
 await adm.reload(); await adm.waitForSelector('#scrMain.active'); await adm.waitForTimeout(1500);

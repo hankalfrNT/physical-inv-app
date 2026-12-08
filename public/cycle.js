@@ -87,7 +87,11 @@
           try { await apiJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}`, { method: 'DELETE' }); await refresh(); }
           catch (err) { msg($('cycleMsg'), 'err', err.message); }
         };
-        tdAct.append(res, del); tr.appendChild(tdAct);
+        const again = document.createElement('button');
+        again.className = 'sm'; again.textContent = 'Send again'; again.style.marginLeft = '6px';
+        again.title = 'Every bin on this list, out again as a new list';
+        again.onclick = () => sendAgain(b, 'all');
+        tdAct.append(res, again, del); tr.appendChild(tdAct);
         return tr;
       }, 'No lists yet — send one out above.');
 
@@ -115,9 +119,68 @@
         return tr;
       }, 'Every bin that was sent out has been counted.');
     await loadResults();
+    await loadAccuracy().catch(() => {});
   }
 
   const openTab = (sub) => api.showSub(sub);
+
+  /* ------------------------------------------------------------ again, fill, accuracy */
+  async function sendAgain(b, only) {
+    const what = only === 'differ' ? `the bins on "${b.name}" that did not match the report` : `every bin on "${b.name}"`;
+    if (!confirm(`Send ${what} out again as a new list?`)) return;
+    const out = only === 'differ' ? $('resultsMsg') : $('cycleMsg');
+    try {
+      const made = await apiJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}/again`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ only }) });
+      msg(out, 'ok', `Sent "${made.batch.name}" — ${made.created} bin${made.created === 1 ? '' : 's'}.`, made.skipped && made.skipped.length ? `${made.skipped.length} already waiting on another list were left off.` : '');
+      await refresh();
+    } catch (err) { msg(out, 'err', err.message); }
+  }
+  $('btnAgainDiffer').onclick = () => {
+    const b = batches.find((x) => String(x.id) === $('fResultsList').value);
+    if (b) sendAgain(b, 'differ');
+  };
+  $('fFillBy').onchange = () => { $('fillDaysWrap').hidden = $('fFillBy').value !== 'stale'; };
+  $('btnFill').onclick = async () => {
+    if (!sessionId) return;
+    const q = new URLSearchParams({ by: $('fFillBy').value, days: $('fFillDays').value || '0', limit: $('fFillLimit').value || '50', aisle: $('fFillAisle').value.trim() });
+    try {
+      const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/suggest?${q}`);
+      if (!r.bins.length) return msg($('cycleMsg'), 'warn', 'No bins to fill it with', r.note || (r.by === 'stale' ? 'Every bin was counted in that time, or is already on a list.' : 'Nothing differed on the lists so far.'));
+      $('fListBins').value = r.bins.join('\n');
+      $('fListFile').value = ''; fileBins = null;
+      if (!$('fListName').value.trim()) $('fListName').value = r.by === 'stale' ? `Not counted in ${r.days} days` : 'Differences again';
+      $('fListKeepOrder').checked = r.by === 'differ';
+      countHint();
+      msg($('cycleMsg'), 'ok', `${r.bins.length} bin${r.bins.length === 1 ? '' : 's'} in the box${r.found > r.bins.length ? ` — the first ${r.bins.length} of ${r.found}` : ''}.`, 'Check them over, then Send to the scanners.');
+    } catch (err) { msg($('cycleMsg'), 'err', err.message); }
+  };
+
+  async function loadAccuracy() {
+    const a = await apiJson(`/api/admin/sessions/${sessionId}/cycle/accuracy`);
+    const chart = $('accuracyChart');
+    chart.replaceChildren();
+    $('accuracyCard').hidden = !a.hasReport;
+    if (!a.hasReport) return;
+    $('accuracySub').textContent = a.overall == null ? 'once a list has bins counted, how many matched the report shows here'
+      : `${a.overall}% of counted bins matched the report, over ${a.lists.length} list${a.lists.length === 1 ? '' : 's'}`;
+    for (const l of a.lists) {
+      const col = document.createElement('div');
+      col.className = 'acc-col';
+      col.title = `${l.name}: ${l.clean} of ${l.done} bins matched (${l.pct}%)`;
+      const bar = document.createElement('i');
+      bar.style.height = Math.max(2, l.pct) + '%';
+      bar.className = l.pct >= 95 ? 'good' : l.pct >= 80 ? 'fair' : 'poor';
+      const v = Object.assign(document.createElement('span'), { className: 'acc-v', textContent: `${Math.round(l.pct)}%` });
+      col.append(v, bar);
+      chart.appendChild(col);
+    }
+    table($('accuracyTable'), [{ label: 'List' }, { label: 'Sent' }, { label: 'Bins counted', num: true }, { label: 'Matched', num: true }, { label: 'Accuracy', num: true }],
+      [...a.lists].reverse(), (l) => {
+        const tr = document.createElement('tr');
+        tr.append(cell(l.name), cell(l.at ? new Date(l.at).toLocaleDateString() : '—'), cell(l.done, 'num'), cell(l.clean, 'num'), cell(`${l.pct}%`, 'num'));
+        return tr;
+      }, 'No list has counted bins yet.');
+  }
 
   /* ------------------------------------------------------------ results */
   async function loadResults() {
@@ -129,6 +192,7 @@
     }
     const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/batches/${id}/results`);
     const s = r.summary;
+    $('btnAgainDiffer').hidden = !r.hasReport || !s.done;
     $('resultsSub').textContent = `${s.done} of ${s.bins} bins done`;
     $('resultsReportHint').textContent = r.hasReport
       ? 'Compared with the inventory report on this program: what it says beside each count, and the pallets it puts in a counted bin that were not found there.'

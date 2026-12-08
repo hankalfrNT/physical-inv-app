@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core';
-import { expandSubTabs, pickSession, openPlanMore } from './helpers.mjs';
+import { expandSubTabs, pickSession, openPlanMore, more } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 const S = new URL('.', import.meta.url).pathname;
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -36,7 +36,7 @@ await admin.fill('#fPassword', 'changeme'); await admin.click('#btnLogin');
 await admin.waitForSelector('#scrMain.active'); await expandSubTabs(admin); await admin.waitForTimeout(500);
 check('Admin: login', true);
 check('Admin: the tab bar links the supervisor pages, the Testing tab and the guide',
-  (await admin.$$eval('#navTabs .tab', (a) => a.map((x) => x.getAttribute('href')))).join(',') === '/admin,/full,/inventory,/cycle,/front,/missing,/teams,/settings,/testing,/guide,/practice');
+  (await admin.$$eval('#navTabs .tab', (a) => a.map((x) => x.getAttribute('href')))).join(',') === '/admin,/full,/inventory,/cycle,/front,/missing,/teams,/settings,/testing,/guide');
 
 /* ---- making the count lives under Settings → Count setup ---- */
 const toSettings = async () => { await admin.goto(BASE + '/settings'); await admin.waitForSelector('#scrMain.active'); await expandSubTabs(admin); await admin.waitForTimeout(700); };
@@ -44,11 +44,14 @@ check('Admin: the dashboard no longer carries the Count session card', (await ad
 await toSettings();
 check('Settings: the sign-in carried over from the dashboard, no second password',
   (await admin.$('#scrLogin.active')) === null && /Dashboard/.test(await admin.textContent('#navTabs')));
-await admin.fill('#fNewName', 'Front Royal Q3 physical'); await admin.click('#btnCreate'); await admin.waitForTimeout(600);
-check('Settings: create session, and it points at what to upload next',
-  /Created full count #\d+/.test(clean(await admin.textContent('#sessionMsg')))
-    && /Count setup|bin list/.test(clean(await admin.textContent('#sessionMsg'))),
-  clean(await admin.textContent('#sessionMsg')).slice(0, 90));
+/* a full count is made on Full Counts → New count; Settings is where it is set up */
+await admin.goto(BASE + '/full#new'); await admin.waitForSelector('#scrMain.active'); await admin.waitForTimeout(700);
+await admin.fill('#fNewName', 'Front Royal Q3 physical'); await admin.click('#btnCreate'); await admin.waitForTimeout(900);
+check('Full Counts: create the count, and it points at its Get ready list',
+  /Created “Front Royal Q3 physical”/.test(clean(await admin.textContent('#newMsg'))) && /Get ready/.test(clean(await admin.textContent('#newMsg'))),
+  clean(await admin.textContent('#newMsg')).slice(0, 90));
+await toSettings();
+await pickSession(admin, 1); await admin.waitForTimeout(800);
 await admin.selectOption('#fPalletMode', 'warn'); await admin.selectOption('#fLayout', 'front-royal');
 await admin.click('#btnSaveSettings'); await admin.waitForTimeout(500);
 check('Settings: save settings (Front Royal drawing, validate w/ override, guided, comments)', /Settings saved/.test(clean(await admin.textContent('#countGunMsg'))));
@@ -97,17 +100,19 @@ for (const [kind, file] of [['pallets', 'pallets.csv']]) {
   check(`Settings: upload ${kind}`, /Imported \d/.test(m), m.slice(0, 120));
   if (kind === 'pallets') await (await card(`#fFile-${kind}`)).asElement().screenshot({ path: `${S}screenshots/${String(++shotN).padStart(2, '0')}-admin-upload.png` });
 }
-/* the counting plan is uploaded from Teams & crew, against a count */
-await admin.goto(BASE + '/teams'); await admin.waitForSelector('#scrMain.active'); await expandSubTabs(admin); await admin.waitForTimeout(900);
-await admin.selectOption('#fPlanSession', '1');
-await admin.setInputFiles('#fFile-plan', `${S}fixtures/plan.csv`);
-await admin.click('#btnUpload-plan'); await admin.waitForTimeout(1200);
+/* the counting plan is uploaded on the dashboard's Team plan, beside the board it fills */
+await admin.goto(BASE + '/admin#teams'); await admin.waitForSelector('#scrMain.active'); await admin.waitForTimeout(900);
+await pickSession(admin, 1); await admin.waitForTimeout(900);
+await openPlanMore(admin);
+if (await admin.$eval('#planFileRow', (el) => el.hidden)) await admin.click('#btnPlanFileTools');
+await admin.setInputFiles('#fPlanFile', `${S}fixtures/plan.csv`);
+await admin.click('#btnPlanUpload'); await admin.waitForTimeout(1500);
 {
-  const m = clean(await admin.textContent('#uploadMsg-plan'));
-  check('Teams & crew: upload the counting plan against count #1', /Imported \d/.test(m) && /planned aisle assignments/.test(m), m.slice(0, 120));
+  const m = clean(await admin.textContent('#planFileMsg'));
+  check('Team plan: upload the counting plan against count #1', /aisle assignments? from plan\.csv/.test(m), m.slice(0, 120));
 }
-const [dl0] = await Promise.all([admin.waitForEvent('download'), admin.click('#colGuide-plan a')]);
-check('Teams & crew: sample plan CSV download', dl0.suggestedFilename() === 'plan-template.csv', dl0.suggestedFilename());
+const [dl0] = await Promise.all([admin.waitForEvent('download'), admin.click('#lnkPlanSample')]);
+check('Team plan: sample plan CSV download', dl0.suggestedFilename() === 'plan-template.csv', dl0.suggestedFilename());
 await toSettings();
 
 await admin.click('#btnLayoutBlocks'); await admin.waitForTimeout(700);
@@ -336,13 +341,13 @@ await shot(t1.p, 'hh-offline-queued');
 await t1.ctx.setOffline(false); await t1.p.evaluate(() => window.dispatchEvent(new Event('online'))); await t1.p.waitForTimeout(1500);
 check('Handheld T1: back online → queue drained', (await t1.T('#chipNet')) === 'online' && (await t1.p.getAttribute('#chipQueue', 'hidden')) !== null);
 // history + void
-await t1.p.click('#btnHistory'); await t1.p.waitForSelector('#scrHistory.active'); await t1.p.waitForTimeout(200);
+await more(t1.p, '#btnHistory'); await t1.p.waitForSelector('#scrHistory.active'); await t1.p.waitForTimeout(200);
 const before = (await t1.p.$$('#historyList .item')).length;
 const voidBin = (await t1.p.$eval('#historyList .item .top span', (el) => el.textContent)).split('@').pop().trim();
 await t1.p.click('#historyList .item button'); await t1.p.waitForTimeout(700);
 check('Handheld T1: history lists lines, and voiding one sends the team back to that bin', before >= 10 && await t1.p.isVisible('#scrScan.active') && /Go back to/.test(await t1.T('#nextBin')) && (await t1.T('#nextBin')).includes(voidBin), `${before} lines · ${await t1.T('#nextBin')}`);
 await shot(t1.p, 'hh-history-void');
-await t1.p.click('#btnHistory'); await t1.p.waitForSelector('#scrHistory.active'); await t1.p.waitForTimeout(200);
+await more(t1.p, '#btnHistory'); await t1.p.waitForSelector('#scrHistory.active'); await t1.p.waitForTimeout(200);
 check('…and History shows it crossed out', /voided/.test(await t1.p.$eval('#historyList .item', (el) => el.className)));
 await t1.p.click('#btnHistoryBack'); await t1.p.waitForTimeout(200);
 
@@ -505,8 +510,9 @@ for (const [btn, name] of [['#btnExportPallets', 'pallets'], ['#btnExportCounts'
   check(`Admin: export ${name}.csv`, dl.suggestedFilename().startsWith(name) && lines.length > 1, `${lines.length - 1} rows, header: ${lines[0].slice(0, 70)}`);
 }
 // Excel: the real ERP workbook, as-is, into a fresh session
-await toSettings();
+await admin.goto(BASE + '/full#new'); await admin.waitForSelector('#scrMain.active'); await admin.waitForTimeout(700);
 await admin.fill('#fNewName', 'xlsx check'); await admin.click('#btnCreate'); await admin.waitForTimeout(1500);
+await toSettings(); await admin.waitForTimeout(600);
 check('Settings: a new session comes up on the site drawing, not back on the schematic',
   await admin.$eval('#fLayout', (s) => s.value) === 'front-royal', await admin.$eval('#fLayout', (s) => s.value));
 check('Settings: the session picker follows to the newest session',

@@ -95,7 +95,7 @@ export function erpAisleSheet(sessionId, aisle) {
   const how = [
     ['What this is', `Every pallet in aisle ${a} on "${s.name}": the report, the count (the latest one - a 2nd or 3rd count stands over the 1st) and the difference.`],
     ['As you put lines into the ERP', 'Write yes (or x, a date or your initials) in the "Uploaded to ERP" column. No takes a mark off; blank leaves a line as it is.'],
-    ['Then', 'Dashboard → Adjustments → ERP upload, an aisle at a time → Upload a filled-in sheet. The lines are marked in the app as in the ERP.'],
+    ['Then', 'Inventory Control → Adjustments → ERP upload, an aisle at a time → Upload a filled-in sheet. The lines are marked in the app as in the ERP.'],
     ['Changed since uploaded', 'A line counted again after it went into the ERP: the ERP has the old number.'],
     ['Quantities', 'Only the "Uploaded to ERP" column is read back. A count changes only by being counted.'],
   ].map(([What, Value]) => ({ What, Value }));

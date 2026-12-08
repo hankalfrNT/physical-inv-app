@@ -76,9 +76,12 @@ const subs = async (pg) => (await pg.$$eval('#subTabs button', (bs) => bs.map((b
 let t = await tabs(page);
 check('The sidebar has the count and nothing to wander into', /Dashboard/.test(t) && /Full Counts/.test(t) && /Teams & crew/.test(t) && /Settings/.test(t) && /User guide/.test(t) && /Testing Suite/.test(t) && !/Cycle counts/.test(t) && !/Front bins/.test(t) && !/Not in Location/.test(t), t);
 let s = await subs(page);
-check('The dashboard keeps Progress, Team plan, Alerts and Second counts; Map, Adjustments and Reports are gone', /Progress/.test(s) && /Team plan/.test(s) && /Alerts/.test(s) && /Second counts/.test(s) && !/Map/.test(s) && !/Adjust/.test(s) && !/Reports/.test(s), s);
+check('The dashboard keeps Progress, Team plan and Alerts; the Map is gone', /Progress/.test(s) && /Team plan/.test(s) && /Alerts/.test(s) && !/Map/.test(s) && !/Adjust/.test(s) && !/Reports/.test(s), s);
 const sideSubs = (await page.$$eval('#navTabs .sub', (as) => as.map((a) => a.textContent.trim()))).join('|');
-check('…and the sidebar\'s own list of the dashboard\'s sections agrees', /Second counts/.test(sideSubs) && !/Map/.test(sideSubs) && !/Reports/.test(sideSubs), sideSubs);
+check('…and the sidebar\'s own list of the dashboard\'s sections agrees', /Progress/.test(sideSubs) && !/Map/.test(sideSubs) && !/Reports/.test(sideSubs), sideSubs);
+await page.goto(`${BASE}/inventory`); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(900);
+const ic = await subs(page);
+check('Inventory Control keeps Second counts; Adjustments and Reports are gone', /Second counts/.test(ic) && !/Adjust/.test(ic) && !/Reports/.test(ic), ic);
 
 await page.goto(`${BASE}/admin#map`); await page.waitForTimeout(1200);
 check('A link straight to a hidden tab lands on the first one that is on', /Progress/.test(await page.$eval('#subTabs button.current', (b) => b.textContent)) && !(await page.isVisible('[data-sub="map"].active')), await page.$eval('#subTabs button.current', (b) => b.textContent));
@@ -98,7 +101,7 @@ await signIn(sp, { user: 'INV-CTRL', password: 'count-week-1' });
 t = await tabs(sp);
 check('Inventory control sees the count and the Testing Suite, nothing else', /Dashboard/.test(t) && /Full Counts/.test(t) && /Testing Suite/.test(t) && !/Cycle counts/.test(t) && !/Front bins/.test(t), t);
 s = await subs(sp);
-check('…and a dashboard with no Map, Adjustments or Reports tab', !/Map/.test(s) && !/Adjust/.test(s) && !/Reports/.test(s) && /Second counts/.test(s), s);
+check('…and a dashboard with no Map, Adjustments or Reports tab', !/Map/.test(s) && !/Adjust/.test(s) && !/Reports/.test(s), s);
 await sp.goto(`${BASE}/front`); await sp.waitForTimeout(1200);
 check('For them a hidden page says to ask an admin', await sp.isVisible('#switchedOff') && /Ask an admin/.test(await sp.textContent('#switchedOff')));
 await sp.close();

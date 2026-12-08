@@ -1,6 +1,6 @@
 # Second and third counts — how they work
 
-**Role:** Counters, count supervisors and inventory control  **Login profile:** your own login, or a scanner  **Pages:** the scanner, Dashboard → Second counts  **Functions:** doing a second or third count, following them, exporting them
+**Role:** Counters, count supervisors and inventory control  **Login profile:** your own login, or a scanner  **Pages:** the scanner, Inventory Control → Second counts  **Functions:** doing a second or third count, following them, exporting them
 
 When a first count disagrees with the inventory report, a different team goes back and counts
 the bin again: a **second count**. When the second count does not settle it, a third team counts
@@ -91,7 +91,7 @@ third count on any finished second count, with the **3rd count** button on the d
 
 ## 6 — On the dashboard
 
-**Dashboard → Second counts** lists every second and third count; the tab shows how many are
+**Inventory Control → Second counts** lists every second and third count; the tab shows how many are
 open from anywhere on the dashboard. The same tab is under **Inventory Control** in the sidebar,
 beside Adjustments and Reports, with an overview of where the count stands in front of it.
 
@@ -142,7 +142,7 @@ the handed-over ones simply appear under *Second counts available*.
 
 ## 7 — The 1st, 2nd and 3rd counts side by side
 
-**Dashboard → Second counts → ⬇ Export 2nd & 3rd counts with the 1st (Excel).** Leave **Aisle**
+**Inventory Control → Second counts → ⬇ Export 2nd & 3rd counts with the 1st (Excel).** Leave **Aisle**
 blank for every aisle, or type one for that aisle alone.
 
 ![](../../images/guide-export-second-third.png)

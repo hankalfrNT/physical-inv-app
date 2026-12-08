@@ -88,7 +88,7 @@ function tabOf(p, method) {
   const w = method !== 'GET';
   if (/^\/api\/admin\/sessions\/\d+\//.test(p)) {
     const rest = p.replace(/^\/api\/admin\/sessions\/\d+\//, '');
-    if (/^(progress|clocks|notes?|signoff|closeout)(\/|$)/.test(rest)) return 'dashboard.progress';
+    if (/^(progress|clocks|notes?|signoff|closeout|needs)(\/|$)/.test(rest)) return 'dashboard.progress';
     if (/^map$/.test(rest) || rest === 'aisles/apply-layout') return 'dashboard.map';
     if (/^assignments(\/|$)/.test(rest) || /^plan(\/|$)/.test(rest) || rest === 'export/plan.csv') return 'dashboard.teams';
     if (/^(alerts|messages)(\/|$)/.test(rest)) return 'dashboard.alerts';
@@ -98,7 +98,8 @@ function tabOf(p, method) {
     if (/^(pallets|labels|fixlist|moved|flagged|value|crew-metrics|lot|uncounted|issues|archives)(\/|$)/.test(rest) || /^export\//.test(rest) || /^print\//.test(rest)) return 'dashboard.reports';
     if (rest === 'cycle/open') return 'cycle.open';
     if (/^cycle\/batches\/\d+\/results(\.csv)?$/.test(rest)) return 'cycle.results';
-    if (rest === 'cycle/lists') return 'cycle.today';
+    if (rest === 'cycle/lists' || rest === 'cycle/suggest' || /^cycle\/batches\/\d+\/again$/.test(rest)) return 'cycle.today';
+    if (rest === 'cycle/accuracy') return 'cycle.results';
     if (rest === 'cycle/batches' && !w) return 'cycle.today';
     if (/^cycle\//.test(rest)) return w ? 'cycle.setup' : 'cycle.today';
     if (/^moves(\.csv|\/|$)/.test(rest)) return /\/(done|skip)$/.test(rest) ? 'front.desk' : 'front.moves';

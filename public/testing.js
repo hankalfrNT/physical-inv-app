@@ -224,7 +224,7 @@
       { key: 'gun', ok: gunUp, label: 'The scanner app is running on the left', fix: gunUp ? '' : 'Give it a few seconds, or press Restart the gun.' },
       { key: 'teams', ok: !!data.teamsChannel, optional: true,
         label: data.teamsChannel ? 'Teams channel set — an SOS from the test gun posts there too' : 'Teams channel — not set (optional)',
-        fix: data.teamsChannel ? '' : 'An SOS still shows on the dashboard. Set the channel under Settings → Integrations to test Teams as well.' }];
+        fix: data.teamsChannel ? '' : 'An SOS still shows on the dashboard. Set the channel under Settings → Connections to test Teams as well.' }];
     const todo = items.filter((i) => !i.ok && !i.optional).length;
     $('readySum').textContent = todo ? `${todo} thing${todo === 1 ? '' : 's'} to do first` : 'ready to test';
     $('readySum').style.color = todo ? 'var(--warn)' : 'var(--ok)';
@@ -246,9 +246,9 @@
   const OPTIONS = [
     { key: 'askLot', label: 'Ask for the lot code', what: 'The gun adds a LOT CODE question after the quantity, and calls out a lot that does not match the report.' },
     { key: 'askExpiry', label: 'Ask for the best-before date', what: 'The gun adds an EXPIRY question, and flags a date that has already passed.' },
-    { key: 'requireApproval', label: 'Adjustments need approval', what: 'Every difference from the report has to be approved, with a reason, before it can go to the ERP. See Dashboard → Adjustments.', more: 'approval' },
+    { key: 'requireApproval', label: 'Adjustments need approval', what: 'Every difference from the report has to be approved, with a reason, before it can go to the ERP. See Inventory Control → Adjustments.', more: 'approval' },
     { key: 'palletMode', label: 'Pallet ID check', what: 'Allow override (the default) asks YES / NO for a pallet not on the list. No overrides refuses it. Accept any ID does not check at all.', select: [['warn', 'Allow override'], ['strict', 'No overrides'], ['off', 'Accept any ID']] },
-    { key: 'autoRecount', label: 'Raise second counts automatically', what: 'Off here until you switch it on (real counts have it on): a pallet that disagrees with the report puts its bin on the second-count list for another team — the crew that made the first count is never offered the second. See it under Dashboard → Second counts; to do one on the gun, pick Second counts under What to practice.' },
+    { key: 'autoRecount', label: 'Raise second counts automatically', what: 'Off here until you switch it on (real counts have it on): a pallet that disagrees with the report puts its bin on the second-count list for another team — the crew that made the first count is never offered the second. See it under Inventory Control → Second counts; to do one on the gun, pick Second counts under What to practice.' },
     { key: 'askComments', label: 'Comments step', what: 'On by default: the optional comments question at the end of each pallet.' },
   ];
 
@@ -420,7 +420,7 @@
     const bySite = off.filter((x) => m[x.key].switchedOff).map((x) => x.title);
     const note = [];
     if (byLogin.length) note.push(`<b>Not on your login:</b> ${byLogin.join(', ')} — a login practices only what it may do for real; an admin can add it under Settings → Logins.`);
-    if (bySite.length) note.push(`<b>Switched off for the site:</b> ${bySite.join(', ')} (Settings → Site & systems → What is switched on).`);
+    if (bySite.length) note.push(`<b>Switched off for the site:</b> ${bySite.join(', ')} (Settings → Site → What is switched on).`);
     $('modeNote').hidden = !note.length;
     $('modeNote').innerHTML = note.join('<br>');
     $('modeList').replaceChildren(...offered.map((x) => {
@@ -1101,7 +1101,7 @@
       if (g.screen !== 'scrSignon' && g.signedJob && g.signedJob !== 'cycle') return signOffFirst('cycle', g);
       if (g.screen === 'scrSignon') {
         if (!g.offers.cycle) {
-          if (restartsFor === 'cycle' && restartCount >= 2) return { key: 'cyc:nojob', target: $('sandboxCard'), step: 'Cycle count', text: 'The gun is not offering the cycle count. Under <b>Scanner settings in this sandbox</b>, tick <b>Cycle count</b> and save — or the site has cycle counts switched off (Settings → Site & systems).' };
+          if (restartsFor === 'cycle' && restartCount >= 2) return { key: 'cyc:nojob', target: $('sandboxCard'), step: 'Cycle count', text: 'The gun is not offering the cycle count. Under <b>Scanner settings in this sandbox</b>, tick <b>Cycle count</b> and save — or the site has cycle counts switched off (Settings → Site).' };
           restartGun(); return { key: 'cyc:restart', target: GUN(), step: 'Cycle count', pos: 'left', text: 'Restarting the gun so it sees the cycle count…' };
         }
         if (g.job !== 'cycle') return { key: 'cyc:pick', target: GUN(), step: 'Cycle count', pos: 'left', text: 'On the gun, tap <b>Cycle count</b> at the top of the sign-on screen.' };
@@ -1173,7 +1173,7 @@
       if (g.screen !== 'scrSignon' && g.signedJob && g.signedJob !== 'move') return signOffFirst('move', g);
       if (g.screen === 'scrSignon') {
         if (!g.offers.move) {
-          if (restartsFor === 'moves' && restartCount >= 2) return { key: 'mv:nojob', target: $('sandboxCard'), step: 'Front2Back', text: 'The gun is not offering Front2Back. Under <b>Scanner settings in this sandbox</b>, tick <b>Front2Back</b> and save — or the site has front bins switched off (Settings → Site & systems).' };
+          if (restartsFor === 'moves' && restartCount >= 2) return { key: 'mv:nojob', target: $('sandboxCard'), step: 'Front2Back', text: 'The gun is not offering Front2Back. Under <b>Scanner settings in this sandbox</b>, tick <b>Front2Back</b> and save — or the site has front bins switched off (Settings → Site).' };
           restartGun(); return { key: 'mv:restart', target: GUN(), step: 'Front2Back', pos: 'left', text: 'Restarting the gun so it sees the pallets to move…' };
         }
         if (g.job !== 'move') return { key: 'mv:pick', target: GUN(), step: 'Front2Back', pos: 'left', text: 'On the gun, tap <b>Front2Back</b> at the top of the sign-on screen.' };

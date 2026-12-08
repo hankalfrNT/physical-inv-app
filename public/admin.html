@@ -190,6 +190,8 @@
       <div class="inline" style="margin-top:10px"><div class="auto"><button class="fit" id="icMissingLink">Open Not in Location →</button></div></div>
     </div>
       </div>
+      <!-- what on this count is waiting on a person: the dashboard's first line, on every tab -->
+      <div class="needs" id="needsStrip" hidden aria-live="polite"></div>
       <div data-sub="progress" data-sub-label="Progress">
     <div class="card">
       <h2>Count progress</h2>
@@ -419,12 +421,12 @@
 
       </div>
 
-      <div data-sub="alerts" data-sub-label="Alerts">
+      <div data-sub="alerts" data-sub-label="Alerts &amp; messages">
     <div class="card" id="sosCard">
       <h2>SOS from the floor <span class="muted">raised on a scanner · newest first</span></h2>
       <div class="hint" style="margin-top:0">
         A counter presses one button and picks what is wrong. It lands here, and in your Teams channel if one is
-        set up (Settings → Integrations). <b>I am on it</b> tells the scanner somebody has seen it — which is what the
+        set up (Settings → Connections). <b>I am on it</b> tells the scanner somebody has seen it — which is what the
         person who pressed it is waiting for. <b>Close</b> ends it, with a note of what happened.
       </div>
       <div class="scroll" style="margin-top:10px"><table id="sosTable"></table></div>
@@ -616,7 +618,7 @@
       </div>
       <div class="feedback show warn" id="adjustOff" hidden>
         <b>Approvals are off for this count.</b>
-        <div>Turn on <b>Adjustments need approval</b> under Settings → Count setup → Count session to use this.
+        <div>Turn on <b>Adjustments need approval</b> under Settings → Count rules → How this count runs to use this.
         With it off, every variance goes into the ERP file as it always did.</div>
       </div>
       <div id="adjustBody" hidden>
@@ -650,140 +652,18 @@
       </div>
 
       <div data-sub="reports" data-sub-label="Reports">
-    <div class="card" id="fixCard">
-      <h2>Fix list <span class="muted" id="fixSub">what the floor found that somebody has to put right</span></h2>
-      <div class="hint" style="margin-top:0">
-        A count walks every bin in the building. What the counters see on the way is written down here instead of
-        lost on the radio: <b>labels that would not scan</b> (pallet or rack — rack ones first, every counter after walks
-        up to that bin too), <b>damage</b> reported from the gun (a pallet, the racking, the product), and <b>bins blocked</b>
-        by a trailer or a forklift that a team said it would come back to. Tick each one off as it is dealt with.
-      </div>
-      <div class="grid" id="fixStats" style="margin-top:12px"></div>
-      <div class="toolbar" style="margin-top:12px">
-        <div class="seg" id="fixFilter">
-          <button type="button" data-status="">All</button>
-          <button type="button" data-status="open">Still open</button>
-          <button type="button" data-status="fixed">Fixed</button>
-        </div>
-        <span class="spacer"></span>
-        <button id="btnExportFix">Fix list CSV</button>
-        <button id="btnExportLabels">Labels only (CSV)</button>
-      </div>
-      <div class="feedback" id="fixMsg"></div>
-      <div class="scroll" style="margin-top:10px"><table id="fixTable"></table></div>
-    </div>
-
-    <div class="card" id="movedCard">
-      <h2>Found in a different bin <span class="muted" id="movedSub">pallets the report had somewhere else</span></h2>
-      <div class="hint" style="margin-top:0">
-        A pallet counted in a bin other than the one the report has it in. That is a <b>move</b>, not a miscount: the pallet
-        was found, with its quantity, so it is listed here with where the report had it and where it is, and left out of the
-        second counts (Settings → Scanners can also raise a second count of the report's bin). Key the moves from this
-        list, or from the file.
-      </div>
-      <div class="grid" id="movedStats" style="margin-top:12px"></div>
-      <div class="toolbar" style="margin-top:12px">
-        <span class="muted" id="movedAisles"></span>
-        <span class="spacer"></span>
-        <button id="btnExportMoved">Found in a different bin (CSV)</button>
-      </div>
-      <div class="feedback" id="movedMsg"></div>
-      <div class="scroll" style="margin-top:10px"><table id="movedTable"></table></div>
-    </div>
-
-    <div class="card" id="valueCard">
-      <h2>Reconciliation by value <span class="muted" id="valueSub">the differences in money, the biggest first</span></h2>
-      <div class="hint" style="margin-top:0">
-        Every pallet whose count differs from the report, priced at the report's cost, added up by <b>aisle</b>, by
-        <b>system</b> or by <b>item</b> — over, under and net — with how far each group's second counts have got. Where to
-        look first, and what the count is worth to the books; the pallet report has the lines.
-      </div>
-      <div class="grid" id="valueStats" style="margin-top:12px"></div>
-      <div class="toolbar" style="margin-top:12px">
-        <div class="seg" id="valueBy">
-          <button type="button" data-by="aisle">By aisle</button>
-          <button type="button" data-by="system">By system</button>
-          <button type="button" data-by="sku">By item</button>
-        </div>
-        <span class="spacer"></span>
-        <button id="btnExportValue">Reconciliation CSV</button>
-      </div>
-      <div class="scroll" style="margin-top:10px"><table id="valueTable"></table></div>
-    </div>
-
-    <div class="card" id="flaggedCard">
-      <h2>Flagged lines <span class="muted" id="flaggedSub">the lines a counter accepted past a warning</span></h2>
-      <div class="hint" style="margin-top:0">
-        A count line is <b>flagged</b> when the gun stopped and the counter went on anyway: a pallet not on the report, a bin
-        not on the list, a bin outside the team's plan (aisle, level or side), a pallet already counted elsewhere, or any line
-        saved with an override reason. Lines whose label would not scan are listed here too. The Progress tile counts the
-        first kind; every line is still a real count — this is the list the office looks through.
-      </div>
-      <div class="toolbar" style="margin-top:12px">
-        <div class="chips" id="flaggedWhy"></div>
-        <span class="spacer"></span>
-        <button id="btnExportFlagged">Flagged lines CSV</button>
-      </div>
-      <div class="scroll" style="margin-top:10px"><table id="flaggedTable"></table></div>
-    </div>
-
-    <div class="card" id="crewCard">
-      <h2>Crew metrics <span class="muted" id="crewSub">how each team and each person worked the count</span></h2>
-      <div class="hint" style="margin-top:0">
-        The record, team by team and person by person: time on the count and counting time, the <b>quiet spells</b> over the
-        stopped-scanning limit and how much of that was <b>off-task</b> (a spell that falls in a scheduled break is a break, not
-        off-task — set the hours under Settings → Count setup), the longest spell, the pace and the rhythm between scans, and the
-        habits a count sees: overrides, pallets and bins off the list, bins counted outside the plan, duplicates, voids, labels that
-        would not scan, second counts worked, stopped-scanning alerts and SOS calls. A person is credited with every line of the
-        gun they were signed on to.
-      </div>
-      <div class="grid" id="crewStats" style="margin-top:12px"></div>
-      <div class="toolbar" style="margin-top:12px">
-        <div class="seg" id="crewWho">
-          <button type="button" data-who="teams" class="selected">Teams</button>
-          <button type="button" data-who="people">People</button>
-        </div>
-        <span class="spacer"></span>
-        <button id="btnExportCrewXlsx" class="primary">Excel (teams &amp; people)</button>
-        <button id="btnExportCrewTeams">Teams CSV</button>
-        <button id="btnExportCrewPeople">People CSV</button>
-      </div>
-      <div class="feedback" id="crewMsg"></div>
-      <div class="scroll" style="margin-top:10px"><table id="crewTable"></table></div>
-    </div>
-
-    <div class="card" id="archiveCard" data-fold>
-      <h2>Filed as the count goes <span class="muted">every aisle handed back is written to disk at once; the final report when the count is whole</span></h2>
-      <div class="hint" style="margin-top:0">
-        The moment a team hands an aisle back, the app files that aisle — its count lines, the pallets expected or found in it,
-        its bins, its second counts and fix-list items — as CSV files on the server, beside the backups. A count that stops
-        halfway has every finished aisle on disk. <b>Final report</b> files every sheet of <i>Export everything</i> the same way,
-        and is offered only when every bin has a count and no second count is open.
-      </div>
-      <div class="toolbar" style="margin-top:10px">
-        <button class="primary" id="btnFinalReport" disabled>Final report</button>
-        <span class="muted" id="finalWhy"></span>
-      </div>
-      <div class="feedback" id="archiveMsg"></div>
-      <div class="scroll" style="margin-top:10px"><table id="archiveTable"></table></div>
-    </div>
-
-    <div class="card" id="lotCard" data-fold>
-      <h2>Find a lot <span class="muted">after a recall notice: where is every case of it</span></h2>
-      <div class="hint" style="margin-top:0">
-        Searches what was actually counted, and what the inventory report expected — so it answers
-        from the floor, not from what the ERP believed before the count started. Needs the lot code
-        question turned on, or a report that carries lot codes.
-      </div>
-      <div class="inline" style="margin-top:12px">
-        <div><label for="fLotSearch">Lot or batch code</label><input id="fLotSearch" placeholder="e.g. LOT-4471 — part of one is enough"></div>
-        <div class="auto"><button class="primary fit" id="btnFindLot">Find it</button></div>
-      </div>
-      <div class="feedback" id="lotMsg"></div>
-      <div class="scroll" style="margin-top:10px"><table id="lotTable"></table></div>
-    </div>
-
-    <div class="card">
+    <nav class="report-menu" id="reportMenu" aria-label="Reports on this tab">
+      <a href="#palletCard" data-card="palletCard">Pallet report</a>
+      <a href="#fixCard" data-card="fixCard">Fix list</a>
+      <a href="#movedCard" data-card="movedCard">Found in a different bin</a>
+      <a href="#valueCard" data-card="valueCard">By value</a>
+      <a href="#flaggedCard" data-card="flaggedCard">Flagged lines</a>
+      <a href="#crewCard" data-card="crewCard">Crew metrics</a>
+      <a href="#lotCard" data-card="lotCard">Find a lot</a>
+      <a href="#archiveCard" data-card="archiveCard">Filed copies</a>
+      <a href="#sheetsCard" data-card="sheetsCard">Count sheets</a>
+    </nav>
+    <div class="card" id="palletCard">
       <h2>Pallet report</h2>
       <!-- filters, so the report is read here rather than exported to be read -->
       <div class="toolbar palfilters">
@@ -813,8 +693,134 @@
         <button id="btnExportExceptions">Exceptions CSV</button>
         <button id="btnExportUncounted">Uncounted bins CSV</button>
       </div>
-      <div class="scroll" style="margin-top:10px"><table id="palletTable" class="palrep"></table></div>
+      <div class="scroll" style="margin-top:10px"><table id="palletTable" class="palrep" data-tools="sort"></table></div>
       <div class="muted" id="palletNote"></div>
+    </div>
+    <div class="card" id="fixCard">
+      <h2>Fix list <span class="muted" id="fixSub">what the floor found that somebody has to put right</span></h2>
+      <div class="hint" style="margin-top:0">
+        A count walks every bin in the building. What the counters see on the way is written down here instead of
+        lost on the radio: <b>labels that would not scan</b> (pallet or rack — rack ones first, every counter after walks
+        up to that bin too), <b>damage</b> reported from the gun (a pallet, the racking, the product), and <b>bins blocked</b>
+        by a trailer or a forklift that a team said it would come back to. Tick each one off as it is dealt with.
+      </div>
+      <div class="grid" id="fixStats" style="margin-top:12px"></div>
+      <div class="toolbar" style="margin-top:12px">
+        <div class="seg" id="fixFilter">
+          <button type="button" data-status="">All</button>
+          <button type="button" data-status="open">Still open</button>
+          <button type="button" data-status="fixed">Fixed</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="btnExportFix">Fix list CSV</button>
+        <button id="btnExportLabels">Labels only (CSV)</button>
+      </div>
+      <div class="feedback" id="fixMsg"></div>
+      <div class="scroll" style="margin-top:10px"><table id="fixTable"></table></div>
+    </div>
+    <div class="card" id="movedCard">
+      <h2>Found in a different bin <span class="muted" id="movedSub">pallets the report had somewhere else</span></h2>
+      <div class="hint" style="margin-top:0">
+        A pallet counted in a bin other than the one the report has it in. That is a <b>move</b>, not a miscount: the pallet
+        was found, with its quantity, so it is listed here with where the report had it and where it is, and left out of the
+        second counts (Settings → Scanners can also raise a second count of the report's bin). Key the moves from this
+        list, or from the file.
+      </div>
+      <div class="grid" id="movedStats" style="margin-top:12px"></div>
+      <div class="toolbar" style="margin-top:12px">
+        <span class="muted" id="movedAisles"></span>
+        <span class="spacer"></span>
+        <button id="btnExportMoved">Found in a different bin (CSV)</button>
+      </div>
+      <div class="feedback" id="movedMsg"></div>
+      <div class="scroll" style="margin-top:10px"><table id="movedTable"></table></div>
+    </div>
+    <div class="card" id="valueCard">
+      <h2>Reconciliation by value <span class="muted" id="valueSub">the differences in money, the biggest first</span></h2>
+      <div class="hint" style="margin-top:0">
+        Every pallet whose count differs from the report, priced at the report's cost, added up by <b>aisle</b>, by
+        <b>system</b> or by <b>item</b> — over, under and net — with how far each group's second counts have got. Where to
+        look first, and what the count is worth to the books; the pallet report has the lines.
+      </div>
+      <div class="grid" id="valueStats" style="margin-top:12px"></div>
+      <div class="toolbar" style="margin-top:12px">
+        <div class="seg" id="valueBy">
+          <button type="button" data-by="aisle">By aisle</button>
+          <button type="button" data-by="system">By system</button>
+          <button type="button" data-by="sku">By item</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="btnExportValue">Reconciliation CSV</button>
+      </div>
+      <div class="scroll" style="margin-top:10px"><table id="valueTable"></table></div>
+    </div>
+    <div class="card" id="flaggedCard">
+      <h2>Flagged lines <span class="muted" id="flaggedSub">the lines a counter accepted past a warning</span></h2>
+      <div class="hint" style="margin-top:0">
+        A count line is <b>flagged</b> when the gun stopped and the counter went on anyway: a pallet not on the report, a bin
+        not on the list, a bin outside the team's plan (aisle, level or side), a pallet already counted elsewhere, or any line
+        saved with an override reason. Lines whose label would not scan are listed here too. The Progress tile counts the
+        first kind; every line is still a real count — this is the list the office looks through.
+      </div>
+      <div class="toolbar" style="margin-top:12px">
+        <div class="chips" id="flaggedWhy"></div>
+        <span class="spacer"></span>
+        <button id="btnExportFlagged">Flagged lines CSV</button>
+      </div>
+      <div class="scroll" style="margin-top:10px"><table id="flaggedTable"></table></div>
+    </div>
+    <div class="card" id="crewCard">
+      <h2>Crew metrics <span class="muted" id="crewSub">how each team and each person worked the count</span></h2>
+      <div class="hint" style="margin-top:0">
+        The record, team by team and person by person: time on the count and counting time, the <b>quiet spells</b> over the
+        stopped-scanning limit and how much of that was <b>off-task</b> (a spell that falls in a scheduled break is a break, not
+        off-task — set the hours under Settings → Count rules), the longest spell, the pace and the rhythm between scans, and the
+        habits a count sees: overrides, pallets and bins off the list, bins counted outside the plan, duplicates, voids, labels that
+        would not scan, second counts worked, stopped-scanning alerts and SOS calls. A person is credited with every line of the
+        gun they were signed on to.
+      </div>
+      <div class="grid" id="crewStats" style="margin-top:12px"></div>
+      <div class="toolbar" style="margin-top:12px">
+        <div class="seg" id="crewWho">
+          <button type="button" data-who="teams" class="selected">Teams</button>
+          <button type="button" data-who="people">People</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="btnExportCrewXlsx" class="primary">Excel (teams &amp; people)</button>
+        <button id="btnExportCrewTeams">Teams CSV</button>
+        <button id="btnExportCrewPeople">People CSV</button>
+      </div>
+      <div class="feedback" id="crewMsg"></div>
+      <div class="scroll" style="margin-top:10px"><table id="crewTable"></table></div>
+    </div>
+    <div class="card" id="lotCard" data-fold>
+      <h2>Find a lot <span class="muted">after a recall notice: where is every case of it</span></h2>
+      <div class="hint" style="margin-top:0">
+        Searches what was actually counted, and what the inventory report expected — so it answers
+        from the floor, not from what the ERP believed before the count started. Needs the lot code
+        question turned on, or a report that carries lot codes.
+      </div>
+      <div class="inline" style="margin-top:12px">
+        <div><label for="fLotSearch">Lot or batch code</label><input id="fLotSearch" placeholder="e.g. LOT-4471 — part of one is enough"></div>
+        <div class="auto"><button class="primary fit" id="btnFindLot">Find it</button></div>
+      </div>
+      <div class="feedback" id="lotMsg"></div>
+      <div class="scroll" style="margin-top:10px"><table id="lotTable"></table></div>
+    </div>
+    <div class="card" id="archiveCard" data-fold>
+      <h2>Filed as the count goes <span class="muted">every aisle handed back is written to disk at once; the final report when the count is whole</span></h2>
+      <div class="hint" style="margin-top:0">
+        The moment a team hands an aisle back, the app files that aisle — its count lines, the pallets expected or found in it,
+        its bins, its second counts and fix-list items — as CSV files on the server, beside the backups. A count that stops
+        halfway has every finished aisle on disk. <b>Final report</b> files every sheet of <i>Export everything</i> the same way,
+        and is offered only when every bin has a count and no second count is open.
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary" id="btnFinalReport" disabled>Final report</button>
+        <span class="muted" id="finalWhy"></span>
+      </div>
+      <div class="feedback" id="archiveMsg"></div>
+      <div class="scroll" style="margin-top:10px"><table id="archiveTable"></table></div>
     </div>
     <div class="card" id="sheetsCard" data-fold>
       <h2>Count sheets <span class="muted">paper, for a dead battery or an auditor</span></h2>
@@ -828,6 +834,13 @@
       <div class="feedback" id="printMsg"></div>
       <div class="hint" style="margin-top:8px">Blind by default — the expected pallets are hidden so what gets written down is a count.</div>
     </div>
+
+
+
+
+
+
+
       </div>
     </section>
   </main>

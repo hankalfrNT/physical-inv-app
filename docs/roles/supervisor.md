@@ -38,16 +38,16 @@ Hand the admin this list a day ahead, filled in:
 
 | Ask | Where the admin does it |
 |---|---|
-| **Ready for count day** has no red lines (the admin's check of the site) | Settings → Count setup |
-| Create the count, name it, make it the scanners' default | Settings → Count setup → Count session |
+| The **site settings check** on Get ready has no red lines (the admin's check of the site) | Settings → Count rules |
+| Create the count, name it, make it the scanners' default | Settings → Count rules → This count |
 | Upload the bin list; pair the racking blocks | Settings → Lists & racking |
 | Upload each system's inventory report, naming the system | Settings → Lists & racking → Inventory report |
-| Thresholds: Recount over __ units / __ %, cap __; approvals on/off, threshold __ | Scanners → This count on the scanners |
-| Pallet check: off / warn / strict; guided bins on; the map drawing | Scanners → This count on the scanners |
+| Thresholds: Recount over __ units / __ %, cap __; approvals on/off, threshold __ | Count rules → How this count runs |
+| Pallet check: off / warn / strict; guided bins on; the map drawing | Count rules → How this count runs |
 | Scanners registered, links opened, app installed, charged | Settings → Scanners |
 | Jobs on the scanners: full count only for count day | Settings → Scanners → Jobs on the scanners |
 | A trial run, if the crew is new; End the trial before the real start | Count session → Trial run |
-| Teams channel test card sent | Settings → Integrations |
+| Teams channel test card sent | Settings → Connections |
 
 Then build the **counting plan** yourself (Teams & crew): teams, crew, aisles in order,
 **Stagger**. Check the guided setup card with the admin until nothing is red.
@@ -102,13 +102,13 @@ Small sites give one person both. What to keep separate:
 | see every full count, open and closed, and which one the scanners land on | Full Counts |
 | see how the count is going | Dashboard → Progress, Map |
 | see where a team is, move an aisle, message a team | Dashboard → Team plan |
-| answer an SOS, quiet a stopped-scanning alert | Dashboard → Alerts |
-| send a bin back for a recount | Dashboard → Second counts → Request second count |
-| read what differs from the report | Dashboard → Reports → Pallet report, Hide matching pallets |
-| find every case of a lot | Dashboard → Reports → Find a lot |
-| see labels to replace, damage, blocked bins | Dashboard → Reports → Fix list |
-| sign off differences | Dashboard → Adjustments |
-| download the whole count | Dashboard → Reports → Export everything |
+| answer an SOS, quiet a stopped-scanning alert | Dashboard → Alerts & messages |
+| send a bin back for a recount | Inventory Control → Second counts → Request second count |
+| read what differs from the report | Inventory Control → Reports → Pallet report, Hide matching pallets |
+| find every case of a lot | Inventory Control → Reports → Find a lot |
+| see labels to replace, damage, blocked bins | Inventory Control → Reports → Fix list |
+| sign off differences | Inventory Control → Adjustments |
+| download the whole count | Inventory Control → Reports → Export everything |
 | add a counter or a team, build the plan | Teams & crew |
 | send out a list of bins to cycle count | Cycle counts → Lists |
 | move front pallets back | Front bins → Pallets to move back, Move desk |

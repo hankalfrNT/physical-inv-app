@@ -43,6 +43,7 @@ import { crewMetrics, crewWorkbook, teamRowsOut, personRowsOut, TEAM_COLUMNS, PE
 import { scannerPrompts, saveScannerPrompts, defaultScannerPrompts, scannerLayout, saveScannerLayout, defaultScannerLayout, defaultSessionId, setDefaultSessionId, migrateCommentTimeout, scannerJobs, saveScannerJobs, jobsOffered, JOBS } from './routes/scanner-prompts.js';
 import { features, saveFeatures, FEATURES, PRESETS, offNames } from './routes/features.js';
 import { inventoryOverview } from './routes/inventory-control.js';
+import { needsYou } from './routes/needs.js';
 import { withEntries, markEntered, markFromFile, worksheetRows, WORKSHEET_COLUMNS, withErpMarks } from './routes/erp-entries.js';
 import {
   aisleOverview, listAssignments, setBlock, setWalk, WALKS, autoBlock, queueAssignments,
@@ -52,7 +53,7 @@ import {
   listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle,
   tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
   assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
-import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, listResults, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
+import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, listResults, sendAgain, suggestBins, accuracyTrend, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
 import {
   listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers,
   listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee,
@@ -432,7 +433,7 @@ async function handleHandheld(req, res, url, m) {
     if (device.practice_owner) throw httpError(403, 'a test scanner stays in the Testing Suite');
     if (isOwnAddress(to.url, req)) throw httpError(409, `${to.name}'s address here is this system's own address - an admin sets SYSTEM_HOME_URL on this service in Railway to ${to.name}'s address`);
     if (selfSystem().role === 'linked') return sendJson(req, res, 200, { url: `${to.url}/`, to: to.name });
-    if (!to.scanners) throw httpError(403, `the scanners may not switch to ${to.name} - an admin can allow it under Settings → Site & systems → Systems`);
+    if (!to.scanners) throw httpError(403, `the scanners may not switch to ${to.name} - an admin can allow it under Settings → Site → Systems`);
     const t = makeHandoff(to.name, { device });
     audit(device.name, `scanner switched to ${to.name}`, to.url);
     return sendJson(req, res, 200, { url: t.url, to: to.name });
@@ -794,7 +795,7 @@ async function handleAdmin(req, res, url, m) {
   const whoNow = currentUser(req, url);
   const requireAccess = (key) => {
     if (allowed(whoNow, key)) return;
-    throw httpError(403, key === 'admin' ? 'only an admin can change the site\'s settings' : `this login is not able to do that (${key}) - an admin can give it under Settings → Logins → Supervisor logins`);
+    throw httpError(403, key === 'admin' ? 'only an admin can change the site\'s settings' : `this login is not able to do that (${key}) - an admin can give it under Settings → Logins & access → Supervisor logins`);
   };
   for (const need of routeNeeds(p, method)) requireAccess(need);
 
@@ -879,7 +880,7 @@ async function handleAdmin(req, res, url, m) {
     const withPractice = url.searchParams.get('practice') === '1';
     // and a login sees only the kinds of count it may work: cycle counts need the
     // Cycle counts page, full counts any of the pages that work a full count
-    // ...and only the kinds the site has switched on (Settings → Site & systems → What is switched on)
+    // ...and only the kinds the site has switched on (Settings → Site → What is switched on)
     // Inventory Control (?inventory=1) works the cycle counts' second counts and adjustments too
     const mayCycle = (allowed(who, 'cycle') || (url.searchParams.get('inventory') === '1' && allowed(who, 'inventory'))) && features().cycle;
     const mayFull = ['dashboard', 'full', 'inventory', 'teams', 'front', 'missing'].some((k) => allowed(who, k));
@@ -1443,13 +1444,13 @@ async function handleAdmin(req, res, url, m) {
     const body = await readJson(req);
     const to = otherSystems().find((s) => s.name === String(body.to || '').toUpperCase());
     if (!to) throw httpError(404, `there is no system called ${body.to}`);
-    if (!systemsFor(whoNow).some((s) => s.name === to.name)) throw httpError(403, `this login may not use ${to.name} - an admin can give it under Settings → Site & systems → Systems`);
+    if (!systemsFor(whoNow).some((s) => s.name === to.name)) throw httpError(403, `this login may not use ${to.name} - an admin can give it under Settings → Site → Systems`);
     // the way home is just the home's own address: the browser still has its sign-in there
     if (selfSystem().role === 'linked') {
       if (isOwnAddress(to.url, req)) throw httpError(409, `${to.name}'s address on this system is this system's own address (${to.url}), so there is nowhere to go back to. On this service in Railway, set SYSTEM_HOME_URL to ${to.name}'s address and redeploy.`);
       return sendJson(req, res, 200, { url: to.url + (/^\/[a-z]*(#[\w-]*)?$/.test(String(body.path || '')) ? body.path : '/admin'), to: to.name });
     }
-    if (isOwnAddress(to.url, req)) throw httpError(409, `${to.name} is listed with this system's own address (${to.url}) - put ${to.name}'s address in Settings → Site & systems → Systems.`);
+    if (isOwnAddress(to.url, req)) throw httpError(409, `${to.name} is listed with this system's own address (${to.url}) - put ${to.name}'s address in Settings → Site → Systems.`);
     const t = makeHandoff(to.name, { user: whoNow, path: body.path });
     audit(actor, `switched to ${to.name}`, to.url);
     return sendJson(req, res, 200, { url: t.url, to: to.name });
@@ -1894,7 +1895,7 @@ async function handleAdmin(req, res, url, m) {
     audit(actor, 'took a backup', `${b.name} (${Math.round(b.bytes / 1024)} KB)`);
     return sendJson(req, res, 200, b);
   }
-  // the site's settings, checked against what a count day needs (Settings → Count setup)
+  // the site's settings, checked against what a count day needs (Settings → Count rules)
   if (p === '/api/admin/readiness' && method === 'GET') {
     if (whoNow.role !== 'admin') throw httpError(403, 'only an admin can see the count-day check');
     return sendJson(req, res, 200, readiness(url.searchParams.get('session')));
@@ -2142,6 +2143,22 @@ async function handleAdmin(req, res, url, m) {
     audit(actor, 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);
     return sendJson(req, res, 200, made);
   }
+  // a list out again: every bin on it, or only the ones that did not come out clean
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/again$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const made = sendAgain(m[1], m[2], { only: body.only === 'differ' ? 'differ' : 'all', team: body.team || '' });
+    audit(actor, 'sent a cycle count list out again', `${made.batch.name}: ${made.created} bins`, m[1]);
+    return sendJson(req, res, 200, made);
+  }
+  // bins to fill a new list from: counted longest ago, or the last differences
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/suggest$/)) && method === 'GET') {
+    const q = url.searchParams;
+    return sendJson(req, res, 200, suggestBins(m[1], { by: q.get('by') || 'stale', days: q.get('days'), limit: q.get('limit'), aisle: q.get('aisle') || '' }));
+  }
+  // how accurate the lists came out, list by list
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/accuracy$/)) && method === 'GET') {
+    return sendJson(req, res, 200, accuracyTrend(m[1], { limit: url.searchParams.get('limit') }));
+  }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/results(\.csv)?$/)) && method === 'GET') {
     const r = listResults(m[1], m[2]);
     if (!m[3]) return sendJson(req, res, 200, r);
@@ -2287,7 +2304,7 @@ async function handleAdmin(req, res, url, m) {
     return sendJson(req, res, 200, getGuide(m[1], m[2], { admin: whoNow && whoNow.role === 'admin' }));
   }
 
-  // --- the logo (Settings → Site & systems)
+  // --- the logo (Settings → Site)
   if (p === '/api/admin/logo' && method === 'GET') return sendJson(req, res, 200, branding());
   if (p === '/api/admin/logo' && method === 'POST') {
     const body = await readJson(req);
@@ -2458,6 +2475,10 @@ async function handleAdmin(req, res, url, m) {
     const out = markEntered(m[1], { ...body, actor });
     audit(actor, body.on === false ? 'unmarked adjustments as entered in the ERP' : 'marked adjustments as entered in the ERP', `${body.on === false ? out.unmarked : out.marked} pallet(s)${body.note ? ' - ' + String(body.note).slice(0, 120) : ''}`, m[1]);
     return sendJson(req, res, 200, out);
+  }
+  // Needs you now: what on this count is waiting on a person, for the strip on the dashboard
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/needs$/)) && method === 'GET') {
+    return sendJson(req, res, 200, needsYou(m[1]));
   }
   // Inventory Control: where the count stands, for the people who turn it into stock
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/inventory-control$/)) && method === 'GET') {

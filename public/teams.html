@@ -198,18 +198,6 @@
       </div>
     </div>
 
-    <div class="card" id="planCard" data-kind="plan" data-fold>
-      <h2>Counting plan <span class="muted">which team takes which aisle, for a count</span></h2>
-      <div class="hint" style="margin-top:0">One row per aisle, in the order each team should count it, with the levels their equipment reaches. Optional — aisles can be queued by hand under Dashboard → Team plan, or spread out with Auto-assign.</div>
-      <div class="inline" style="margin-top:12px">
-        <div class="auto"><label for="fPlanSession">For the count</label><select id="fPlanSession"></select></div>
-        <div><label for="fFile-plan">CSV or Excel file</label><input type="file" id="fFile-plan" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
-        <div class="auto"><label class="cb"><input type="checkbox" id="fReplace-plan"> Replace what is there</label></div>
-        <div class="auto"><button class="primary fit" id="btnUpload-plan">Upload</button></div>
-      </div>
-      <div class="colguide" id="colGuide-plan"></div>
-      <div class="feedback" id="uploadMsg-plan"></div>
-    </div>
       </div>
 
       <div data-sub="people" data-sub-label="Employees">
@@ -286,7 +274,7 @@
         <div class="auto"><label for="fPeopleTeam">Team</label><select id="fPeopleTeam" class="sm"><option value="">Anyone</option><option value="none">Not on a team</option></select></div>
       </div>
       <div class="feedback" id="peopleMsg"></div>
-      <div class="scroll" style="margin-top:12px"><table id="peopleTable"></table></div>
+      <div class="scroll" style="margin-top:12px"><table id="peopleTable" data-tools="sort"></table></div>
     </div>
       </div>
 

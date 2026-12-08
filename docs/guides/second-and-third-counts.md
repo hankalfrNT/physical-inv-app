@@ -1,6 +1,6 @@
 # How to — Second and third counts
 
-**Role:** Supervisors and inventory control  **Login profile:** any login with the Dashboard and *Queue aisles, raise second counts* (Count supervisor, Supervisor, Admin); exports need *Downloads*  **Pages:** Dashboard → Second counts, Settings → Count setup, the scanner  **Functions:** raising, assigning and finishing second and third counts; the side-by-side export
+**Role:** Supervisors and inventory control  **Login profile:** any login with the Dashboard and *Queue aisles, raise second counts* (Count supervisor, Supervisor, Admin); exports need *Downloads*  **Pages:** Inventory Control → Second counts, Settings → Count rules, the scanner  **Functions:** raising, assigning and finishing second and third counts; the side-by-side export
 
 A count is only as good as the numbers nobody checked. A **second count** sends a different team
 back to a bin whose first count disagrees with the inventory report. A **third count** settles a
@@ -30,13 +30,13 @@ counts side by side.
 - If the second count agrees with **neither** the first count nor the report, nobody knows which is
   right. With **Third count** on, the bin goes back a **third** time, to a team that did neither,
   and the third count stands.
-- **Dashboard → Second counts** lists every one; work the list to zero before the count is closed.
+- **Inventory Control → Second counts** lists every one; work the list to zero before the count is closed.
 - **Export 2nd & 3rd counts with the 1st** puts every bin counted again on one Excel row per pallet:
   report, 1st, 2nd, 3rd, final.
 
 ## 2 — Set it up on the count
 
-**Settings → Scanners → This count on the scanners → Second counts.** Do this before the count starts.
+**Settings → Count rules → How this count runs → Second counts.** Do this before the count starts.
 
 ![](../images/guide-third-count-option.png)
 
@@ -65,10 +65,10 @@ Press **Save settings**. A change applies from then on; it does not go back over
    - it is **not on the report**;
    - it was **counted in two bins**;
    - its aisle was **handed back** and the pallet was never seen (*expected pallet not found here*).
-2. **Raise from all variances now** (Dashboard → Second counts) goes through everything that
+2. **Raise from all variances now** (Inventory Control → Second counts) goes through everything that
    disagrees right now. It leaves alone pallets in aisles nobody has counted yet — mid-count they
    are not missing, just not reached — and says how many it skipped and why.
-3. **By hand.** Dashboard → Second counts: type a **Bin** (or a **Pallet ID** — its bin is found for
+3. **By hand.** Inventory Control → Second counts: type a **Bin** (or a **Pallet ID** — its bin is found for
    you), a **Note** if you like, optionally a **Team**, and press **Request second count**.
 
 A bin has one open second count at a time; asking again says so.
@@ -123,7 +123,7 @@ agrees with neither, a third count of the same bin is raised at once —
 - shown on the gun as **THIRD COUNT · bin …**, counted exactly like a second count;
 - its numbers **stand over both** earlier counts on every report.
 
-**By hand**, option or not: on Dashboard → Second counts, a finished second count that has no third
+**By hand**, option or not: on Inventory Control → Second counts, a finished second count that has no third
 count has a **3rd count** button. It is raised for a third team the same way.
 
 **Giving it to a team.** Type a team in its **Team** box and press Enter. A third count you hand to
@@ -132,11 +132,11 @@ neither count. With only two teams on the count, hand it to one by name.
 
 ![](../images/guide-dashboard-third-count.png)
 
-*Dashboard → Second counts: a third count is marked **3rd count**, with both earlier teams (1st · 2nd), and the **3rd count** column shows what it found. The finished second count above it no longer has a 3rd count button: it has one.*
+*Inventory Control → Second counts: a third count is marked **3rd count**, with both earlier teams (1st · 2nd), and the **3rd count** column shows what it found. The finished second count above it no longer has a 3rd count button: it has one.*
 
 ## 7 — On the dashboard: work them to zero
 
-**Dashboard → Second counts** has every task. The tab shows how many are open from anywhere on the
+**Inventory Control → Second counts** has every task. The tab shows how many are open from anywhere on the
 dashboard. The same tab is under **Inventory Control** in the sidebar, beside Adjustments and
 Reports, with an **Overview** in front — how many are still open, and whether the final report
 can be filed yet.
@@ -180,7 +180,7 @@ known-wrong numbers in it, and **Final report** is not offered while one is open
 
 When one team does all the second counts — inventory control's, say:
 
-1. **Settings → Scanners → This count on the scanners → Second counts**: tick **Send them all to team** and
+1. **Settings → Count rules → How this count runs → Second counts**: tick **Send them all to team** and
    type the team number (*90*). **Save settings**.
 2. Every new second count is given to that team, and the open ones nobody had yet go to it at once.
    Its guns have them all; the other teams' guns are offered none.
@@ -213,7 +213,7 @@ handed out stay where they are (hand them back to *any team* with the bar if you
 
 ## 8 — Export the 2nd and 3rd counts with the 1st
 
-**Dashboard → Second counts → ⬇ Export 2nd & 3rd counts with the 1st (Excel).**
+**Inventory Control → Second counts → ⬇ Export 2nd & 3rd counts with the 1st (Excel).**
 
 1. Leave **Aisle** blank for every aisle, or type one (*F04*) for that aisle alone.
 2. Press the button. An Excel workbook downloads: *Summary* and *Side by side*.
@@ -243,7 +243,7 @@ count has not been done.
 **Summary** — how many bins were counted again, how many had a third count, how many are still
 being counted, and how each was settled.
 
-The same sheet is in **Dashboard → Reports → Export everything** as *Counts side by side*. The
+The same sheet is in **Inventory Control → Reports → Export everything** as *Counts side by side*. The
 pallet report also keeps the earlier counts: *first count qty*, and *second count qty* when a
 third count stands.
 
@@ -251,7 +251,7 @@ third count stands.
 
 | You see | What it means | What to do |
 |---|---|---|
-| No second counts at all | No inventory report, or *Raise them automatically* is off | Upload the report (Settings → Count setup); tick it, or press **Raise from all variances now** |
+| No second counts at all | No inventory report, or *Raise them automatically* is off | Upload the report (Settings → Count rules); tick it, or press **Raise from all variances now** |
 | Hundreds of second counts | The thresholds are at 0 | Set *Over N units / %* and a *Cap* (section 2) |
 | A second count agreed with neither, and no third count came | *Third count* is off on this count, or its lines have not reached the server yet | Tick the option, or press **3rd count** on the row |
 | A third count nobody can take | Every team on the count did one of the first two counts | Type a team in its **Team** box: a third count you assign is theirs |

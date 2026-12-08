@@ -10,7 +10,7 @@
  * queued reports through.
  */
 import { chromium } from 'playwright-core';
-import { signIn } from './helpers.mjs';
+import { signIn, more } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -85,7 +85,7 @@ await gun.fill('#fTeam', '1'); await gun.press('#fTeam', 'Enter');
 await gun.fill('#fEmployee', 'E1'); await gun.press('#fEmployee', 'Enter');
 await gun.click('#btnStart');
 await gun.waitForSelector('#scrScan.active', { timeout: 8000 });
-await gun.click('#btnIssue'); await gun.waitForTimeout(600);
+await more(gun, '#btnIssue'); await gun.waitForTimeout(600);
 const kinds = await gun.$$eval('#issueKinds button', (bs) => bs.map((b) => b.textContent));
 check('The gun offers the edited list', kinds.length === 4 && kinds.includes('Wrong label on the pallet') && !kinds.includes('Damaged product'), kinds.join(' | '));
 await gun.click('#issueKinds button:has-text("Wrong label")'); await gun.waitForTimeout(200);
@@ -106,7 +106,7 @@ check('…and the gun goes back to counting', await gun.isVisible('#scrScan'));
 let list = await get(`/api/admin/sessions/${sid}/fixlist`);
 const leaning = list.rows.find((x) => x.reason === 'Leaning or unstable');
 check('On the fix list, against the bin scanned', leaning && leaning.bin === 'F01A002' && leaning.confirmed === 'F01A002' && leaning.confirmed_as === 'bin' && leaning.confirmed_how === 'scanned', JSON.stringify(leaning));
-await gun.click('#btnIssue'); await gun.waitForTimeout(400);
+await more(gun, '#btnIssue'); await gun.waitForTimeout(400);
 await gun.click('#issueKinds button:has-text("Something else")'); await gun.waitForTimeout(200);
 await gun.click('#issueReasons button:has-text("Light out")'); await gun.waitForTimeout(400);
 check('"Something else" is sent on the tap, no scan asked', /On the fix list/.test(await gun.textContent('#issueMsg')) && !(await gun.isVisible('#issueConfirm')));
@@ -115,7 +115,7 @@ await ctx.close();
 /* ---- the dashboard's fix list says what was scanned */
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on('pageerror', (e) => errors.push('admin: ' + e.message));
-await page.goto(`${BASE}/admin`);
+await page.goto(`${BASE}/inventory`);
 await signIn(page);
 await page.evaluate((id) => window.appApi.pickSession && window.appApi.pickSession(id), sid); await page.waitForTimeout(1200);
 await page.evaluate(() => window.appApi.showSub('reports')); await page.waitForTimeout(1200);

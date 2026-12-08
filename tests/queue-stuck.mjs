@@ -7,6 +7,7 @@
  * gun says that reopening the count lets it in, and it sends once it is open.
  */
 import { chromium } from 'playwright-core';
+import { more } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -72,7 +73,7 @@ await gun.click('#btnCount'); await gun.waitForSelector('#scrScan.active'); awai
 await offline();
 await countBin(0);
 check('A line counted with no signal waits on the gun', /1 queued/.test(await chip()), await chip());
-await gun.click('#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
+await more(gun, '#btnHistory'); await gun.waitForSelector('#scrHistory.active'); await gun.waitForTimeout(300);
 await gun.locator('#historyList .item', { hasText: 'Q01A001' }).locator('button').click(); await gun.waitForTimeout(700);
 await age();
 await online();

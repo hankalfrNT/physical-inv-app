@@ -504,12 +504,12 @@ function featureChecks(s, lines) {
   if (s.ask_lot) checks.push({ key: 'lot', label: 'Count a pallet with its lot code (lot codes are on)', done: lines.some((l) => l.lot) });
   if (s.ask_expiry) checks.push({ key: 'expiry', label: 'Enter a best-before date (best-before is on)', done: lines.some((l) => l.expiry) });
   if (s.require_approval) {
-    checks.push({ key: 'approve', label: 'Approve or reject an adjustment — Dashboard → Adjustments (approvals are on)',
+    checks.push({ key: 'approve', label: 'Approve or reject an adjustment — Inventory Control → Adjustments (approvals are on)',
       done: db.prepare("SELECT 1 FROM adjustments WHERE session_id = ? AND status IN ('approved', 'rejected')").get(id) != null });
   }
   if (s.auto_recount) {
     // raised for another team: the crew that made the first count is never offered the second
-    checks.push({ key: 'secondAuto', label: 'See a second count the gun raised from your own count — Dashboard → Second counts (auto second counts are on)',
+    checks.push({ key: 'secondAuto', label: 'See a second count the gun raised from your own count — Inventory Control → Second counts (auto second counts are on)',
       done: db.prepare("SELECT 1 FROM recounts WHERE session_id = ? AND source = 'auto' AND bin NOT LIKE 'F03%'").get(id) != null });
   }
   return { checks, counts };
@@ -617,7 +617,7 @@ export function practiceOptions(sessionId) {
     needs: {
       askLot: need(lots, 'a lot code', 'Lot'),
       askExpiry: need(dates, 'a best-before date', 'Best Before'),
-      requireApproval: { ok: true, text: 'Count a pallet short or over, then approve or reject it under Dashboard → Adjustments.' },
+      requireApproval: { ok: true, text: 'Count a pallet short or over, then approve or reject it under Inventory Control → Adjustments.' },
     },
   };
 }
@@ -937,7 +937,7 @@ function modeChecks(s) {
     const tasks = db.prepare("SELECT status, source FROM recounts WHERE session_id = ? AND bin LIKE 'F03%'").all(s.id);
     checks.push({ key: 'second', label: 'Do a second count another crew’s count raised — My aisle → Start second counts',
       done: tasks.some((t) => t.source === 'auto' && t.status === 'done') });
-    checks.push({ key: 'secondRaise', label: 'Raise a second count by hand — Dashboard → Second counts → Request second count',
+    checks.push({ key: 'secondRaise', label: 'Raise a second count by hand — Inventory Control → Second counts → Request second count',
       done: tasks.some((t) => t.source === 'manual') });
     checks.push({ key: 'secondAll', label: 'Work the second counts down to none open',
       done: tasks.length > 0 && tasks.every((t) => t.status === 'done') && tasks.some((t) => t.source === 'manual') });

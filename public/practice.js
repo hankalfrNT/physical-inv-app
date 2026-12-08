@@ -1,5 +1,5 @@
 /* Practice data: every login's runs in the Testing Suite, in one place, for
-   an admin. The Testing Suite itself shows a person their own practice and
+   an admin - a card at the foot of the Testing Suite, shown to admins only. The Testing Suite itself shows a person their own practice and
    nobody else's; here the admin sees who has practiced, what each person
    tried and how far they got, can export one person's lot, or take it away
    so they start fresh. Practice counts are never in a dashboard's picker. */
@@ -13,10 +13,7 @@
   const open = new Set();              // the runs opened out to their things tried
   let who = '';
 
-  function show(which) {
-    $('scrLogin').classList.toggle('active', which === 'login');
-    $('scrMain').classList.toggle('active', which === 'main');
-  }
+  if (!$('practiceDataCard')) return;
 
   const when = (iso) => (iso ? new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
   const ago = (iso) => {
@@ -173,11 +170,18 @@
   $('fPdCurrent').onchange = () => render();
   $('btnPdRefresh').onclick = () => refresh().catch((err) => msg($('pdMsg'), 'err', err.message));
 
+  // the Testing page signs in and shows itself; this card is only there for an admin
+  const isAdmin = () => !!(api.me && api.me.role === 'admin');
   document.addEventListener('auth', (e) => {
-    if (!e.detail) return show('login');
-    show('main');
+    const card = $('practiceDataCard');
+    card.hidden = !e.detail || !isAdmin();
+    if (card.hidden) return;
     refresh().catch((err) => msg($('pdMsg'), 'err', err.message));
+    // the old Practice data page sends its visitors here, to this card
+    if (new URLSearchParams(location.search).get('show') === 'practice') {
+      if (api.unfold) api.unfold(card);
+      setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    }
   });
-  document.addEventListener('DOMContentLoaded', () => { api.start().catch(() => show('login')); });
-  setInterval(() => { if (api.token && !document.hidden) refresh().catch(() => {}); }, 30000);
+  setInterval(() => { if (api.token && !document.hidden && isAdmin() && !$('practiceDataCard').hidden) refresh().catch(() => {}); }, 30000);
 })();

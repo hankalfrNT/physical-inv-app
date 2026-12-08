@@ -75,12 +75,12 @@ A count compares the floor with a report. If the report is wrong, every variance
    - **a cap** on second counts;
    - **Send them all to team** …: when your team does the second counts, every new one is given to
      your team number (a bin your team counted first still goes to another team). When you are
-     swamped, Dashboard → Second counts → **Hand open second counts from … to team …** passes some on;
+     swamped, Inventory Control → Second counts → **Hand open second counts from … to team …** passes some on;
    - **Third count when the second settles nothing**: a bin whose second count agrees with neither
      the first count nor the report is counted a third time, by a team that did neither, and the third
      count stands. Recommended for a wall-to-wall that goes to the ERP;
    - **Adjustments need approval**, and its own threshold under which a difference goes through as **AUTO** without a signature. Decide this before the count: switching it on afterwards is allowed but means signing everything at once.
-5. **Agree the reason codes** (*Settings → Integrations → Adjustment reasons*). They are what
+5. **Agree the reason codes** (*Settings → Connections → Adjustment reasons*). They are what
    you will pick for every approval and what the ERP file carries. Match them to the ERP's own
    list.
 6. **Ask for a trial run** if the team is new. A trial counts for real on the dashboard and is
@@ -98,7 +98,7 @@ You are not running the floor, but the numbers start to tell you things from the
 - **Pallet report → Hide matching pallets** is the live exception list. Early in a count most
   rows are `MISSING` only because nobody has reached the aisle yet; tick **Hide missing** and
   read the rest: `QTY VARIANCE`, `WRONG BIN`, `NOT IN MASTER`, `COUNTED TWICE`.
-- **Second counts** (Dashboard → Second counts) shows what the thresholds are raising. If the
+- **Second counts** (Inventory Control → Second counts) shows what the thresholds are raising. If the
   list is hundreds deep after one aisle, the thresholds are too tight: ask for them to be
   raised now, not at the end.
 - **Lot / date problems only** on the pallet report catches a wrong lot or an expired date
@@ -114,7 +114,7 @@ count can change the number, and a changed number clears its approval.
 
 When the floor reports every aisle handed back and *Progress* shows every bin with a count:
 
-1. **Second counts to zero.** Dashboard → Second counts must show nothing open. (Practice this
+1. **Second counts to zero.** Inventory Control → Second counts must show nothing open. (Practice this
    first: Testing Suite → What to practice → **Second counts** — another crew's aisle comes back
    to your gun, and one bin is yours to raise by hand.) A count
    closed with open second counts has known-wrong numbers in it. You can raise more by hand
@@ -143,7 +143,7 @@ When the floor reports every aisle handed back and *Progress* shows every bin wi
 
 ## 5 — Approving the adjustments
 
-**Dashboard → Adjustments.** Only on a count with *Adjustments need approval* on; with it off
+**Inventory Control → Adjustments.** Only on a count with *Adjustments need approval* on; with it off
 the tab says so and every difference goes to the ERP file as it stands.
 
 The **Positive and negative** tiles at the top are the two numbers the business asks first:
@@ -174,14 +174,14 @@ What the app guarantees, so you can rely on it:
 - **MISSING pallets join the list when the count is closed.** Plan the close so you are at
   the desk when it happens: that is usually the largest batch of the count.
 
-**Keying into the ERP by hand?** *Dashboard → Adjustments → Entered in the ERP.* Download the
+**Keying into the ERP by hand?** *Inventory Control → Adjustments → Entered in the ERP.* Download the
 **ERP worksheet**, key from it, fill its **In ERP** column as you go (a *yes*, an *x*, a date or
 your initials; *no* takes a mark off; blank leaves it) and **upload it back** — or tick lines in
 the table and **Mark as entered**. Nothing gets keyed twice: the column shows who entered what
 and when, **Hide lines already in the ERP** leaves only what is still to key, and a line counted
 again after it was entered is tagged **changed** with the number the ERP was given.
 
-**Aisle by aisle?** *Dashboard → Adjustments → ERP upload, an aisle at a time.* Each aisle's row
+**Aisle by aisle?** *Inventory Control → Adjustments → ERP upload, an aisle at a time.* Each aisle's row
 says how much of it is counted, how much differs, how much is uploaded and what is still being
 counted. **⬇ Excel** gives every pallet in the aisle — the report, the latest count, the
 adjustment — with an **Uploaded to ERP** column: fill it in as the lines go into the ERP and
@@ -194,14 +194,14 @@ and write **again** in its cell. Step by step: [the ERP upload guide](../guides/
 Every download on the Dashboard is a function of your profile (*Downloads and printouts*).
 Each file is for a different reader.
 
-**Filed as the count goes** — Dashboard → Reports. Every aisle a team hands back is written to
+**Filed as the count goes** — Inventory Control → Reports. Every aisle a team hands back is written to
 disk at once as CSV files (its count lines, pallets, bins, second counts, fix-list items), one
 folder per hand-back, listed on the card with download links. A count that stops halfway has
 every finished aisle on disk. **Final report** files every sheet of Export everything the same
 way; the button is on only when every bin has a count and no second count is open, and the card
 says what is still missing until then. File it after the close as the record of the count.
 
-**Export everything (Excel)** — Dashboard → Reports. One workbook, every table the app keeps
+**Export everything (Excel)** — Inventory Control → Reports. One workbook, every table the app keeps
 for this count, in words a person can read. This is the record: the file for the auditor, the
 finance team and the shared drive. Its sheets:
 
@@ -238,7 +238,7 @@ The ERP file names itself that way already.
 
 ## 7 — The ERP file
 
-**Settings → Integrations → Send to the ERP.** This card is on the Settings page, which the
+**Settings → Connections → Send to the ERP.** This card is on the Settings page, which the
 *Inventory control* profile does not open. Two ways to work it:
 
 - sit with the admin or supervisor while they produce it, with you reading the preview; or
@@ -290,8 +290,8 @@ Keep, per count, in the business's document store (not only on the server):
 |---|---|---|
 | The inventory report(s) uploaded | the files you pulled from the systems | what the count was compared against |
 | The upload summaries | screenshot or note from the person who uploaded | merges, duplicates and negatives you accepted |
-| Export everything (Excel) | Dashboard → Reports, after the close | the count itself, every sheet |
-| The ERP file(s) | Settings → Integrations → Send to the ERP | exactly what the ERP was given |
+| Export everything (Excel) | Inventory Control → Reports, after the close | the count itself, every sheet |
+| The ERP file(s) | Settings → Connections → Send to the ERP | exactly what the ERP was given |
 | The log export | Settings → Backups & log → Export the log | who did what, incl. every approval |
 | A database backup | Settings → Backups & log → Back up now, downloaded — or the copy in OneDrive, if the admin connected it | the whole thing, re-loadable |
 
@@ -342,14 +342,14 @@ After the close:
 
 | File | Where | Format | Reader |
 |---|---|---|---|
-| Export everything | Dashboard → Reports | Excel workbook, 14 sheets | auditor, finance, archive |
-| Pallet report | Dashboard → Reports | CSV, as filtered | reconciliation |
-| Count lines | Dashboard → Reports | CSV, every scan | rebuild / audit |
-| Adjustments (positive, negative, all) | Dashboard → Adjustments | CSV | finance sign-off |
-| Second counts | Dashboard → Second counts | CSV | floor follow-up |
-| Fix list, Labels only | Dashboard → Reports → Fix list | CSV | floor walk-round |
-| Count sheet | Dashboard → Reports | printable page | paper fallback |
+| Export everything | Inventory Control → Reports | Excel workbook, 14 sheets | auditor, finance, archive |
+| Pallet report | Inventory Control → Reports | CSV, as filtered | reconciliation |
+| Count lines | Inventory Control → Reports | CSV, every scan | rebuild / audit |
+| Adjustments (positive, negative, all) | Inventory Control → Adjustments | CSV | finance sign-off |
+| Second counts | Inventory Control → Second counts | CSV | floor follow-up |
+| Fix list, Labels only | Inventory Control → Reports → Fix list | CSV | floor walk-round |
+| Count sheet | Inventory Control → Reports | printable page | paper fallback |
 | Cycle count results | Cycle counts → Results (if given) | CSV, one list | auditors |
-| ERP file, per layout and system | Settings → Integrations (admin) | CSV in the ERP's columns | the ERP |
+| ERP file, per layout and system | Settings → Connections (admin) | CSV in the ERP's columns | the ERP |
 | Log | Settings → Backups & log (admin) | CSV | auditor |
 | Database backup | Settings → Backups & log (admin) | `.db` file | disaster recovery |

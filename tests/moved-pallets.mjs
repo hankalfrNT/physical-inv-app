@@ -88,7 +88,7 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('dialog', (dd) => dd.accept());
-await page.goto(`${BASE}/admin#reports`);
+await page.goto(`${BASE}/inventory#reports`);
 await signIn(page);
 await expandSubTabs(page);
 await pickSession(page, S);
@@ -97,7 +97,7 @@ check('Reports → Found in a different bin: the two moves, with where the repor
 check('…the numbers: how many, how many with the same quantity, and the aisles they were found in', /1/.test(clean(await page.textContent('#movedStats'))) && /Found in: F01 \(1\) · F02 \(1\)/.test(clean(await page.textContent('#movedAisles'))), clean(await page.textContent('#movedAisles')));
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExportMoved')]);
 check('…and the CSV button downloads it', /found-in-a-different-bin/.test(dl.suggestedFilename()), dl.suggestedFilename());
-await page.goto(`${BASE}/settings#gun`); await page.waitForSelector('#sessionPick .sess-btn, #fSessionPick'); await pickSession(page, S); await page.waitForSelector('#fRecountWrongBin'); await page.waitForTimeout(600);
+await page.goto(`${BASE}/settings#start`); await page.waitForSelector('#sessionPick .sess-btn, #fSessionPick'); await pickSession(page, S); await page.waitForSelector('#fRecountWrongBin'); await page.waitForTimeout(600);
 check('Settings → Scanners: the bin check and the second-count option, read back from the count', (await page.inputValue('#fBinMode')) === 'warn' && !(await page.isChecked('#fRecountWrongBin')));
 await page.selectOption('#fBinMode', 'strict'); await page.check('#fRecountWrongBin'); await page.click('#btnSaveSettings'); await page.waitForTimeout(900);
 const row = (await get('/api/admin/sessions')).find((x) => x.id === S);

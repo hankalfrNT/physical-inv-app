@@ -1,6 +1,6 @@
 # How to — LIVE and TEST: switching, logins and scanners
 
-**Role:** Admins, and anyone who uses the TEST system  **Login profile:** *Admin* to set it up; any login with TEST ticked to use it  **Pages:** Settings → Site & systems, Settings → Logins, the sidebar, the scanner  **Functions:** linking TEST to LIVE, who may use each, copying logins from TEST, switching on the office pages and on the guns
+**Role:** Admins, and anyone who uses the TEST system  **Login profile:** *Admin* to set it up; any login with TEST ticked to use it  **Pages:** Settings → Site, Settings → Logins & access, the sidebar, the scanner  **Functions:** linking TEST to LIVE, who may use each, copying logins from TEST, switching on the office pages and on the guns
 
 **TEST** is the app deployed a second time with its own database: the place to try new code, new
 settings or a practice count on real guns without touching the live stock. **LIVE** is the home:
@@ -36,11 +36,11 @@ set three variables and redeploy:
 |---|---|
 | `SYSTEM_NAME` | `TEST` |
 | `SYSTEM_HOME_URL` | LIVE's address, nothing after it — `https://full-harvest-inv-prod.up.railway.app` |
-| `SYSTEM_LINK_KEY` | LIVE's link key: on LIVE, **Settings → Site & systems → Systems → The link key → Copy**. Paste it with no spaces or quotes |
+| `SYSTEM_LINK_KEY` | LIVE's link key: on LIVE, **Settings → Site → Systems → The link key → Copy**. Paste it with no spaces or quotes |
 
 LIVE has **no** `SYSTEM_HOME_URL` — that is what makes it the home.
 
-**On LIVE**, *Settings → Site & systems → Systems*:
+**On LIVE**, *Settings → Site → Systems*:
 
 1. **Add a system**: name **TEST**, TEST's Railway address, a color (orange).
 2. Under **On the scanners**, choose where the guns count:
@@ -59,7 +59,7 @@ LIVE has **no** `SYSTEM_HOME_URL` — that is what makes it the home.
 
 ## 3 — Who may use TEST
 
-**Settings → Logins → Supervisor logins**, the **Systems** column:
+**Settings → Logins & access → Supervisor logins**, the **Systems** column:
 
 ![](../images/guide-logins-systems.png)
 
@@ -74,7 +74,7 @@ LIVE has **no** `SYSTEM_HOME_URL` — that is what makes it the home.
 
 If people were set up on TEST before it was linked, bring them over instead of making them again.
 
-1. On LIVE: **Settings → Logins → Copy logins from TEST**.
+1. On LIVE: **Settings → Logins & access → Copy logins from TEST**.
 2. LIVE asks TEST (signed with the link key) for its logins and lists them first — nothing is
    copied by looking:
 
@@ -138,8 +138,8 @@ switches.
 | Switching to TEST fails | The link is not set up right | On LIVE, **Check the link** on the TEST row and do what it says |
 | *…refuses a hand-off… link key* | The two hold different keys | Copy LIVE's key into TEST's `SYSTEM_LINK_KEY` (no spaces, no quotes), redeploy |
 | *calls itself DEV, but it is listed here as TEST* | The names differ | Set `SYSTEM_NAME=TEST` on TEST, or rename the row on LIVE |
-| *this login may not use TEST* | TEST is not ticked for that login | Settings → Logins → Systems column |
-| No *Switch to…* in the sidebar | No other system is listed, or this login has none ticked | Settings → Site & systems → Systems; Settings → Logins |
+| *this login may not use TEST* | TEST is not ticked for that login | Settings → Logins & access → Systems column |
+| No *Switch to…* in the sidebar | No other system is listed, or this login has none ticked | Settings → Site → Systems; Settings → Logins & access |
 | The gun shows no *System* row | *On the scanners* is LIVE only, or TEST only | Choose **LIVE and TEST** on LIVE's Systems card and save |
 | A gun goes to TEST (or back to LIVE) by itself | *On the scanners* is one system only | As meant. Choose **LIVE and TEST** to let the guns switch |
 | The gun says *the scanners are on TEST now* and will not sign on | TEST only is chosen, and its counts are still sending | Get it into Wi-Fi; it goes when they have sent |

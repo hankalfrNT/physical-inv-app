@@ -23,8 +23,8 @@ control's.
 ## 1 — The day before
 
 1. Open the **Dashboard** and pick the count in the header. If it is not there, it has not
-   been created: ask the admin (*Settings → Count setup → Count session*).
-2. Check **Settings → Count setup → Guided setup** with the admin, or ask them to: it
+   been created: ask the admin (*Settings → Count rules → This count*).
+2. Check **Settings → Count rules → Guided setup** with the admin, or ask them to: it
    lists what the count still needs, worked out from the data. Red is required, amber is
    wanted. You need at least the **bin list**, the **scanners** and a **counting plan**; the
    **inventory report** is what makes second counts and variances possible; **racking
@@ -36,7 +36,7 @@ control's.
 4. Spend twenty minutes on the **Testing Suite** with anyone new: it is the real gun on a
    practice count, with a sheet of things to try. *What to practice* also sets up a cycle
    count, a pallet move and a Not in Location run.
-5. Print the **count sheet** for one aisle (Dashboard → Reports) and keep it in the office: it
+5. Print the **count sheet** for one aisle (Inventory Control → Reports) and keep it in the office: it
    is the fallback if a scanner dies.
 
 ## 2 — Teams, crew and the counting plan
@@ -116,7 +116,7 @@ thinks is absurd without typing it twice.
 
 ## 5 — Answering the gun: SOS, stopped scanning, messages
 
-**SOS** (Dashboard → Alerts). A counter pressed SOS and picked a reason: equipment breakdown,
+**SOS** (Dashboard → Alerts & messages). A counter pressed SOS and picked a reason: equipment breakdown,
 need a supervisor, blocked, damage, someone trapped, or one of the site's own. Press **Seen**
 first, before you move: the gun tells the counter help is coming. **Close** it when it is
 dealt with, with the outcome. With a Teams channel set the same card lands in Teams; without
@@ -137,7 +137,7 @@ not for anything that needs an answer.
 
 ## 6 — The fix list and the floor
 
-**Dashboard → Reports → Fix list** is the walk-round list, and it is yours during the count:
+**Inventory Control → Reports → Fix list** is the walk-round list, and it is yours during the count:
 
 - **Labels that would not scan**: a pallet label (the pallet was counted under the bin's
   name, `NO-LABEL-F01A001-1`) or a rack label (every counter after walks up to that bin).
@@ -151,7 +151,7 @@ downloads as a CSV, and *Labels only* is the relabel list for whoever carries th
 
 ## 7 — Second counts
 
-**Dashboard → Second counts.** A second count is a bin somebody walks back to. They are raised
+**Inventory Control → Second counts.** A second count is a bin somebody walks back to. They are raised
 by the thresholds when a line disagrees with the report, and by you.
 
 - **Request second count** on a bin you want looked at again.
@@ -183,7 +183,7 @@ The floor is finished when:
 - every team has **signed off** on its gun, and the guns are back on charge with signal, so
   nothing is left queued on a device.
 
-Each aisle handed back was filed to disk the moment it came in (Dashboard → Reports → *Filed as
+Each aisle handed back was filed to disk the moment it came in (Inventory Control → Reports → *Filed as
 the count goes*), so nothing counted so far depends on the rest of the day going well.
 
 Tell inventory control the floor is done. They read the reports, approve the adjustments and
@@ -201,7 +201,7 @@ supervisor. Do not create the next count on top of this one; a closed count stay
 | A scan does nothing | DataWedge is not sending ENTER | DataWedge → Basic data formatting → send ENTER |
 | A keypad covers the screen | The Keyboard button was left on | Tap Keyboard again |
 | A team never got a message | Their gun has not synced | *Read by* shows who has; an offline gun gets it next sync |
-| The map is a schematic | No rack drawing on this count | Admin: Scanners → This count on the scanners → Map drawing |
+| The map is a schematic | No rack drawing on this count | Admin: Count rules → How this count runs → Map drawing |
 | A change to the scanner screen has not reached a gun | It lands between pallets, within about half a minute | Wait for the pallet to finish; a new app version needs the green *Update ready* bar tapped |
 | Nobody can sign in to the Dashboard | — | The admin's problem; the guns keep counting offline meanwhile |
 | You do not know what a message means | — | Paste it into **User guide → Ask the guide** |

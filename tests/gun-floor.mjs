@@ -8,6 +8,7 @@
  *   - English and Spanish, switched on the gun and kept.
  */
 import { chromium } from 'playwright-core';
+import { more, offered } from './helpers.mjs';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const results = [];
@@ -67,8 +68,8 @@ const raw = await (await fetch(`${BASE}/api/admin/sessions/${sess.id}/export/cou
 check('The office still gets the SKU on the line, from the report', /FL-1,38,F01A001.*SKU-4120/.test(raw.replace(/"/g, '')) || /SKU-4120/.test(raw), raw.split('\n').find((l) => l.includes('FL-1')));
 
 /* ---------------- a pallet with more than one label: the bin once, each label with its own quantity ---------------- */
-check('At the start of a line there is a button for a pallet with more than one label', await gun.isVisible('#btnMultiLabel') && await gun.isHidden('#btnMultiDone'));
-await gun.click('#btnMultiLabel');
+check('At the start of a line there is a button for a pallet with more than one label', await offered(gun, '#btnMultiLabel') && await gun.isHidden('#btnMultiDone'));
+await more(gun, '#btnMultiLabel');
 check('…which asks for the bin first, whatever the scan order', /Scan the BIN this pallet is in/.test(await gun.textContent('#prompt')) && await gun.isHidden('#btnMultiLabel'), clean(await gun.textContent('#prompt')));
 await scan('F02A001');
 check('…then the first label', /Scan LABEL 1 on this pallet/.test(await gun.textContent('#prompt')), clean(await gun.textContent('#prompt')));
@@ -101,8 +102,8 @@ check('Scanning one of those labels later is caught as already counted', (await 
 await gun.click('#btnOverrideCancel'); await gun.waitForTimeout(300);
 
 /* ---------------- seen late: another label on the pallet just counted ---------------- */
-check('After a line, Another label on the pallet just counted names that pallet', await gun.isVisible('#btnSameLabel') && /FL-4/.test(await gun.textContent('#btnSameLabel')), clean(await gun.textContent('#btnSameLabel')));
-await gun.click('#btnSameLabel'); await gun.waitForTimeout(500);
+check('After a line, Another label on the pallet just counted names that pallet', await offered(gun, '#btnSameLabel') && /FL-4/.test(await gun.textContent('#btnSameLabel')), clean(await gun.textContent('#btnSameLabel')));
+await more(gun, '#btnSameLabel'); await gun.waitForTimeout(500);
 check('…it goes straight to the next label, in that pallet\'s bin, with no bin scan', /Scan LABEL 2 on this pallet/.test(await gun.textContent('#prompt')) && /F02A001/.test(await gun.textContent('#ctx')), clean(await gun.textContent('#prompt')));
 await gun.click('#btnBack'); await gun.waitForTimeout(300);
 check('…and Back puts it away, nothing recorded', /Scan PALLET ID/.test(await gun.textContent('#prompt')) && await gun.isHidden('#btnMultiDone'));
@@ -134,8 +135,8 @@ check('A pallet already counted still asks for a reason', (await screen()) === '
 await gun.click('#btnOverrideCancel'); await gun.waitForTimeout(400);
 
 /* ---------------- a run of empty bins ---------------- */
-check('The pallet step offers "several empty bins in a row"', await gun.isVisible('#btnEmptyRun'));
-await gun.click('#btnEmptyRun'); await gun.waitForTimeout(300);
+check('The pallet step offers "several empty bins in a row"', await offered(gun, '#btnEmptyRun'));
+await more(gun, '#btnEmptyRun'); await gun.waitForTimeout(300);
 check('…which asks for the first empty bin', (await screen()) === 'scrEmptyRun' && /FIRST/.test(await gun.textContent('#erPrompt')));
 const er = async (v) => { await gun.fill('#fEmptyScan', v); await gun.press('#fEmptyScan', 'Enter'); await gun.waitForTimeout(350); };
 await er('F01A001');
@@ -191,7 +192,7 @@ await scan('NEW-99');
 bad = await leftovers();
 check('The yes-or-no question is in Spanish', /¿Contarla de todos modos\?/.test(await gun.textContent('#ovAsk')) && clean(await gun.textContent('#btnOvYes')) === 'SÍ' && bad.length === 0, bad.join(' | '));
 await gun.click('#btnOvNo'); await gun.waitForTimeout(300);
-await gun.click('#btnEmptyRun'); await gun.waitForTimeout(300);
+await more(gun, '#btnEmptyRun'); await gun.waitForTimeout(300);
 bad = await leftovers();
 check('The empty-bin run is in Spanish', /PRIMERA/.test(await gun.textContent('#erPrompt')) && bad.length === 0, bad.join(' | '));
 await gun.click('#btnEmptyRunBack'); await gun.waitForTimeout(300);
@@ -203,7 +204,7 @@ await gun.click('#sosReasons button:has-text("Necesito un supervisor")'); await 
 const alerts = await get(`/api/admin/sessions/${sess.id}/alerts`);
 check('…but what reaches the office stays in English', alerts.alerts.some((a) => a.reason === 'Need a supervisor'), alerts.alerts.map((a) => a.reason).join(','));
 await gun.click('#btnSosBack').catch(() => {}); await gun.waitForTimeout(300);
-await gun.click('#btnHistory'); await gun.waitForTimeout(400);
+await more(gun, '#btnHistory'); await gun.waitForTimeout(400);
 bad = await leftovers();
 check('The history screen is in Spanish', /Conteos recientes/.test(await gun.textContent('.screen.active')) && bad.length === 0, bad.join(' | '));
 await gun.click('#btnHistoryBack'); await gun.waitForTimeout(300);

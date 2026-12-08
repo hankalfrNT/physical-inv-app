@@ -121,8 +121,11 @@ await gun.press('#fScan', 'Enter'); await gun.waitForTimeout(2500);
 {
   await fetch(`${BASE}/api/admin/scanner-prompts`, { method: 'POST', headers: A,
     body: JSON.stringify({ comments: ['Frozen to the rack', 'Shrink wrap torn', 'Blocked by a trailer'], overrides: ['Supervisor on the radio'] }) });
-  // the gun re-reads site settings on its sync tick, so give it one
-  await gun.waitForTimeout(18000);
+  // the gun re-reads site settings on its sync tick (every 20 s, and whenever the
+  // signal comes back), at most once in 15 s: let 15 s pass, then give it a tick
+  await gun.waitForTimeout(16000);
+  await gun.evaluate(() => window.dispatchEvent(new Event('online')));
+  await gun.waitForTimeout(2500);
   const p5 = pallets.filter((c) => /^F01/.test(c[5] || ''))[4];
   await countOne(p5);
   const chips = await gun.$$eval('#commentChips .chip-btn', (b) => b.map((x) => x.textContent));

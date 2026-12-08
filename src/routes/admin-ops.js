@@ -68,12 +68,15 @@ export function makeBackup(reason = 'manual') {
     target = join(BACKUP_DIR, name);
   }
   db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+  // what went into it, read in the same breath: what the check holds it to
+  const expected = liveRows();
+  try { writeFileSync(join(BACKUP_DIR, `${name}.rows.json`), JSON.stringify(expected)); } catch { /* checked without it */ }
   prune();
   const s = statSync(target);
   const made = { name, bytes: s.size, at: s.mtime.toISOString(), reason };
   for (const fn of listeners) setImmediate(() => { try { fn(made); } catch { /* a listener's trouble is its own */ } });
   // a backup nobody has opened is a hope: open it, once the request that asked for it is answered
-  setImmediate(() => { try { checkBackup(name); } catch (err) { console.warn('[backup] check failed:', err.message); } });
+  setImmediate(() => { try { checkBackup(name, { expected }); } catch (err) { console.warn('[backup] check failed:', err.message); } });
   return made;
 }
 
@@ -83,13 +86,20 @@ export function makeBackup(reason = 'manual') {
    database has rows in them: the counts, and what they were counted against. */
 const MUST_HAVE = ['sessions', 'counts', 'locations', 'pallets', 'recounts', 'users', 'settings'];
 const checkFile = (name) => join(BACKUP_DIR, `${name}.check.json`);
+const rowsFile = (name) => join(BACKUP_DIR, `${name}.rows.json`);
+function liveRows() {
+  const out = {};
+  for (const t of MUST_HAVE) { try { out[t] = db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch { /* no such table */ } }
+  return out;
+}
 
 /**
  * Open a backup the way a restore would - on its own, read-only - and check
- * it: SQLite's own integrity check, every table the app has, and rows where
- * the live database has rows. The answer is kept beside the file.
+ * it: SQLite's own integrity check, every table the app has, and the same rows
+ * as the database had the moment the backup was taken (kept beside it then).
+ * The answer is kept beside the file too.
  */
-export function checkBackup(name) {
+export function checkBackup(name, { expected = null } = {}) {
   const path = backupPath(name);
   if (!path || !existsSync(path)) throw Object.assign(new Error('no such backup'), { status: 404 });
   const problems = [];
@@ -103,11 +113,13 @@ export function checkBackup(name) {
     const ours = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name);
     const missing = ours.filter((t) => !theirs.has(t));
     if (missing.length) problems.push(`tables missing: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}`);
+    let want = expected;
+    if (!want) { try { want = JSON.parse(readFileSync(rowsFile(name), 'utf8')); } catch { want = null; } }
     for (const t of MUST_HAVE) {
       if (!theirs.has(t)) continue;
       rows[t] = copy.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n;
-      const live = db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n;
-      if (live > 0 && rows[t] === 0) problems.push(`${t}: empty in the backup, ${live} rows live`);
+      // held to what was there when it was taken; a backup from before that was recorded is not compared
+      if (want && want[t] != null && rows[t] !== want[t]) problems.push(`${t}: ${rows[t]} rows in the backup, ${want[t]} when it was taken`);
     }
   } catch (err) {
     problems.push(`would not open: ${err.message}`);
@@ -129,6 +141,7 @@ function prune() {
   for (const f of files.slice(KEEP)) {
     try { unlinkSync(join(BACKUP_DIR, f.name)); } catch { /* it may already be gone */ }
     try { unlinkSync(checkFile(f.name)); } catch { /* never checked */ }
+    try { unlinkSync(rowsFile(f.name)); } catch { /* none kept */ }
   }
 }
 

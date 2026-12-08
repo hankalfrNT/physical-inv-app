@@ -6,13 +6,15 @@
  * page needs. Loaded before a suite (node --import), this makes each pause end
  * as soon as the page has settled:
  *
- *   - no request of its own still on the way (fetch or XHR),
- *   - nothing drawn in the last 100 ms,
+ *   - no request of its own still on the way (fetch or XHR), and nothing still
+ *     being written to its IndexedDB (the scanner's lists),
+ *   - nothing drawn, scrolled or animating in the last 100 ms,
  *   - and no timer of its own due to fire before the pause would have ended -
  *     a debounce, an autosave, a poll every few seconds. Waiting for one of
  *     those is what a pause is for, so it is waited for in full.
  *
- * A pause never ends before 120 ms, nor after the time it asked for. A suite
+ * A pause never ends before 120 ms, nor after the time it asked for; one of
+ * 5 s or more is waited out in full. A suite
  * that fails with this on is run again on its own without it (run-all.mjs), so
  * a race it loses here cannot fail the run.
  */
@@ -21,6 +23,7 @@ import { chromium } from 'playwright-core';
 const FLOOR_MS = 120;
 const QUIET_MS = 100;
 const STEP_MS = 40;
+const LONG_MS = 5000;
 
 /* In every page: what is in flight, when the page last changed, what is scheduled. */
 function watcher() {
@@ -59,17 +62,35 @@ function watcher() {
     this.addEventListener('loadend', () => { inflight--; lastChange = performance.now(); }, { once: true });
     return send.apply(this, arguments);
   };
+  /* the scanner keeps its lists in IndexedDB: a transaction still writing is work still going */
+  if (window.IDBDatabase) {
+    const tx = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function () {
+      const t = tx.apply(this, arguments);
+      inflight++;
+      let done = false;
+      const end = () => { if (!done) { done = true; inflight--; lastChange = performance.now(); } };
+      t.addEventListener('complete', end); t.addEventListener('abort', end); t.addEventListener('error', end);
+      return t;
+    };
+  }
   const watch = () => new MutationObserver(() => { lastChange = performance.now(); })
     .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  // a smooth scroll is the page still moving
+  window.addEventListener('scroll', () => { lastChange = performance.now(); }, { capture: true, passive: true });
   /* settled, for a pause that has `left` ms to run? */
   window.__settleWhy = (left) => {
     const now = performance.now();
     return { inflight, sinceChange: Math.round(now - lastChange), due: [...timers.values()].filter((t) => t.at <= now + left).map((t) => (t.every ? `every ${t.every}` : `in ${Math.round(t.at - now)}`)) };
   };
+  /* a CSS transition or animation still running (a panel sliding out); one that loops for ever is decoration */
+  const moving = () => {
+    try { return document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime)); } catch { return false; }
+  };
   window.__settle = (left) => {
     const now = performance.now();
-    if (inflight > 0 || now - lastChange < 100) return false;
+    if (inflight > 0 || now - lastChange < 100 || moving()) return false;
     for (const t of timers.values()) if (t.at <= now + left) return false;
     return true;
   };
@@ -82,7 +103,8 @@ function patch(page) {
   const plain = proto.waitForTimeout;
   proto.waitForTimeout = async function (ms) {
     const want = Number(ms) || 0;
-    if (want <= FLOOR_MS + QUIET_MS) return plain.call(this, want);
+    // short ones are not worth it; long ones (5 s and up) are a suite waiting out a timer on purpose
+    if (want <= FLOOR_MS + QUIET_MS || want >= LONG_MS) return plain.call(this, want);
     const start = Date.now();
     await plain.call(this, FLOOR_MS);
     for (;;) {

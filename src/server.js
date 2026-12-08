@@ -166,6 +166,22 @@ const MIME = {
 
 /* ------------------------------------------------------------ plumbing: src/http/respond.js */
 
+/* The link an invite is sent as: this site's own address, as the admin reached it. */
+function inviteLink(req, token) {
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  return `${proto}://${req.headers.host || 'localhost'}/admin?invite=${encodeURIComponent(token)}`;
+}
+
+/* The name under the icon on a phone's home screen: the site's initials and
+   "Office" - "Full Harvest Inventory" is "FH Office" - short enough not to be
+   cut off. */
+function officeShortName(name) {
+  const words = String(name || '').replace(/\s+inventory$/i, '').split(/\s+/).filter(Boolean);
+  const initials = words.map((w) => w[0].toUpperCase()).join('').slice(0, 3);
+  return initials ? `${initials} Office` : 'Office';
+}
+
+
 /* ------------------------------------------------------------ admin auth */
 
 // token -> { name, username, role }

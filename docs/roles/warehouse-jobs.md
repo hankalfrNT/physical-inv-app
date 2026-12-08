@@ -136,7 +136,9 @@ of bins is all a cycle count needs. Whenever bins need counting:
    banner over the box to check. **Print** gives a walk sheet; **Undo edit** puts the last edit
    back; every bin in Results opens its history; **By aisle** / **By counter** under the
    accuracy chart show where the misses gather; **Send the differences to Adjustments** puts
-   them on Inventory Control for approval.
+   them on Inventory Control for approval. **Missed twice in a row** (Results) are the bins a
+   recount has not fixed — look at the bin itself. **Office copy** of the walk sheet and *Still
+   open* show each bin's last count for you; never hand that copy to the counter.
 
 Each list is *the* count for its bins: with an inventory report on the program, second counts
 and adjustments work as on a full count, on the cycle program, for inventory control to read.

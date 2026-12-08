@@ -2365,6 +2365,12 @@ against it goes with it. Close counts; delete only the ones created by mistake.
 
 - **Back up now** before and after anything large — an ERP import, a bulk re-upload, a
   deletion. The app also backs itself up daily and keeps the last 14.
+- **Restores?** Each backup is opened on its own after it is taken — read-only, the way a
+  restore would open it — and checked: the database's own integrity check, every table
+  there, and the counts in it. The column says *yes — 12,840 lines counted, in 3 counts*, or
+  **NO** and why, with a red warning over the table and a line in the log. **Check it** checks
+  any backup again. A backup that does not restore: take a new one now, and download the
+  last one that does.
 - **The log** records every supervisor action: who signed in, who uploaded what, who
   overrode what, who raised second counts, who searched for a lot. **Export the log** for
   an auditor.
@@ -2580,6 +2586,25 @@ the office sends out a **list of bins** and somebody counts them, blind.
     *Tell Teams* ticked under The daily list, the channel hears when the last bin on a list is
     counted: how many bins, how many matched — and a warning when the share is under the
     figure you set (90% unless changed).
+
+18. **Missed twice in a row.** Results lists the bins whose last two counts on a list both
+    differed from the report — a recount alone has not fixed them; look at the bin itself (a
+    mislabeled slot, two items mixed, a pallet booked to the wrong place). *Put them in the box
+    on Lists* sends them out. The daily list puts them on first unless unticked.
+19. **The week, on Teams.** *The daily list → Every week, a summary to the Teams channel*, on
+    a day and from an hour: the lists and bins of the last seven days, how many matched against
+    the week before, the worst aisles, and the bins missed twice in a row. **Send this week's
+    now** sends it straight away.
+20. **What the bin held last time — for the office.** *Still open* has a **Last counted** column
+    (when, how many pallets and how much, matched or differed), and **Office copy** beside
+    *Print* is the walk sheet with the same line under each bin. The gun never shows it, and
+    the plain walk sheet does not: the count stays blind. Do not hand the office copy to the
+    counter.
+
+**No signal.** The gun keeps the list it loaded at sign-on. Where the Wi-Fi does not reach it
+says *No signal — counting from the list loaded at 6:14* and carries on: bins taken, bins left
+for someone else, pallets and bins finished are all kept on the gun and sent, in order, when
+the signal is back. A bin someone else took meanwhile is said so; both counts are kept.
 
 **On the gun**, the list shows how far along it is — *3 of 12 done — next F01A004*, with a bar —
 and when the last bin is done, **List finished** with a beep. Right after a pallet is saved,

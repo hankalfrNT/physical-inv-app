@@ -605,6 +605,7 @@
           ],
           ask: [
             { q: 'Do cycle counters need a team number?', a: 'No, a clock-in number is enough.' },
+            { q: 'There is no Wi-Fi in that part of the warehouse — can I still count the list?', a: 'Yes. The gun keeps the list it loaded at sign-on, says No signal, and carries on; everything goes up when the signal is back.' },
             { q: 'I scanned the wrong pallet or quantity — how do I take it back?', a: 'Undo, under the message, right after it is saved (for half a minute, until the next scan). Later: History on the gun.' },
             { q: 'Does the gun ask whether a pallet is on the list on a cycle count?', a: 'No. A cycle count takes any pallet ID; the Results tab compares it with the inventory report afterwards, when there is one.' },
           ],
@@ -616,6 +617,7 @@
           watch: [],
           ask: [
             { q: 'What has happened to one bin over the year?', a: 'Click the bin in Results, or type it in Look up a bin: every list it was on, who counted it, what was found and whether it matched.' },
+            { q: 'Which bins keep coming out wrong?', a: 'Results → Missed twice in a row: the bins whose last two counts both differed. The daily list puts them on first.' },
             { q: 'Can the differences become adjustments?', a: 'Yes, for a login that may approve: Send the differences to Adjustments. Each waits on Inventory Control → Adjustments to be approved; Results shows its state.' },
           ],
         },

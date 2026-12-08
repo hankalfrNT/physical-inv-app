@@ -51,6 +51,8 @@ The gun walks you through each bin, always in the same order:
    The top of the screen says how far along the list is — *3 of 12 done* — and **List
    finished** when the last bin is done.
 
+- **No signal?** Keep counting. The gun has the list it loaded and says *No signal*; your
+  counts go up by themselves when you are back in range.
 - **Wrong pallet or quantity?** **Undo**, under the message, right after the line is saved —
   for half a minute, or until the next scan. After that, History.
 

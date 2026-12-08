@@ -1,16 +1,11 @@
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
-import {
-  db, listSessions, getSession, createSession, sandboxOf, deleteSession, checkSessionDeletable, sessionContents, lastUsedLayout, publicSession, masterPayload,
-  saveCounts, countedPallets, recordSignon, norm,
-  listDevices, getDevice, createDevice, updateDevice, deleteDevice, touchDevice,
-  enrollDevice, deviceByToken, resetDevice, saveAdminToken, adminTokenInfo, dropAdminToken, dropAdminTokensFor, purgeAdminTokens } from './db.js';
+import { db, listSessions, getSession, createSession, sandboxOf, deleteSession, checkSessionDeletable, sessionContents, lastUsedLayout, publicSession, masterPayload, saveCounts, countedPallets, recordSignon, norm, listDevices, getDevice, createDevice, updateDevice, deleteDevice, touchDevice, enrollDevice, deviceByToken, resetDevice, saveAdminToken, adminTokenInfo, dropAdminToken, dropAdminTokensFor, purgeAdminTokens } from './db.js';
 import { importMaster, pruneAreaAisles } from './routes/master.js';
 import { floorState, saveFloorBins, ensureFloorBins, floorLabels } from './routes/floor-bins.js';
 import { clockSchedule, saveClockSchedule, scheduleWords } from './routes/clock-schedule.js';
@@ -18,12 +13,12 @@ import { boardData } from './routes/board.js';
 import { crewBoard, crewBoardConfig, saveCrewBoardConfig } from './routes/crew-board.js';
 import { countClock } from './routes/count-clock.js';
 import { sendMessage, listMessages, messagesFor, ackMessage, clearMessage } from './routes/messages.js';
-import { listAdjustments, refreshAdjustments, adjustmentView, decideAdjustments, adjustmentReasons, saveAdjustmentReasons } from './routes/adjustments.js';
+import { listAdjustments, adjustmentView, decideAdjustments, adjustmentReasons, saveAdjustmentReasons } from './routes/adjustments.js';
 import { setupState } from './routes/setup.js';
 import { searchAll } from './routes/search.js';
-import { importMissing, addMissing, listMissing, missingForGun, markFound, foundByHand, closeMissing, deleteMissing } from './routes/missing.js';
+import { missingForGun, markFound } from './routes/missing.js';
 import { raiseIssue, fixIssue, fixList, issueMenu, saveIssueMenu, ISSUE_MENU } from './routes/issues.js';
-import { buildMoves, importMoves, listMoves, movesForGun, finishMove, clearOpenMoves, referenceSession } from './routes/moves.js';
+import { movesForGun, finishMove } from './routes/moves.js';
 import { autoPlan, applyPlan } from './routes/auto-plan.js';
 import { endTrial, setTrial } from './routes/trial.js';
 import { exportEverything } from './routes/export-all.js';
@@ -45,31 +40,22 @@ import { features, saveFeatures, FEATURES, PRESETS, offNames } from './routes/fe
 import { inventoryOverview } from './routes/inventory-control.js';
 import { needsYou } from './routes/needs.js';
 import { withEntries, markEntered, markFromFile, worksheetRows, WORKSHEET_COLUMNS, withErpMarks } from './routes/erp-entries.js';
-import {
-  aisleOverview, listAssignments, setBlock, setWalk, WALKS, autoBlock, queueAssignments,
-  setAssignmentStatus, deleteAssignment, reorderAssignments, teamStatus, applyLayoutBlocks, partnerOf, planRows, planTeams, PLAN_COLUMNS, planNext, markLevelDone } from './routes/assignments.js';
+import { aisleOverview, listAssignments, setBlock, setWalk, WALKS, autoBlock, queueAssignments, setAssignmentStatus, deleteAssignment, reorderAssignments, teamStatus, applyLayoutBlocks, partnerOf, planRows, planTeams, PLAN_COLUMNS, planNext, markLevelDone } from './routes/assignments.js';
 import { sourcesOf, progress, palletReport, uncountedBins, rawCounts, exceptions, mapData, findLot, labelsToReplace, fixLabel, movedPallets, movedRows, MOVED_COLUMNS, flaggedLines, valueReconciliation, VALUE_COLUMNS } from './routes/reports.js';
-import {
-  listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle,
-  tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
-  assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
-import { accuracyTrend, accuracyBreakdown, binHistory, walkSheet, cycleSchedule, saveCycleSchedule, runSchedule, scheduleDraft, dropDraft, scheduledBins, cycleTick, notifyFinished, repeatBins, weeklySummary, sendWeekly, lastCounts } from './routes/cycle-more.js';
-import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, editList, undoEdit, mergeSameDayLists, listResults, sendAgain, suggestBins, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
-import {
-  listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers,
-  listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee,
-  crewCheck, crewShortfall, importTeamSheet, shiftWord, checkCrewWorkbook, applyCrewWorkbook } from './routes/people.js';
-
+import { listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle, tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins, assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
+import { cycleTick, notifyFinished } from './routes/cycle-more.js';
+import { mergeSameDayLists, levelsOnOpenTasks } from './routes/cycles.js';
+import { listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers, listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee, crewCheck, crewShortfall, importTeamSheet, shiftWord, checkCrewWorkbook, applyCrewWorkbook } from './routes/people.js';
 import { toCsv, parseRecords, pick } from './util/csv.js';
 import { listLayouts, loadLayout } from './util/layouts.js';
 import { siteTimezone, localDate, localHour } from './util/localtime.js';
 import { changed, memo } from './cache.js';
 import { readiness } from './routes/readiness.js';
-import { palletSystem, savePalletSystem, probePalletSystem } from './routes/pallet-system.js';
+import { palletSystem } from './routes/pallet-system.js';
 import { proxyPalletSystem, makeTicket, ticketCookie, PREFIX as PS_PREFIX } from './routes/pallet-proxy.js';
-import { onedriveStatus, setOnedriveConfig, startSignIn, cancelSignIn, disconnect, uploadNow, startOnedrive } from './routes/onedrive.js';
-import { gdriveStatus, setGdriveConfig, checkConnection, disconnectGdrive, uploadToGdrive, startGdrive } from './routes/gdrive.js';
-import { teamsBackupStatus, setTeamsBackupConfig, sendTestFile, disconnectTeamsBackup, uploadToTeams, startTeamsBackup } from './routes/teams-backup.js';
+import { startOnedrive } from './routes/onedrive.js';
+import { startGdrive } from './routes/gdrive.js';
+import { startTeamsBackup } from './routes/teams-backup.js';
 import { selfSystem, systemsConfig, saveSystems, systemsFor, systemAccess, setSystemAccess, makeTicket as makeHandoff, readTicket as readHandoff, checkTicket, checkLink, provisionUser, provisionDevice, publicSystems, otherSystems, scannersOn, homeScannersOn, loginsForHome, fetchLogins, loginsPreview, copyLogins } from './routes/systems.js';
 
 /* The address a request came in on, behind Railway's proxy too: the host alone, as http and https are one site there. */
@@ -89,13 +75,14 @@ import { gearLabels, gearLabelsDocx } from './util/gear-labels.js';
 import { aisleSheet, aisleSheetDocx, aisleRows, aisleCsvRows, AISLE_COLUMNS } from './routes/aisle-sheet.js';
 import { countdayChecklist, tickCountday, countdayPrint } from './routes/countday.js';
 import { ensureTraining, resetTraining, removeTraining, trainingStatus, wallLabels, pocketCard, crewTeamList, trainingRoster, markTrained, rosterCsv, rosterSheet, pocketCardDocx, wallDocx, rosterDocx, checkoffSheet, checkoffDocx, quizSheet, quizDocx, glossarySheet, glossaryDocx } from './routes/training.js';
-import { audit, listAudit, makeBackup, listBackups, backupPath, startBackupSchedule, checkBackup } from './routes/admin-ops.js';
+import { send, sendJson, sendCsv, readBody, readJson, httpError } from './http/respond.js';
+import { backupRoutes } from './http/backup-routes.js';
+import { cycleRoutes } from './http/cycle-routes.js';
+import { warehouseRoutes } from './http/warehouse-routes.js';
+import { audit, makeBackup, startBackupSchedule } from './routes/admin-ops.js';
 import { countSheet, scannerCards, barcodeBook, teamCodes } from './routes/printing.js';
 import { barcodeSvg } from './util/barcode.js';
-import {
-  countUsers, countAdmins, listUsers, createUser, updateUser, deleteUser, authenticate, changeOwnPassword, getUser, ensureSuperadmin,
-  makeInvite, inviteFor, acceptInvite,
-} from './routes/users.js';
+import { countUsers, countAdmins, listUsers, createUser, updateUser, deleteUser, authenticate, changeOwnPassword, getUser, ensureSuperadmin, makeInvite, inviteFor, acceptInvite } from './routes/users.js';
 import { routeNeeds, allowed, parseAccess, ACCESS, PROFILES, TABS } from './routes/access.js';
 import { listFormats, saveFormat, buildExport, availableFields } from './routes/erp.js';
 
@@ -120,7 +107,6 @@ const SUPERADMIN_USER = process.env.SUPERADMIN_USER || (SUPERADMIN_PASSWORD ? 'A
 const isSiteAdmin = (who) => !!(who && who.role === 'admin' && SUPERADMIN_USER && norm(who.username || '') === norm(SUPERADMIN_USER));
 const SUPERADMIN_NAME = process.env.SUPERADMIN_NAME || '';
 const PUBLIC_DIR = resolve(fileURLToPath(new URL('../public', import.meta.url)));
-const MAX_BODY = Number(process.env.MAX_UPLOAD_MB || 64) * 1024 * 1024;
 
 /*
  * Which build of the handheld app this server is serving.
@@ -178,96 +164,7 @@ const MIME = {
   '.csv': 'text/csv; charset=utf-8',
 };
 
-/* ------------------------------------------------------------ plumbing */
-
-/*
- * Compressing the same half-megabyte master list thirty times over, once per
- * handheld at the start of a shift, is nine milliseconds of the whole server
- * stopped each time. Identical bodies compress to identical bytes, so keep the
- * last few keyed by their digest - hashing is an order of magnitude cheaper.
- */
-const GZIP_CACHE = new Map();
-const GZIP_CACHE_MIN = 64 * 1024;   // below this, compressing is cheaper than remembering
-const GZIP_CACHE_MAX = 4 * 1024 * 1024;
-const GZIP_CACHE_KEEP = 6;
-
-/* The name under the icon on a phone's home screen: the site's initials and
-   "Office" - "Full Harvest Inventory" is "FH Office" - short enough not to be
-   cut off. */
-/* The link an invite is sent as: this site's own address, as the admin reached it. */
-function inviteLink(req, token) {
-  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
-  return `${proto}://${req.headers.host || 'localhost'}/admin?invite=${encodeURIComponent(token)}`;
-}
-
-function officeShortName(name) {
-  const words = String(name || '').replace(/\s+inventory$/i, '').split(/\s+/).filter(Boolean);
-  const initials = words.map((w) => w[0].toUpperCase()).join('').slice(0, 3);
-  return initials ? `${initials} Office` : 'Office';
-}
-
-function gzipMaybeCached(payload) {
-  if (payload.length < GZIP_CACHE_MIN || payload.length > GZIP_CACHE_MAX) return gzipSync(payload);
-  const key = createHash('sha1').update(payload).digest('base64');
-  const hit = GZIP_CACHE.get(key);
-  if (hit) return hit;
-  const gz = gzipSync(payload);
-  GZIP_CACHE.set(key, gz);
-  while (GZIP_CACHE.size > GZIP_CACHE_KEEP) GZIP_CACHE.delete(GZIP_CACHE.keys().next().value);
-  return gz;
-}
-
-function send(req, res, status, body, headers = {}) {
-  let payload = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
-  const h = { 'cache-control': 'no-store', ...headers };
-  const accepts = String(req.headers['accept-encoding'] || '').includes('gzip');
-  if (accepts && payload.length > 1024 && !h['content-encoding']) {
-    payload = gzipMaybeCached(payload);
-    h['content-encoding'] = 'gzip';
-  }
-  h['content-length'] = payload.length;
-  res.writeHead(status, h);
-  res.end(req.method === 'HEAD' ? undefined : payload);
-}
-
-const sendJson = (req, res, status, obj) =>
-  send(req, res, status, JSON.stringify(obj), { 'content-type': 'application/json; charset=utf-8' });
-
-const sendCsv = (req, res, filename, csv) =>
-  send(req, res, 200, csv, {
-    'content-type': 'text/csv; charset=utf-8',
-    'content-disposition': `attachment; filename="${filename}"`,
-  });
-
-function readBody(req) {
-  return new Promise((res2, rej) => {
-    const chunks = [];
-    let size = 0;
-    req.on('data', (c) => {
-      size += c.length;
-      if (size > MAX_BODY) {
-        rej(Object.assign(new Error('payload too large'), { status: 413 }));
-        req.destroy();
-        return;
-      }
-      chunks.push(c);
-    });
-    req.on('end', () => res2(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', rej);
-  });
-}
-
-async function readJson(req) {
-  const raw = await readBody(req);
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw Object.assign(new Error('invalid JSON body'), { status: 400 });
-  }
-}
-
-const httpError = (status, message) => Object.assign(new Error(message), { status });
+/* ------------------------------------------------------------ plumbing: src/http/respond.js */
 
 /* ------------------------------------------------------------ admin auth */
 
@@ -1881,395 +1778,15 @@ async function handleAdmin(req, res, url, m) {
     return send(req, res, 200, scannerCards(chosen, origin), { 'content-type': 'text/html; charset=utf-8' });
   }
 
-  // --- housekeeping: the log, and copies of the database
-  if (p === '/api/admin/audit' && method === 'GET') {
-    return sendJson(req, res, 200, listAudit({
-      limit: url.searchParams.get('limit'), sessionId: url.searchParams.get('session'),
-      actor: url.searchParams.get('actor'), action: url.searchParams.get('action'),
-    }));
-  }
-  if (p === '/api/admin/audit/export.csv') {
-    return sendCsv(req, res, 'audit-log.csv', toCsv(listAudit({ limit: 5000 }), ['at', 'actor', 'action', 'detail', 'session_id']));
-  }
-  if (p === '/api/admin/backups' && method === 'GET') {
-    return sendJson(req, res, 200, { backups: listBackups(), keep: Number(process.env.BACKUP_KEEP || 14) });
-  }
-  if (p === '/api/admin/backups' && method === 'POST') {
-    const b = makeBackup('manual');
-    audit(actor, 'took a backup', `${b.name} (${Math.round(b.bytes / 1024)} KB)`);
-    return sendJson(req, res, 200, b);
-  }
-  // the site's settings, checked against what a count day needs (Settings → Count rules)
-  if (p === '/api/admin/readiness' && method === 'GET') {
-    if (whoNow.role !== 'admin') throw httpError(403, 'only an admin can see the count-day check');
-    return sendJson(req, res, 200, readiness(url.searchParams.get('session')));
-  }
-  /* --- the off-site copy: Google Drive, through an Apps Script the admin
-     deploys themselves. Admins only, reads included - the status carries the
-     script with this server's key in it. */
-  if (p === '/api/admin/gdrive' || p.startsWith('/api/admin/gdrive/')) {
-    if (whoNow.role !== 'admin') throw httpError(403, 'only an admin can see or change where the backups go');
-    if (p === '/api/admin/gdrive' && method === 'GET') return sendJson(req, res, 200, gdriveStatus());
-    if (p === '/api/admin/gdrive/config' && method === 'POST') {
-      const st = setGdriveConfig(await readJson(req));
-      audit(actor, 'changed the Google Drive backup settings', `folder "${st.folder}", keeping ${st.keep}, every ${st.every} h${st.url ? '' : ', no address'}`);
-      return sendJson(req, res, 200, st);
-    }
-    if (p === '/api/admin/gdrive/check' && method === 'POST') {
-      const st = await checkConnection(actor);
-      audit(actor, 'connected Google Drive for backups', st.account);
-      return sendJson(req, res, 200, st);
-    }
-    if (p === '/api/admin/gdrive/disconnect' && method === 'POST') {
-      const body = await readJson(req);
-      audit(actor, body.newKey ? 'disconnected Google Drive backups and made a new key' : 'disconnected Google Drive backups', gdriveStatus().account);
-      return sendJson(req, res, 200, disconnectGdrive({ newKey: !!body.newKey }));
-    }
-    if (p === '/api/admin/gdrive/upload' && method === 'POST') {
-      const sent = await uploadToGdrive();
-      audit(actor, 'sent a backup to Google Drive', `${sent.name} (${Math.round(sent.bytes / 1024)} KB)`);
-      return sendJson(req, res, 200, { ...gdriveStatus(), sent });
-    }
-    throw httpError(404, 'unknown Google Drive endpoint');
-  }
-  /* --- the off-site copy: a Teams channel's Files, through a Workflow the
-     admin builds in Teams. Admins only, reads included: it is where the
-     database goes. The address is a key, so it is never sent back in full. */
-  if (p === '/api/admin/teams-backup' || p.startsWith('/api/admin/teams-backup/')) {
-    if (whoNow.role !== 'admin') throw httpError(403, 'only an admin can see or change where the backups go');
-    if (p === '/api/admin/teams-backup' && method === 'GET') return sendJson(req, res, 200, teamsBackupStatus());
-    if (p === '/api/admin/teams-backup/config' && method === 'POST') {
-      const body = await readJson(req);
-      const st = setTeamsBackupConfig(body, actor);
-      audit(actor, 'changed the Teams backup settings', `${st.masked || 'no address'}, every ${st.every} h${st.on ? '' : ', paused'}${body.url ? ', new address' : ''}`);
-      return sendJson(req, res, 200, st);
-    }
-    if (p === '/api/admin/teams-backup/test' && method === 'POST') {
-      const st = await sendTestFile(actor);
-      audit(actor, 'sent a test file to the Teams backup channel', st.lastTest ? st.lastTest.name : '');
-      return sendJson(req, res, 200, st);
-    }
-    if (p === '/api/admin/teams-backup/disconnect' && method === 'POST') {
-      audit(actor, 'stopped sending backups to Teams', teamsBackupStatus().masked);
-      return sendJson(req, res, 200, disconnectTeamsBackup());
-    }
-    if (p === '/api/admin/teams-backup/upload' && method === 'POST') {
-      const sent = await uploadToTeams();
-      audit(actor, 'sent a backup to Teams', `${sent.name} (${Math.round(sent.bytes / 1024)} KB)`);
-      return sendJson(req, res, 200, { ...teamsBackupStatus(), sent });
-    }
-    throw httpError(404, 'unknown Teams backup endpoint');
-  }
+  // --- the log and the copies of the database: routes of their own (src/http/)
+  await backupRoutes({ req, res, url, p, method, actor, whoNow, origin: lastOrigin }); if (res.headersSent) return;
 
-  /* --- the off-site copy: OneDrive. Admins only, reads included - the
-     status names the Microsoft account the backups go to. */
-  if (p === '/api/admin/onedrive' || p.startsWith('/api/admin/onedrive/')) {
-    if (whoNow.role !== 'admin') throw httpError(403, 'only an admin can see or change where the backups go');
-    if (p === '/api/admin/onedrive' && method === 'GET') return sendJson(req, res, 200, onedriveStatus());
-    if (p === '/api/admin/onedrive/config' && method === 'POST') {
-      const st = setOnedriveConfig(await readJson(req));
-      audit(actor, 'changed the OneDrive backup settings', `folder "${st.folder}", keeping ${st.keep}`);
-      return sendJson(req, res, 200, st);
-    }
-    if (p === '/api/admin/onedrive/connect' && method === 'POST') {
-      const st = await startSignIn(actor);
-      audit(actor, 'started connecting OneDrive for backups', '');
-      return sendJson(req, res, 200, st);
-    }
-    if (p === '/api/admin/onedrive/cancel' && method === 'POST') return sendJson(req, res, 200, cancelSignIn());
-    if (p === '/api/admin/onedrive/disconnect' && method === 'POST') {
-      audit(actor, 'disconnected OneDrive backups', onedriveStatus().account);
-      return sendJson(req, res, 200, disconnect());
-    }
-    if (p === '/api/admin/onedrive/upload' && method === 'POST') {
-      // a fresh backup, sent now: what someone pressing the button wants to see arrive
-      const b = makeBackup('manual');
-      audit(actor, 'took a backup', `${b.name} (${Math.round(b.bytes / 1024)} KB)`);
-      const sent = await uploadNow(b.name);
-      audit(actor, 'sent a backup to OneDrive', `${sent.name} (${Math.round(sent.bytes / 1024)} KB)`);
-      return sendJson(req, res, 200, { ...onedriveStatus(), sent });
-    }
-    throw httpError(404, 'unknown OneDrive endpoint');
+  // --- cycle counts, and the warehouse jobs: routes of their own (src/http/)
+  {
+    const c = { req, res, url, p, method, actor, whoNow, origin: lastOrigin, handleAdmin };
+    await cycleRoutes(c); if (res.headersSent) return;
+    await warehouseRoutes(c); if (res.headersSent) return;
   }
-  // open a backup the way a restore would, and say whether it holds up
-  if ((m = p.match(/^\/api\/admin\/backups\/([A-Za-z0-9_.-]+\.db)\/check$/)) && method === 'POST') {
-    const r = checkBackup(m[1]);
-    audit(actor, 'checked a backup', `${m[1]}: ${r.ok ? 'restores' : r.problems.join(' | ')}`);
-    return sendJson(req, res, 200, r);
-  }
-  if ((m = p.match(/^\/api\/admin\/backups\/([A-Za-z0-9_.-]+\.db)$/)) && method === 'GET') {
-    const full = backupPath(m[1]);
-    if (!full) throw httpError(400, 'bad backup name');
-    audit(actor, 'downloaded a backup', m[1]);
-    const body = await readFile(full).catch(() => { throw httpError(404, 'no such backup'); });
-    return send(req, res, 200, body, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${m[1]}"` });
-  }
-
-  // --- cycle counting
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches$/)) && method === 'GET') {
-    return sendJson(req, res, 200, {
-      batches: listBatches(m[1]),
-      strategies: { ...STRATEGIES, list: 'A list of bins' },
-      bins: db.prepare('SELECT COUNT(*) n FROM locations WHERE session_id = ?').get(Number(m[1])).n,
-      pallets: db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(Number(m[1])).n,
-      siteDate: localDate(), siteTimezone: siteTimezone(), siteHour: localHour(),
-    });
-  }
-  // --- Not in Location: pallets the system has lost track of
-  if (p === '/api/admin/missing' && method === 'GET') return sendJson(req, res, 200, listMissing({ status: url.searchParams.get('status') || '' }));
-  if (p === '/api/admin/missing' && method === 'POST') {
-    const out = addMissing(await readJson(req));
-    audit(actor, 'added a pallet to Not in Location', '', null);
-    return sendJson(req, res, 200, out);
-  }
-  if (p === '/api/admin/missing/import' && method === 'POST') {
-    const out = importMissing(await readBody(req), { label: url.searchParams.get('name') || '' });
-    audit(actor, 'uploaded a Not in Location list', `${out.added} added, ${out.updated} updated (${out.batch})`);
-    return sendJson(req, res, 200, out);
-  }
-  if (p === '/api/admin/missing.csv' && method === 'GET') {
-    const rows = listMissing().rows.map((r) => ({
-      Pallet: r.pallet_id, Item: r.sku || '', Description: r.description || '', Qty: r.qty ?? '', UOM: r.uom || '', Lot: r.lot || '',
-      'Last known location': r.last_location || '', Note: r.note || '', Status: r.status === 'found' ? 'Found' : r.status === 'closed' ? 'Closed' : 'Missing',
-      'Found in': r.found_bin || '', 'Found by': r.found_team ? `team ${r.found_team}` : r.found_device || '', 'Found at': r.found_at || '', How: r.found_how || '',
-      'Closed by': r.closed_by || '', Outcome: r.outcome || '', Uploaded: r.created_at, Batch: r.batch || '',
-    }));
-    return sendCsv(req, res, `not-in-location-${localDate()}.csv`, toCsv(rows, ['Pallet', 'Item', 'Description', 'Qty', 'UOM', 'Lot', 'Last known location', 'Note', 'Status', 'Found in', 'Found by', 'Found at', 'How', 'Closed by', 'Outcome', 'Uploaded', 'Batch']));
-  }
-  if ((m = p.match(/^\/api\/admin\/missing\/(\d+)\/found$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const r = foundByHand(m[1], { bin: body.bin, by: actor });
-    audit(actor, 'marked a Not in Location pallet found', `${r.pallet_id}${r.found_bin ? ' in ' + r.found_bin : ''}`);
-    return sendJson(req, res, 200, r);
-  }
-  if ((m = p.match(/^\/api\/admin\/missing\/(\d+)\/close$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const r = closeMissing(m[1], { by: actor, outcome: body.outcome, reopen: !!body.reopen });
-    audit(actor, body.reopen ? 'put a pallet back on Not in Location' : 'closed a Not in Location pallet', `${r.pallet_id}${r.outcome ? ': ' + r.outcome : ''}`);
-    return sendJson(req, res, 200, r);
-  }
-  if ((m = p.match(/^\/api\/admin\/missing\/(\d+)$/)) && method === 'DELETE') {
-    return sendJson(req, res, 200, { deleted: deleteMissing(m[1]) });
-  }
-
-  // --- Front bins: a job on the warehouse, not on a count. The site's bin list
-  //     is the newest real count's; the page never asks which.
-  /* The pallet system's own web UI, framed under the move desk on Front bins.
-     Its address is a site setting; the office side alone sees it. */
-  if (p === '/api/admin/pallet-system' && method === 'GET') return sendJson(req, res, 200, palletSystem());
-  if (p === '/api/admin/pallet-system' && method === 'POST') {
-    const body = await readJson(req);
-    const saved = savePalletSystem(body);
-    audit(actor, saved.url ? 'set the pallet system address' : 'cleared the pallet system address', saved.url ? `${saved.url} (opens in its own ${saved.mode})` : '');
-    return sendJson(req, res, 200, saved);
-  }
-  // the office's ticket to see the pallet system through this app (any signed-in login: the desks are theirs)
-  if (p === '/api/admin/pallet-system/ticket' && method === 'POST') {
-    const t = makeTicket(actor);
-    res.setHeader('set-cookie', ticketCookie(t.ticket, t.maxAge, String(req.headers['x-forwarded-proto'] || '').split(',')[0] === 'https'));
-    return sendJson(req, res, 200, { ok: true, until: new Date(Date.now() + t.maxAge * 1000).toISOString() });
-  }
-  // what the system's own headers say about framing and signing in
-  if (p === '/api/admin/pallet-system/check' && method === 'POST') {
-    const body = await readJson(req);
-    return sendJson(req, res, 200, await probePalletSystem(body.url || palletSystem().url));
-  }
-  if (p.startsWith('/api/admin/front/')) {
-    const ref = referenceSession();
-    const sub = p.slice('/api/admin/front/'.length);
-    if (sub === 'status' && method === 'GET') {
-      return sendJson(req, res, 200, ref
-        ? { ready: true, binList: { from: ref.name, sessionId: ref.id, bins: db.prepare('SELECT COUNT(*) n FROM locations WHERE session_id = ?').get(ref.id).n, pallets: db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(ref.id).n } }
-        : { ready: false, why: 'no bin list yet - upload one under Settings → Lists & racking (or create a count and upload its bins)' });
-    }
-    if (!ref) throw httpError(409, 'no bin list yet - upload one under Settings → Lists & racking first');
-    // the same routes as a count's, on the site's list
-    url.pathname = `/api/admin/sessions/${ref.id}/${sub === 'bins' ? 'cycle/bins' : sub}`;
-    return handleAdmin(req, res, url, null);
-  }
-
-  // --- pallets to move back
-  /* A move finished from the office's desk rather than a gun: the person at the
-     desk did it in the pallet system and ticks it off here. */
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves\/(\d+)\/(done|skip)$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const out = finishMove(m[1], m[2], { team: 'desk', deviceId: actor, actualBin: body.actualBin, status: m[3] === 'skip' ? 'skipped' : 'done', reason: body.reason });
-    if (!out.already && out.move.status === 'done') markFound(out.move.pallet_id, { bin: out.move.actual_bin, team: 'desk', device: actor, sessionId: m[1], how: 'moved', owner: (getSession(m[1]) || {}).practice_owner || null });
-    audit(actor, m[3] === 'skip' ? 'skipped a move from the desk' : 'finished a move from the desk', `${out.move.pallet_id} ${out.move.from_bin} → ${out.move.actual_bin || out.move.to_bin}`, m[1]);
-    return sendJson(req, res, 200, out);
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves$/)) && method === 'GET') {
-    return sendJson(req, res, 200, listMoves(m[1], { status: url.searchParams.get('status') || '', aisle: url.searchParams.get('aisle') || '' }));
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves\.csv$/)) && method === 'GET') {
-    const rows = listMoves(m[1]).moves.map((r) => ({
-      Pallet: r.pallet_id, 'From bin': r.from_bin, 'To bin': r.to_bin, Aisle: r.aisle, Level: r.level,
-      Status: r.status === 'done' ? 'Moved' : r.status === 'skipped' ? 'Skipped' : 'To move', 'Put in': r.actual_bin || '', Reason: r.reason || '',
-      Team: r.team || '', Scanner: r.device_id || '', When: r.done_at || '', Source: r.source === 'upload' ? 'Uploaded' : 'From the report',
-    }));
-    return sendCsv(req, res, `moves-session-${m[1]}.csv`, toCsv(rows, ['Pallet', 'From bin', 'To bin', 'Aisle', 'Level', 'Status', 'Put in', 'Reason', 'Team', 'Scanner', 'When', 'Source']));
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves\/build$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const out = buildMoves(m[1], body);
-    audit(actor, 'built the move list from the report', `${out.added} pallets to move back${body.aisle ? ' in ' + body.aisle : ''}`, m[1]);
-    return sendJson(req, res, 200, out);
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves\/import$/)) && method === 'POST') {
-    const out = importMoves(m[1], await readBody(req), { replace: url.searchParams.get('replace') === '1' });
-    audit(actor, 'uploaded a move list', `${out.added} pallets to move back`, m[1]);
-    return sendJson(req, res, 200, out);
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves$/)) && method === 'DELETE') {
-    const n = clearOpenMoves(m[1]);
-    audit(actor, 'cleared the open moves', `${n} taken off the list`, m[1]);
-    return sendJson(req, res, 200, { cleared: n });
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/bins$/)) && method === 'GET') {
-    const q = Object.fromEntries(url.searchParams);
-    const list = binList(m[1], q);
-    if (q.format === 'csv') {
-      return sendCsv(req, res, `${list.face || 'all'}-bins-session-${m[1]}.csv`, toCsv(list.bins.map((b) => ({
-        Bin: b.code, Zone: b.zone, Aisle: b.aisle, Level: b.level, Face: b.face ? b.face[0].toUpperCase() + b.face.slice(1) : '',
-        'Last counted': b.last_counted ? b.last_counted.slice(0, 10) : 'never', 'Cycle task open': b.open_task ? 'Yes' : 'No',
-      })), ['Bin', 'Zone', 'Aisle', 'Level', 'Face', 'Last counted', 'Cycle task open']));
-    }
-    return sendJson(req, res, 200, list);
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/preview$/)) && method === 'POST') {
-    const body = await readJson(req);
-    return sendJson(req, res, 200, previewBatch(m[1], body));
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const made = generateBatch(m[1], body);
-    audit(actor, 'generated a cycle batch', `${made.created} bins, ${body.strategy || 'oldest'}, due ${made.batch.due_date}`, m[1]);
-    return sendJson(req, res, 200, made);
-  }
-  /* A cycle count is a list of bins an admin sends out: typed, pasted, or a file */
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/lists$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const made = createList(m[1], body);
-    audit(actor, made.merged ? 'added bins to the day\'s cycle count list' : 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);
-    return sendJson(req, res, 200, made);
-  }
-  // a list out again: every bin on it, or only the ones that did not come out clean
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/again$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const made = sendAgain(m[1], m[2], { only: body.only === 'differ' ? 'differ' : 'all', team: body.team || '' });
-    audit(actor, 'sent a cycle count list out again', `${made.batch.name}: ${made.created} bins`, m[1]);
-    return sendJson(req, res, 200, made);
-  }
-  // bins to fill a new list from: counted longest ago, or the last differences
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/suggest$/)) && method === 'GET') {
-    const q = url.searchParams;
-    return sendJson(req, res, 200, suggestBins(m[1], { by: q.get('by') || 'stale', days: q.get('days'), limit: q.get('limit'), aisle: q.get('aisle') || '' }));
-  }
-  // how accurate the lists came out, list by list
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/accuracy$/)) && method === 'GET') {
-    return sendJson(req, res, 200, { ...accuracyTrend(m[1], { limit: url.searchParams.get('limit') }), breakdown: accuracyBreakdown(m[1]) });
-  }
-  // bins that missed on their last two lists in a row
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/repeats$/)) && method === 'GET') {
-    return sendJson(req, res, 200, repeatBins(m[1], { aisle: url.searchParams.get('aisle') || '' }));
-  }
-  // the week's summary: what Teams gets, and send it now
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/weekly$/)) && method === 'GET') {
-    return sendJson(req, res, 200, weeklySummary(m[1]));
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/weekly$/)) && method === 'POST') {
-    const r = await sendWeekly(m[1], { dashboard: lastOrigin ? `${lastOrigin}/admin` : '' });
-    audit(actor, 'sent the week\'s cycle count summary to Teams', r.sent ? 'sent' : `not sent: ${r.why}`, m[1]);
-    return sendJson(req, res, 200, r);
-  }
-  // a bin's history: every time it was on a list, and what was found
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/history$/)) && method === 'GET') {
-    return sendJson(req, res, 200, binHistory(m[1], url.searchParams.get('bin')));
-  }
-  // the day's list on paper, in walk order
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/print\/cycle-list\/(\d+)$/)) && method === 'GET') {
-    return send(req, res, 200, walkSheet(m[1], m[2], { office: url.searchParams.get('office') === '1' }), { 'content-type': 'text/html; charset=utf-8' });
-  }
-  // undo the last Edit on a list
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/undo$/)) && method === 'POST') {
-    const r = undoEdit(m[1], m[2]);
-    audit(actor, 'undid a change to a cycle count list', `${r.batch.name}: ${r.back} bins back on, ${r.off} off`, m[1]);
-    return sendJson(req, res, 200, r);
-  }
-  // the daily list, made by itself
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule$/)) && method === 'GET') {
-    const sch = cycleSchedule(m[1]);
-    return sendJson(req, res, 200, { schedule: sch, preview: scheduledBins(m[1], sch).length, draft: scheduleDraft(m[1]) });
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule$/)) && method === 'POST') {
-    const sch = saveCycleSchedule(m[1], await readJson(req));
-    audit(actor, 'changed the daily cycle count list', sch.on ? `${sch.differ ? `${sch.differ} that differed, ` : ''}${sch.limit} not counted in ${sch.stale} days, from ${sch.hour}:00, ${sch.send ? 'sent' : 'left to check'}` : 'off', m[1]);
-    return sendJson(req, res, 200, { schedule: sch, preview: scheduledBins(m[1], sch).length });
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule\/run$/)) && method === 'POST') {
-    const r = runSchedule(m[1], { force: true });
-    audit(actor, 'made today\'s cycle count list now', `${r.bins || 0} bins${r.sent ? ', sent' : ''}`, m[1]);
-    return sendJson(req, res, 200, r);
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule\/draft$/)) && method === 'DELETE') {
-    dropDraft(m[1]);
-    return sendJson(req, res, 200, { ok: true });
-  }
-  // a program's differences go to Inventory Control's Adjustments, for approval
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/adjustments$/)) && method === 'POST') {
-    if (!allowed(whoNow, 'approve')) throw httpError(403, 'this login may not approve adjustments');
-    const s = getSession(m[1]);
-    if (!s || (s.mode || 'full') !== 'cycle') throw httpError(400, 'a cycle count program');
-    db.prepare('UPDATE sessions SET require_approval = 1 WHERE id = ?').run(s.id);
-    audit(actor, 'sent the cycle count differences to Adjustments for approval', '', m[1]);
-    return sendJson(req, res, 200, { on: true });
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/results(\.csv)?$/)) && method === 'GET') {
-    const r = listResults(m[1], m[2]);
-    // with approvals on for the program, each difference is an adjustment on Inventory Control: where it stands
-    const sess = getSession(m[1]);
-    r.adjust = { on: !!(sess && sess.require_approval), mayApprove: allowed(whoNow, 'approve') };
-    if (r.adjust.on) {
-      refreshAdjustments(m[1]);
-      const st = new Map(db.prepare('SELECT pallet_id, status FROM adjustments WHERE session_id = ?').all(Number(m[1])).map((a) => [a.pallet_id, a.status]));
-      for (const x of r.rows) if (x.difference) x.adjustment = st.get(x.pallet) || '';
-    }
-    if (!m[3]) return sendJson(req, res, 200, r);
-    const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Counted at'];
-    const out = r.rows.map((x) => ({ Bin: x.bin, Pallet: x.pallet, 'Counted qty': x.qty ?? '', Item: x.item, Description: x.description, UOM: x.uom,
-      'Report qty': x.expected ?? '', 'Report bin': x.expectedBin, Difference: x.difference ?? '', Note: x.note || '', 'Counted by': x.countedBy, 'Counted at': x.at || '' }));
-    // a bin on the list nobody has counted yet is in the file too, so the file is the whole list
-    const seen = new Set(r.rows.map((x) => x.bin));
-    for (const b of r.bins) if (!seen.has(b.bin)) out.push({ Bin: b.bin, Pallet: '', 'Counted qty': '', Note: b.status === 'done' ? 'Bin done with nothing recorded' : 'Not counted yet', 'Counted by': '', 'Counted at': '' });
-    const file = `cycle-count-${String(r.batch.name).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')}.csv`;
-    return sendCsv(req, res, file, toCsv(out, cols));
-  }
-  // a list that is out already: its name, who it is for, bins on and off
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'POST') {
-    const body = await readJson(req);
-    const r = editList(m[1], m[2], body);
-    audit(actor, 'changed a cycle count list', `${r.batch.name}: ${[r.added ? `${r.added} bins on` : '', r.removed ? `${r.removed} off` : '', body.name != null ? 'renamed' : '', body.team != null ? `for ${String(body.team).trim().toUpperCase() || 'anyone'}` : ''].filter(Boolean).join(', ') || 'no change'}`, m[1]);
-    return sendJson(req, res, 200, r);
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'DELETE') {
-    audit(actor, 'removed a cycle count list', `list ${m[2]}`, m[1]);
-    return sendJson(req, res, 200, { deleted: deleteBatch(m[1], m[2]) });
-  }
-  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/open$/)) && method === 'GET') {
-    const rows = db.prepare(
-      `SELECT r.id, r.bin, r.team, r.status, r.detail, r.batch_id, b.due_date, b.name AS batch,
-              l.aisle, l.level, COALESCE(l.zone, '') AS zone
-         FROM recounts r
-         LEFT JOIN cycle_batches b ON b.id = r.batch_id
-         LEFT JOIN locations l ON l.session_id = r.session_id AND l.code = r.bin
-        WHERE r.session_id = ? AND r.reason = 'CYCLE' AND r.status != 'done'
-        ORDER BY b.due_date, r.bin LIMIT 500`).all(Number(m[1]));
-    // the office sees what the bin held last time; the gun never does
-    const last = lastCounts(m[1], rows.map((r) => r.bin));
-    for (const r of rows) r.last = last.get(r.bin) || null;
-    return sendJson(req, res, 200, rows);
-  }
-
   // --- second counts
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/recounts$/)) && method === 'GET') {
     return sendJson(req, res, 200, listRecounts(m[1]));

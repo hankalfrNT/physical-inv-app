@@ -238,7 +238,7 @@ missing shows up on the **Get ready** list under **Settings → Count rules**.
 Every table on the office pages has a filter box above it — any column, or one picked
 column — and a **Sort** picker; a click on a heading sorts by it too (up, down, then back
 to the page's own order). The filter and the sort stay put when the table refreshes, and
-for the rest of the browser session.
+the next time that person opens the page on that computer — each login has its own.
 
 ### The scanner's More button
 
@@ -404,13 +404,17 @@ finished, with a warning when fewer bins matched than the figure set.
 write on. In Results every bin is a link to its **history** (each list it was on, who, what was
 found), the accuracy chart has **By aisle** and **By counter** tables under it, and **Send the
 differences to Adjustments** puts each difference on Inventory Control → Adjustments to be
-approved, its state shown beside it. A finished list's verdicts are kept, so Results and the
+approved, its state shown beside it. **Missed twice in a row** lists the bins whose last two
+counts differed (first on the daily list), *Still open* and the **Office copy** of the walk sheet
+show each bin's last count (never on the gun), and a **weekly summary** can go to Teams. A
+finished list's verdicts are kept, so Results and the
 accuracy chart stay quick as the year fills up.
 
 **On the gun** the counter picks *Cycle count*, signs on with their clock-in number, and
 *Start counting the list*. For each bin: **Go to F01A001 — scan the BIN** (any other bin is
 refused), then **scan a pallet** and **type its quantity**, pallet after pallet in the same
-bin, then **Next bin**. The gun shows *X of Y done* with a bar, and **List finished** at the end;
+bin, then **Next bin**. With no signal it counts on from the list it loaded, and sends it all
+when the signal is back. The gun shows *X of Y done* with a bar, and **List finished** at the end;
 **Undo** under the message takes back the pallet just saved. Any pallet ID is taken — there is no "not on the list" question, and
 the gun never shows what the system expects. Nothing in the bin: scan it, then *Bin is
 EMPTY*. Can't get to it: *Leave for someone else*. *Next bin* will not leave a bin with
@@ -640,6 +644,9 @@ Supervisor (`Authorization: Bearer <token>` from `POST /api/admin/login`):
 | `GET`/`POST` | `/api/admin/sessions/:id/cycle/schedule` | The daily list: `{ on, days, hour, differ, stale, limit, aisle, send, team, notify, below }` |
 | `POST` | `/api/admin/sessions/:id/cycle/schedule/run` | Make today's list now |
 | `POST` | `/api/admin/sessions/:id/cycle/adjustments` | Send the differences to Adjustments, to be approved |
+| `GET` | `/api/admin/sessions/:id/cycle/repeats` | Bins missed on their last two lists in a row |
+| `GET`/`POST` | `/api/admin/sessions/:id/cycle/weekly` | The last seven days' summary / send it to Teams now |
+| `POST` | `/api/admin/backups/:name/check` | Open a backup read-only and check it restores |
 | `POST` | `/api/admin/sessions/:id/settings` | Pallet check mode, guided, comments |
 | `POST` | `/api/admin/sessions/:id/master?kind=bins\|pallets\|plan&replace=` | Upload a list |
 | `POST` | `/api/admin/sessions/:id/status` | Open / close |
@@ -710,7 +717,10 @@ is on the dashboard and exports as CSV.
 
 **Backups.** A copy of the database is taken automatically once a day and kept for
 `BACKUP_KEEP` days (14), plus a **Back up now** button. Each one is a consistent snapshot
-taken with `VACUUM INTO`, downloadable from Settings → Backups & log. A volume is not a backup:
+taken with `VACUUM INTO`, downloadable from Settings → Backups & log. Each backup is then opened read-only, the way a
+restore would open it, and checked — `PRAGMA integrity_check`, every table, rows where the live
+database has rows; the **Restores?** column shows the answer, and one that fails is warned about
+and logged. A volume is not a backup:
 connect **Google Drive** or **OneDrive** on the same page and every backup is also copied
 off-site, with each daily backup or as often as every hour. Google Drive goes through an Apps
 Script the admin pastes into their own Google account (the card writes it, key included) — no
@@ -744,7 +754,10 @@ through `POST /api/admin/erp/formats` and export it immediately, without a deplo
 
 `npm test` runs every suite (`tests/run-all.mjs`): each gets a fresh server and database, and
 the browser suites drive the real pages and the scanner app in Chromium. `npm test -- <suite>`
-runs one. `.github/workflows/tests.yml` runs the lot on GitHub for every push to `main` or a
+runs one. Suites run side by side (`JOBS`, default half the cores), and their fixed pauses end
+as soon as the page has settled (`tests/fast-waits.mjs`; `FAST_WAITS=0` waits them out). A suite
+that fails is run again on its own with the full pauses, and listed if only that passes.
+`SHOW_TIMES=1` lists the slowest suites. `.github/workflows/tests.yml` runs the lot on GitHub for every push to `main` or a
 `claude/` branch, every pull request, and from the **Run workflow** button on the Actions tab;
 a red cross on a commit means a suite failed, and the run's log names the check.
 `node tools/bench-dashboard.mjs` times the office's reads on a 13,700-bin count.

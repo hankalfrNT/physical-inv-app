@@ -10,6 +10,9 @@
  * fails while others ran beside it gets one more run on its own at the end:
  * if it passes then, it is listed as passing only alone, not as a failure.
  * JOBS=1 runs one at a time, as before, with output as it happens.
+ *
+ * The suites' fixed pauses end once the page has settled (fast-waits.mjs);
+ * FAST_WAITS=0 waits them out in full. The second, solo run always does.
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
@@ -94,22 +97,28 @@ async function withServer(port, fn, extra = {}) {
 
 const JOBS = Math.max(1, Number(process.env.JOBS) || Math.floor(availableParallelism() / 2) || 1);
 
-const run = (file, base, extra = {}, quiet = false) =>
+/* Pauses in the suites end once the page has settled (fast-waits.mjs), unless
+   FAST_WAITS=0 - and always on a suite's second, solo run. */
+const FAST = process.env.FAST_WAITS !== '0';
+const run = (file, base, extra = {}, quiet = false, fast = FAST) =>
   new Promise((resolve) => {
-    const p = spawn(process.execPath, [join(HERE, file)], { env: { ...process.env, ...extra, BASE_URL: base }, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
+    const p = spawn(process.execPath, [...(fast ? ['--import', join(HERE, 'fast-waits.mjs')] : []), join(HERE, file)], { env: { ...process.env, ...extra, BASE_URL: base }, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
     let out = '';
     if (quiet) { p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); }
     p.on('exit', (code) => resolve({ ok: code === 0, out }));
   });
 
 let nextPort = BASE_PORT;
-async function runSuite(suite, quiet) {
+const times = [];
+async function runSuite(suite, quiet, fast = FAST) {
   const port = nextPort++;
-  const head = `\n──────── ${suite} ────────`;
+  const t0 = Date.now();
+  let head = `\n──────── ${suite} ────────`;
   if (!quiet) console.log(head);
   try {
-    const r = await withServer(port, (base) => run(suite, base, SUITE_ENV[suite], quiet), SUITE_ENV[suite]);
-    if (quiet) console.log(`${head}\n${r.out.trimEnd()}`);
+    const r = await withServer(port, (base) => run(suite, base, SUITE_ENV[suite], quiet, fast), SUITE_ENV[suite]);
+    times.push([suite, (Date.now() - t0) / 1000]);
+    if (quiet) console.log(`${head} ${((Date.now() - t0) / 1000).toFixed(0)}s\n${r.out.trimEnd()}`);
     return r.ok;
   } catch (err) {
     if (quiet) console.log(head);
@@ -132,16 +141,17 @@ await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () 
 /* Run side by side, a suite with tight timings can lose a race it would win
    alone. Give each one that failed a second run on its own. */
 const aloneOnly = [];
-if (quiet && failed.length) {
-  console.log(`\n${failed.length} suite(s) failed beside others; running each again on its own…`);
+if ((quiet || FAST) && failed.length) {
+  console.log(`\n${failed.length} suite(s) failed; running each again on its own, with the full pauses…`);
   for (const suite of [...failed]) {
-    if (await runSuite(suite, false)) { aloneOnly.push(suite); failed.splice(failed.indexOf(suite), 1); }
+    if (await runSuite(suite, false, false)) { aloneOnly.push(suite); failed.splice(failed.indexOf(suite), 1); }
   }
 }
 
 try { rmSync(BACKUP_TEST_DIR, { recursive: true, force: true }); } catch { /* best effort */ }
 const mins = ((Date.now() - started) / 60000).toFixed(1);
-if (aloneOnly.length) console.log(`\nPassed only when run on their own: ${aloneOnly.join(', ')}`);
+if (process.env.SHOW_TIMES) console.log('\nSlowest: ' + [...times].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n, t]) => `${n} ${t.toFixed(0)}s`).join(' · ') + `  (total ${times.reduce((t, x) => t + x[1], 0).toFixed(0)}s)`);
+if (aloneOnly.length) console.log(`\nPassed only on their own, with the full pauses: ${aloneOnly.join(', ')}`);
 if (failed.length) {
   console.error(`\nFAILED: ${failed.join(', ')}  (${mins} min, ${JOBS} at a time)`);
   process.exit(1);

@@ -82,12 +82,12 @@ check('Logins: its own tab, open, not folded', await shown(page, '#loginsCard h2
 page = await open('/inventory#reports');
 check('Reports: Filed as the count goes, Find a lot and Count sheets fold', (await folded(page, 'archiveCard')) && (await folded(page, 'lotCard')) && (await folded(page, 'sheetsCard')));
 page = await open('/teams');
-check('Teams: the counting plan folds', await folded(page, 'planCard'));
+check('Teams: no counting-plan card (the plan is on the Dashboard Team plan)', (await page.$('#planCard')) === null);
 page = await open('/testing');
 await page.waitForTimeout(800);
 check('Testing Suite: the extras fold', (await folded(page, 'optionsCard')) && (await folded(page, 'sandboxCard')) && (await folded(page, 'uploadCard')));
 
-page = await open('/settings#gun', { fold: false });
+page = await open('/settings#start', { fold: false });
 check('An automated browser without the flag sees every card open', !(await folded(page, 'idleCard')) && (await shown(page, '#fIdleMinutes')));
 check('No page errors', !errors.length, errors.join(' | '));
 

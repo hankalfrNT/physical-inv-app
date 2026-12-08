@@ -450,8 +450,7 @@ export function leaveRecount(sessionId, recountId, team) {
   const r = db.prepare('SELECT * FROM recounts WHERE id = ? AND session_id = ?').get(Number(recountId), Number(sessionId));
   if (!r) throw Object.assign(new Error('recount not found'), { status: 404 });
   if (r.reason !== 'CYCLE' || r.status !== 'taken' || r.team !== t) return { ...r, released: false };
-  let forOne = '';
-  try { forOne = JSON.parse(db.prepare('SELECT scope FROM cycle_batches WHERE id = ?').get(r.batch_id)?.scope || '{}').team || ''; } catch { /* no scope */ }
+  const forOne = r.for_team || '';     // sent out for this one person: it stays theirs
   const counted = db.prepare('SELECT COUNT(*) n FROM counts WHERE session_id = ? AND recount_id = ? AND voided = 0').get(r.session_id, r.id).n;
   if (forOne || counted) return { ...r, released: false };
   db.prepare("UPDATE recounts SET team = NULL, status = 'open', taken_at = NULL WHERE id = ?").run(r.id);

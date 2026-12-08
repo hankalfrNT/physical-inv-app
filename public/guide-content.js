@@ -583,13 +583,16 @@
         },
         {
           title: 'Send out a list of bins',
-          do: 'Cycle counts → Lists: type or paste the bin codes (one a line, or with commas), or choose a CSV or Excel file with a Bin or Bin Location column. Optionally a name, and For a clock-in number to keep the list for one person. Send to the scanners.',
+          do: 'Cycle counts → Lists: type or scan a bin and press Enter — it joins the list and the box is ready for the next — or paste a whole column, or choose a CSV or Excel file with a Bin or Bin Location column. Optionally a name, and For a clock-in number to keep the bins for one person. Send to the scanners. A second send the same day joins that day\'s list: one list a day.',
           where: S('/cycle', 'today', 'Cycle counts → Lists'),
           watch: [
             { see: '"every bin on that list is already waiting to be counted on another list"', means: 'Those bins are on a list nobody has finished.', fix: 'Let that list be counted, or Remove it on the Lists tab and send yours.' },
             { see: '"no bins in that list"', means: 'The box was empty, or the file has no bin column.', fix: 'Type or paste the codes, or use a file with a Bin / Bin Location column.' },
+            { see: '"Added … to today\'s list"', means: 'A list had already gone out today; these bins joined it.', fix: 'Nothing to do — the day\'s counting and its results are one list.' },
           ],
-          ask: [],
+          ask: [
+            { q: 'Can I change a list after it has gone out?', a: 'Yes: Edit on the list. Rename it, change For, put bins on (type or scan, Enter) or take them off (✕), then Save changes. A bin already counted stays on, with its count.' },
+          ],
         },
         {
           title: 'Count the list on the gun',

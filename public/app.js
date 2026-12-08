@@ -995,6 +995,10 @@
   function renderCrewBanner() {
     const c = state.crew;
     const el = $('crewBanner');
+    // the crew and its equipment are a full count's business: a cycle count (or a
+    // warehouse job) sends one person to a list of bins, so the banner stays away
+    const fullCount = state.session && (state.session.mode || 'full') !== 'cycle' && !['cycle', 'move', 'missing'].includes(state.mode);
+    if (!fullCount) { el.hidden = true; return; }
     if (!c || (!c.shortfall && !c.unknown.length && !c.elsewhere.length)) {
       if (c && c.crew.length) {
         el.hidden = false;

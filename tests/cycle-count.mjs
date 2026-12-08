@@ -56,6 +56,7 @@ check('Cycle page: /cycle lists only cycle-count programs', (await admin.$$eval(
 check('Cycle page: Program & data says both files are optional', /both optional/.test(clean(await admin.textContent('#dataCard'))) && /0 bins · no inventory report/.test(clean(await admin.textContent('#dataNow'))), clean(await admin.textContent('#dataNow')));
 
 // a list typed in: lower case, commas, a repeat - every bin new to the program
+await admin.click('#binTextWrap summary');
 await admin.fill('#fListBins', 'f01b001, F01A001\nF01A002  F01A001');
 check('Cycle page: the box counts the bins as they are typed, each once', /^3 bins$/.test(clean(await admin.textContent('#listCountHint'))), clean(await admin.textContent('#listCountHint')));
 await admin.fill('#fListName', 'Freezer recheck');
@@ -73,7 +74,7 @@ check('Cycle: the gun walks the list in bin order', tasks.tasks.map((t) => t.bin
   tasks.tasks.map((t) => t.bin).join(','));
 
 // a second list from a file with a Bin Location column, in the order given; one bin is already waiting
-const file = await j(await post(`/api/admin/sessions/${sess.id}/cycle/lists`, { csv: 'Bin Location,Zone\nF02C010,Freezer\nF02A003,Freezer\nF01A001,Freezer\n', keepOrder: true, team: 'e7002' }));
+const file = await j(await post(`/api/admin/sessions/${sess.id}/cycle/lists`, { csv: 'Bin Location,Zone\nF02C010,Freezer\nF02A003,Freezer\nF01A001,Freezer\n', keepOrder: true, team: 'e7002', due: '2026-01-02' }));     // another day's list: one day, one list
 check('Cycle: a file is read by its bin column; a bin already waiting on a list is left there and said so',
   file.created === 2 && file.skipped.join() === 'F01A001' && file.added === 2, JSON.stringify({ created: file.created, skipped: file.skipped, added: file.added }));
 const t2 = await j(await fetch(`${BASE}/api/sessions/${sess.id}/recounts?team=E7002`, { headers: api.headers }));
@@ -195,8 +196,7 @@ await gun.selectOption('#fSession', String(sess.id));
 await gun.fill('#fEmployee', 'C001'); await gun.press('#fEmployee', 'Enter');
 await gun.click('#btnStart'); await gun.waitForSelector('#scrAssign.active', { timeout: 90000 }); await gun.waitForTimeout(600);
 const crewBanner = clean(await gun.textContent('#crewBanner'));
-check('Gun: the equipment check runs on a cycle count too, against the bins on the list',
-  /Check your equipment/.test(crewBanner) && /the bins on your list/.test(crewBanner), crewBanner.slice(0, 190));
+check('Gun: no crew or equipment banner on a cycle count - that is a full count\'s', await gun.$eval('#crewBanner', (el) => el.hidden), crewBanner.slice(0, 190));
 
 console.log('\nerrors:', errors.length ? errors : 'none');
 check('No page errors', !errors.length, errors.join(' | ').slice(0, 300));

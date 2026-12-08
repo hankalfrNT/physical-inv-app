@@ -60,15 +60,24 @@
     <div class="card" id="listCard">
       <h2>Send out a list of bins</h2>
       <div class="hint">
-        The bins to count, blind. Type or paste them — one a line, or separated by commas — or choose a file with a
-        <b>Bin</b> column. Counters go to each bin in turn, scan it, then scan every pallet in it with its quantity.
+        The bins to count, blind. Type or scan a bin and press <b>Enter</b> — it joins the list and the box is ready
+        for the next. Paste a whole list at once, or choose a file with a <b>Bin</b> column. Everything sent out on the
+        same day goes on that day's one list. Counters go to each bin in turn, scan it, then scan every pallet in it with its quantity.
         A bin the program has not seen before is added to its bin list by itself.
       </div>
       <div class="inline" style="margin-top:12px;align-items:flex-start">
         <div style="flex:2 1 320px">
-          <label for="fListBins">Bins</label>
-          <textarea id="fListBins" rows="7" placeholder="F01A001&#10;F01A002&#10;F02B014" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace"></textarea>
+          <label for="fBinAdd">Bins</label>
+          <div class="bin-entry">
+            <input id="fBinAdd" placeholder="Type or scan a bin, then Enter" autocomplete="off" spellcheck="false">
+            <button class="fit" id="btnBinAdd">Add</button>
+          </div>
+          <div class="bin-chips" id="binChips"></div>
           <div class="muted" id="listCountHint" style="margin-top:4px">No bins yet</div>
+          <details class="bin-text" id="binTextWrap">
+            <summary>See or edit them as text</summary>
+            <textarea id="fListBins" rows="6" placeholder="F01A001&#10;F01A002&#10;F02B014" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace"></textarea>
+          </details>
         </div>
         <div style="flex:1 1 240px">
           <label for="fListFile">…or a file (CSV or Excel)</label>
@@ -101,6 +110,26 @@
     <div class="card" id="batchCard">
       <h2>Lists <span class="muted" id="cycleSub"></span></h2>
       <div style="overflow-x:auto"><table id="batchTable"></table></div>
+      <div class="list-edit" id="listEdit" hidden>
+        <h3 id="editTitle">Change the list</h3>
+        <div class="inline">
+          <div><label for="fEditName">Name</label><input id="fEditName"></div>
+          <div><label for="fEditFor" title="Changes who the bins nobody has started on are for. Blank: anyone.">For</label><input id="fEditFor" placeholder="anyone — or a clock-in number"></div>
+        </div>
+        <label for="fEditAdd" style="margin-top:10px">Add bins</label>
+        <div class="bin-entry">
+          <input id="fEditAdd" placeholder="Type or scan a bin, then Enter" autocomplete="off" spellcheck="false">
+          <button class="fit" id="btnEditAdd">Add</button>
+        </div>
+        <div class="hint" style="margin-top:6px">✕ takes a bin off. A bin already counted stays on — its count is kept — and shows ✓.</div>
+        <div class="bin-chips" id="editChips"></div>
+        <div class="muted" id="editCountHint" style="margin-top:4px"></div>
+        <div class="inline" style="margin-top:10px">
+          <div class="auto"><button class="primary" id="btnEditSave">Save changes</button></div>
+          <div class="auto"><button class="ghost" id="btnEditCancel">Cancel</button></div>
+        </div>
+        <div class="feedback" id="editMsg"></div>
+      </div>
     </div>
       </div>
 

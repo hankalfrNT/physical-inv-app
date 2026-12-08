@@ -376,9 +376,9 @@ of files.
 A cycle count is a **list of bins** an admin sends out to be counted blind. Create one
 program for the year (`/cycle` → Program & data → New program), then under **Lists**:
 
-- **type or paste** the bins — one a line, or separated by commas, spaces or semicolons —
-  or **choose a file** (CSV or Excel) with a *Bin* / *Bin Location* / *Location* column, or
-  just the codes in its first column;
+- **type or scan** the bins — a bin and **Enter**, and the box is ready for the next; each
+  shows as a tag with ✕ — or **paste** a column of them, or **choose a file** (CSV or Excel)
+  with a *Bin* / *Bin Location* / *Location* column, or just the codes in its first column;
 - optionally a **name**, and **For**: a clock-in number keeps the list for that person;
   blank, anyone signed on to the cycle count takes the bins;
 - **Send to the scanners**. The bins are walked in bin order, or in the order given with
@@ -387,6 +387,11 @@ program for the year (`/cycle` → Program & data → New program), then under *
 Nothing else is needed. A bin the program has never seen is added to its bin list as the
 list is sent out (aisle and level read from the code); a bin already waiting on another
 list is left there and the page says so; a repeated bin is counted once.
+
+**One list a day.** Bins sent out on a day that already has a list join it, so Results has
+one list per day (lists sent the same day before this rule are folded together once, at
+start-up). *Send again* is always a list of its own. **Edit** on a list that is out renames
+it, changes who it is for, and puts bins on or takes them off; a bin already counted stays.
 
 **On the gun** the counter picks *Cycle count*, signs on with their clock-in number, and
 *Start counting the list*. For each bin: **Go to F01A001 — scan the BIN** (any other bin is
@@ -514,8 +519,9 @@ each **clock in number** (Enter after each), tap **Sign on & load list**.
 The clock in numbers are checked against the crew list, and the assignment screen says what it found:
 who signed on, what they have between them and how high it reaches. It calls out a badge
 that is not on the crew list, anybody rostered to a different team today, and — in red —
-a crew that cannot reach the levels of their work — the aisle they were given in a full
-count, or the bins on their list in a cycle count — naming the machine they are short of. None of it blocks counting; it is there so a shift-change shuffle is caught at
+a crew that cannot reach the levels of their work — the aisle they were given — naming the
+machine they are short of. This is a full count's banner: a cycle count, one person with a
+list of bins, does not show it. None of it blocks counting; it is there so a shift-change shuffle is caught at
 6am rather than at the variance report. Signing off clears the crew, so the next shift
 scans their own numbers in.
 

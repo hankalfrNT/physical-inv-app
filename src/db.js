@@ -386,6 +386,18 @@ if (!hasCol('counts', 'pass')) db.exec('ALTER TABLE counts ADD COLUMN pass INTEG
 if (!hasCol('recounts', 'round')) db.exec('ALTER TABLE recounts ADD COLUMN round INTEGER NOT NULL DEFAULT 2');
 if (!hasCol('recounts', 'second_team')) db.exec('ALTER TABLE recounts ADD COLUMN second_team TEXT');
 if (!hasCol('recounts', 'parent_id')) db.exec('ALTER TABLE recounts ADD COLUMN parent_id INTEGER');
+/* Who a cycle bin was sent out for - one person's, or anyone's (NULL). Kept on the bin, not
+   the list, since one day's list can hold both; team is who has it now. */
+if (!hasCol('recounts', 'for_team')) {
+  db.exec('ALTER TABLE recounts ADD COLUMN for_team TEXT');
+  try {
+    for (const b of db.prepare(`SELECT id, scope FROM cycle_batches WHERE scope LIKE '%"team"%'`).all()) {
+      let t = '';
+      try { t = JSON.parse(b.scope || '{}').team || ''; } catch { /* no scope */ }
+      if (t && t !== 'several') db.prepare('UPDATE recounts SET for_team = ? WHERE batch_id = ?').run(t, b.id);
+    }
+  } catch { /* no lists yet */ }
+}
 if (!hasCol('sessions', 'third_count')) db.exec('ALTER TABLE sessions ADD COLUMN third_count INTEGER NOT NULL DEFAULT 0');
 /* One team for the second counts - inventory control's, say: every new one goes to it while this is on. */
 if (!hasCol('sessions', 'recount_team')) db.exec('ALTER TABLE sessions ADD COLUMN recount_team TEXT');

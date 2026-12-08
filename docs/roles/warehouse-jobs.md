@@ -113,11 +113,13 @@ on it:
 **Cycle counts** runs on one program for the year. Nothing has to be uploaded to it: a list
 of bins is all a cycle count needs. Whenever bins need counting:
 
-1. **Lists → Send out a list of bins**: type or paste the codes (one a line, or with commas),
-   or choose a CSV / Excel file with a *Bin* or *Bin Location* column. Optionally a name, and
-   **For** a clock-in number to keep the list for one person. **Send to the scanners.** Bins
-   the program has not seen join its bin list by themselves; a bin already waiting on another
-   list is left there and the page says so.
+1. **Lists → Send out a list of bins**: type or scan a bin and press **Enter** — the box is
+   ready for the next — or paste a whole column, or choose a CSV / Excel file with a *Bin* or
+   *Bin Location* column. Optionally a name, and **For** a clock-in number to keep the bins for
+   one person. **Send to the scanners.** Bins the program has not seen join its bin list by
+   themselves; a bin already waiting on another list is left there and the page says so. A
+   second send the same day joins that day's list: one list a day. **Edit** on a list renames
+   it, changes who it is for, and puts bins on or takes them off (a counted bin stays).
 2. Counters sign on to the gun with **Cycle count** and their badge alone, **Start counting
    the list**, and for each bin: scan the bin, scan every pallet in it with its quantity,
    **Next bin**. Any pallet ID is taken; the gun never shows what is expected there.

@@ -217,10 +217,56 @@ export function readBins({ bins, text, csv } = {}) {
   return { bins: out, repeats };
 }
 
+/* A list's name when the admin gave none: its day and how many bins */
+const autoName = (due, n) => `${due} · ${n} bin${n === 1 ? '' : 's'}`;
+const isAutoName = (name, due) => new RegExp(`^${due} · \\d+ bins?$`).test(String(name || ''));
+const scopeOf = (b) => { try { return JSON.parse(b.scope || '{}'); } catch { return {}; } };
+
+/*
+ * Put bins on a list (inside a transaction the caller holds). A bin the program
+ * does not know yet joins its bin list. Returns the bins new to the bin list.
+ */
+function putOnList(id, batchId, picked, team, name, known) {
+  const added = picked.filter((b) => !known.has(b));
+  const addBin = db.prepare(
+    `INSERT INTO locations (session_id, code, zone, aisle, level, last_counted, description) VALUES (?, ?, '', ?, ?, NULL, '')
+     ON CONFLICT(session_id, code) DO NOTHING`);
+  const addAisle = db.prepare('INSERT INTO aisles (session_id, aisle, block) VALUES (?, ?, ?) ON CONFLICT(session_id, aisle) DO NOTHING');
+  const ins = db.prepare(
+    `INSERT INTO recounts (session_id, bin, reason, detail, source, team, for_team, batch_id, status, created_at)
+     VALUES (?, ?, 'CYCLE', ?, 'cycle', ?, ?, ?, 'open', ?)`);
+  for (const b of added) {
+    const { aisle, level } = parseBinCode(b);
+    addBin.run(id, b, aisle || '', level || '');
+    if (aisle) addAisle.run(id, aisle, aisle);
+  }
+  for (const b of picked) ins.run(id, b, `on the list ${name}`, team, team, batchId, now());
+  return added;
+}
+
+/* The day's list of a program, if one has been sent out that day (not a send-again) */
+const listOfDay = (id, due) => db.prepare(
+  "SELECT * FROM cycle_batches WHERE session_id = ? AND strategy = 'list' AND due_date = ? ORDER BY id").all(id, due)
+  .find((b) => !scopeOf(b).again);
+
+/* A list's name and who it is for, once bins have joined it */
+function settleList(id, batchId) {
+  const b = db.prepare('SELECT * FROM cycle_batches WHERE id = ?').get(batchId);
+  const n = db.prepare('SELECT COUNT(*) n FROM recounts WHERE batch_id = ?').get(batchId).n;
+  const teams = new Set(db.prepare('SELECT COALESCE(for_team, \'\') t FROM recounts WHERE batch_id = ?').all(batchId).map((r) => r.t));
+  const scope = { ...scopeOf(b), team: teams.size === 1 ? [...teams][0] : (teams.size ? 'several' : '') };
+  db.prepare('UPDATE cycle_batches SET target = ?, scope = ?, name = ? WHERE id = ?')
+    .run(n, JSON.stringify(scope), isAutoName(b.name, b.due_date) ? autoName(b.due_date, n) : b.name, batchId);
+}
+
 /**
  * Send a list of bins out to be counted. A bin the program does not know yet
  * is added to its bin list, so a list is all a cycle count needs. A bin that
  * is already waiting on another list is left where it is, and said so.
+ *
+ * One list a day: bins sent out on a day that already has a list join it, so
+ * the day's counting and its results are in one place. A send-again
+ * (opts.again) is its own list.
  */
 export function createList(sessionId, opts = {}) {
   const id = Number(sessionId);
@@ -233,39 +279,40 @@ export function createList(sessionId, opts = {}) {
   if (!bins.length) throw Object.assign(new Error('no bins in that list - type or paste the bin codes, or choose a file with a bin column'), { status: 400 });
   if (bins.length > 5000) throw Object.assign(new Error(`that is ${bins.length.toLocaleString()} bins - a list takes 5,000 at most`), { status: 400 });
 
+  const due = String(opts.due || today()).slice(0, 10);
+  const day = opts.again ? null : listOfDay(id, due);
+  const onDay = new Set(day ? db.prepare('SELECT bin FROM recounts WHERE batch_id = ?').all(day.id).map((r) => r.bin) : []);
   const known = new Set(db.prepare('SELECT code FROM locations WHERE session_id = ?').all(id).map((r) => r.code));
   const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
-  const skipped = bins.filter((b) => waiting.has(b));
-  let picked = bins.filter((b) => !waiting.has(b));
-  if (!picked.length) throw Object.assign(new Error(`every bin on that list is already waiting to be counted on another list (${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? ' …' : ''})`), { status: 409 });
+  const already = bins.filter((b) => onDay.has(b));                 // on today's list already - counted or not
+  const skipped = bins.filter((b) => !onDay.has(b) && waiting.has(b));
+  let picked = bins.filter((b) => !onDay.has(b) && !waiting.has(b));
+  if (!picked.length) {
+    if (already.length && !skipped.length) throw Object.assign(new Error(`every bin on that list is on today's list already (${already.slice(0, 5).join(', ')}${already.length > 5 ? ' …' : ''})`), { status: 409 });
+    throw Object.assign(new Error(`every bin on that list is already waiting to be counted on another list (${[...already, ...skipped].slice(0, 5).join(', ')}${already.length + skipped.length > 5 ? ' …' : ''})`), { status: 409 });
+  }
   // the counter walks the list in bin order, unless the admin's order is the walk
   if (!opts.keepOrder) picked = [...picked].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   const team = opts.team ? norm(opts.team) : null;
-  const due = String(opts.due || today()).slice(0, 10);
-  const name = String(opts.name || '').trim().slice(0, 80) || `${due} · ${picked.length} bin${picked.length === 1 ? '' : 's'}`;
-  const added = picked.filter((b) => !known.has(b));
-
-  const addBin = db.prepare(
-    `INSERT INTO locations (session_id, code, zone, aisle, level, last_counted, description) VALUES (?, ?, '', ?, ?, NULL, '')
-     ON CONFLICT(session_id, code) DO NOTHING`);
-  const addAisle = db.prepare('INSERT INTO aisles (session_id, aisle, block) VALUES (?, ?, ?) ON CONFLICT(session_id, aisle) DO NOTHING');
-  const ins = db.prepare(
-    `INSERT INTO recounts (session_id, bin, reason, detail, source, team, batch_id, status, created_at)
-     VALUES (?, ?, 'CYCLE', ?, 'cycle', ?, ?, 'open', ?)`);
-  let batchId;
+  const given = String(opts.name || '').trim().slice(0, 80);
+  let batchId, added;
   db.exec('BEGIN');
   try {
-    for (const b of added) {
-      const { aisle, level } = parseBinCode(b);
-      addBin.run(id, b, aisle || '', level || '');
-      if (aisle) addAisle.run(id, aisle, aisle);
+    if (day) {
+      batchId = day.id;
+      // a name given now names the day's list, unless it already has one of its own
+      if (given && isAutoName(day.name, day.due_date)) db.prepare('UPDATE cycle_batches SET name = ? WHERE id = ?').run(given, batchId);
+      added = putOnList(id, batchId, picked, team, given || day.name, known);
+    } else {
+      const name = given || autoName(due, picked.length);
+      batchId = db.prepare(
+        `INSERT INTO cycle_batches (session_id, name, due_date, target, strategy, scope, auto, created_at)
+         VALUES (?, ?, ?, ?, 'list', ?, 0, ?)`
+      ).run(id, name, due, picked.length, JSON.stringify({ list: true, team: team || '', ...(opts.again ? { again: true } : {}) }), now()).lastInsertRowid;
+      added = putOnList(id, batchId, picked, team, name, known);
     }
-    batchId = db.prepare(
-      `INSERT INTO cycle_batches (session_id, name, due_date, target, strategy, scope, auto, created_at)
-       VALUES (?, ?, ?, ?, 'list', ?, 0, ?)`
-    ).run(id, name, due, picked.length, JSON.stringify({ list: true, team: team || '' }), now()).lastInsertRowid;
-    for (const b of picked) ins.run(id, b, `on the list ${name}`, team, batchId, now());
+    settleList(id, batchId);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
@@ -273,7 +320,91 @@ export function createList(sessionId, opts = {}) {
   }
   // the guns hold the bin list: a new bin on it has to reach them
   if (added.length) bumpMasterVersion(id);
-  return { batch: getBatch(id, batchId), created: picked.length, added: added.length, addedBins: added.slice(0, 50), skipped, repeats };
+  return { batch: getBatch(id, batchId), created: picked.length, merged: !!day, added: added.length, addedBins: added.slice(0, 50), skipped, already, repeats };
+}
+
+/**
+ * Change a list that is already out: its name, who it is for, and its bins.
+ * A bin that has been counted stays on it - the count is a record; one still
+ * waiting (or being counted) can come off. New bins join it as they would a
+ * new list.
+ */
+export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
+  const id = Number(sessionId);
+  const bid = Number(batchId);
+  const b = db.prepare("SELECT * FROM cycle_batches WHERE session_id = ? AND id = ? AND strategy = 'list'").get(id, bid);
+  if (!b) throw Object.assign(new Error('list not found'), { status: 404 });
+  const s = getSession(id);
+  if (!s || s.status !== 'open') throw Object.assign(new Error('this cycle count is closed - reopen it first'), { status: 409 });
+
+  const onList = new Map(db.prepare('SELECT bin, status FROM recounts WHERE batch_id = ?').all(bid).map((r) => [r.bin, r.status]));
+  const out = readBins({ text: Array.isArray(remove) ? remove.join(' ') : String(remove || '') }).bins;
+  const counted = out.filter((x) => onList.get(x) === 'done');
+  const taking = out.filter((x) => onList.has(x) && onList.get(x) !== 'done');
+  const toAdd = readBins(Array.isArray(add) ? { bins: add } : { text: String(add || '') }).bins;
+  const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done' AND batch_id != ?").all(id, bid).map((r) => r.bin));
+  const already = toAdd.filter((x) => onList.has(x) && !taking.includes(x));
+  const skipped = toAdd.filter((x) => !onList.has(x) && waiting.has(x));
+  const picked = toAdd.filter((x) => !onList.has(x) && !waiting.has(x));
+  if (onList.size - taking.length + picked.length > 5000) throw Object.assign(new Error('a list takes 5,000 bins at most'), { status: 400 });
+  if (onList.size - taking.length + picked.length === 0) throw Object.assign(new Error('that would leave the list empty - remove the list instead'), { status: 400 });
+
+  const newName = name != null ? String(name).trim().slice(0, 80) : null;
+  const newTeam = team != null ? (String(team).trim() ? norm(team) : null) : undefined;
+  const known = new Set(db.prepare('SELECT code FROM locations WHERE session_id = ?').all(id).map((r) => r.code));
+  let added = [];
+  db.exec('BEGIN');
+  try {
+    if (taking.length) {
+      const del = db.prepare("DELETE FROM recounts WHERE batch_id = ? AND bin = ? AND status != 'done'");
+      for (const x of taking) del.run(bid, x);
+    }
+    if (newName) db.prepare('UPDATE cycle_batches SET name = ? WHERE id = ?').run(newName, bid);
+    // who it is for: the bins nobody has started on yet
+    if (newTeam !== undefined) db.prepare("UPDATE recounts SET team = ?, for_team = ? WHERE batch_id = ? AND status = 'open'").run(newTeam, newTeam, bid);
+    const t = newTeam !== undefined ? newTeam : (scopeOf(b).team && scopeOf(b).team !== 'several' ? scopeOf(b).team : null);
+    if (picked.length) added = putOnList(id, bid, picked, t, newName || b.name, known);
+    settleList(id, bid);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  if (added.length) bumpMasterVersion(id);
+  return { batch: getBatch(id, bid), added: picked.length, removed: taking.length, kept: counted, skipped, already, newBins: added.length };
+}
+
+/**
+ * Fold the lists sent out on the same day into one - for lists made before
+ * one-list-a-day. A send-again keeps its own list. Returns how many lists went.
+ */
+export function mergeSameDayLists(sessionId) {
+  const id = Number(sessionId);
+  const lists = db.prepare("SELECT * FROM cycle_batches WHERE session_id = ? AND strategy = 'list' ORDER BY id").all(id)
+    .filter((b) => !scopeOf(b).again && !/ — again\b/.test(b.name || ''));
+  const byDay = new Map();
+  for (const b of lists) { if (!byDay.has(b.due_date)) byDay.set(b.due_date, []); byDay.get(b.due_date).push(b); }
+  let folded = 0;
+  for (const [, group] of byDay) {
+    if (group.length < 2) continue;
+    const [keep, ...rest] = group;
+    db.exec('BEGIN');
+    try {
+      for (const b of rest) {
+        // the same bin twice on one day: the later task joins too - its count is kept either way
+        db.prepare('UPDATE recounts SET batch_id = ? WHERE batch_id = ?').run(keep.id, b.id);
+        if (isAutoName(keep.name, keep.due_date) && !isAutoName(b.name, b.due_date)) {
+          db.prepare('UPDATE cycle_batches SET name = ? WHERE id = ?').run(b.name, keep.id);
+          keep.name = b.name;
+        }
+        db.prepare('DELETE FROM cycle_batches WHERE id = ?').run(b.id);
+        folded++;
+      }
+      settleList(id, keep.id);
+      db.exec('COMMIT');
+    } catch (err) { db.exec('ROLLBACK'); throw err; }
+  }
+  return folded;
 }
 
 /**
@@ -399,7 +530,7 @@ export function sendAgain(sessionId, batchId, { only = 'all', team = '', name = 
   }
   if (!bins.length) throw Object.assign(new Error('every bin on that list came out clean - nothing to send again'), { status: 400 });
   const base = res.batch.name || `List #${res.batch.id}`;
-  return createList(id, { bins, team: team || undefined, keepOrder: true,
+  return createList(id, { bins, team: team || undefined, keepOrder: true, again: true,
     name: name || `${base} — again${only === 'differ' ? ' (differences)' : ''}` });
 }
 

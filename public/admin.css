@@ -1153,3 +1153,24 @@ details.fold[hidden] { display: none; }
 .acc-col i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); }
 .acc-col i.good { background: var(--ok); } .acc-col i.fair { background: var(--warn); } .acc-col i.poor { background: var(--err); }
 .acc-col .acc-v { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+
+/* Cycle lists: a bin a line, typed or scanned, Enter for the next */
+.bin-entry { display: flex; gap: 8px; }
+.bin-entry input { flex: 1; font-family: ui-monospace, monospace; }
+.bin-entry input:not(:placeholder-shown) { text-transform: uppercase; }
+.bin-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
+.bin-chips:empty { display: none; }
+.bin-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 9px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); font: 600 12px/1.4 ui-monospace, monospace; }
+.bin-chip button { border: 0; background: none; color: var(--muted); padding: 0 5px; min-height: 0; font-size: 13px; cursor: pointer; box-shadow: none; }
+.bin-chip button:hover { color: var(--err-text, #e5484d); }
+.bin-chip.new { border-color: var(--accent); }
+.bin-chip.gone { opacity: .45; text-decoration: line-through; }
+.bin-chip.done { padding-right: 9px; border-style: dashed; }
+.bin-chip.more { font-family: inherit; font-weight: 500; color: var(--muted); padding-right: 9px; }
+.bin-chip.flash { animation: binflash .6s ease; }
+@keyframes binflash { from { background: var(--accent); } }
+details.bin-text { margin-top: 8px; }
+details.bin-text summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.list-edit { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.list-edit h3 { margin: 0 0 8px; }

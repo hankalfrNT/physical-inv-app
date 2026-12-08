@@ -68,7 +68,7 @@
         const tdName = document.createElement('td');
         tdName.append(b.name);
         if (b.strategy !== 'list') { const t = document.createElement('span'); t.className = 'tag auto'; t.textContent = data.strategies[b.strategy] || b.strategy; t.style.marginLeft = '6px'; tdName.appendChild(t); }
-        tr.append(tdName, cell(scope.team || 'anyone'), cell(b.bins, 'num'), cell(b.done, 'num'));
+        tr.append(tdName, cell(scope.team === 'several' ? 'several' : scope.team || 'anyone'), cell(b.bins, 'num'), cell(b.done, 'num'));
         const td = document.createElement('td');
         const bar = document.createElement('div'); bar.className = 'bar';
         const i = document.createElement('i'); i.style.width = (b.bins ? Math.round((b.done / b.bins) * 100) : 0) + '%';
@@ -91,7 +91,12 @@
         again.className = 'sm'; again.textContent = 'Send again'; again.style.marginLeft = '6px';
         again.title = 'Every bin on this list, out again as a new list';
         again.onclick = () => sendAgain(b, 'all');
-        tdAct.append(res, again, del); tr.appendChild(tdAct);
+        const edit = document.createElement('button');
+        edit.className = 'sm'; edit.textContent = 'Edit'; edit.style.marginLeft = '6px';
+        edit.title = 'Rename it, change who it is for, put bins on or take them off';
+        edit.onclick = () => openEditor(b);
+        if (b.strategy !== 'list') edit.style.display = 'none';
+        tdAct.append(res, edit, again, del); tr.appendChild(tdAct);
         return tr;
       }, 'No lists yet — send one out above.');
 
@@ -123,6 +128,82 @@
   }
 
   const openTab = (sub) => api.showSub(sub);
+
+  /* ------------------------------------------------------------ changing a list that is out */
+  let editing = null;      // { b, bins: [{bin, status}], remove: Set, add: [] }
+  async function openEditor(b) {
+    clearMsg($('editMsg'));
+    const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}/results`);
+    let scope = {};
+    try { scope = JSON.parse(b.scope || '{}'); } catch { /* none */ }
+    editing = { b, scope, bins: r.bins.map((x) => ({ bin: x.bin, status: x.status })), remove: new Set(), add: [] };
+    $('editTitle').textContent = `Change “${b.name}” — sent ${b.due_date}`;
+    $('fEditName').value = b.name;
+    $('fEditFor').value = scope.team && scope.team !== 'several' ? scope.team : '';
+    $('fEditFor').placeholder = scope.team === 'several' ? 'several — type one to give them all to one' : 'anyone — or a clock-in number';
+    $('listEdit').hidden = false;
+    renderEditChips();
+    $('listEdit').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('fEditAdd').focus();
+  }
+  function renderEditChips() {
+    const box = $('editChips');
+    box.innerHTML = '';
+    const e = editing;
+    const all = [...e.bins.map((x) => ({ ...x, added: false })), ...e.add.map((bin) => ({ bin, status: 'new', added: true }))];
+    for (const x of all.slice(0, CHIP_MAX)) {
+      if (x.status === 'done') { box.appendChild(chip('✓ ' + x.bin, { cls: 'done', title: 'Counted — it stays on the list' })); continue; }
+      if (x.added) { box.appendChild(chip(x.bin, { cls: 'new', title: 'New on the list', onAction: () => { e.add = e.add.filter((y) => y !== x.bin); renderEditChips(); } })); continue; }
+      const gone = e.remove.has(x.bin);
+      box.appendChild(chip(x.bin, { cls: gone ? 'gone' : '', title: x.status === 'taken' ? 'Being counted right now' : 'Waiting to be counted',
+        action: gone ? '↺' : '✕', onAction: () => { if (gone) e.remove.delete(x.bin); else e.remove.add(x.bin); renderEditChips(); } }));
+    }
+    moreChip(box, all.length);
+    const done = e.bins.filter((x) => x.status === 'done').length;
+    const left = e.bins.length - e.remove.size + e.add.length;
+    $('editCountHint').textContent = `${left} bin${left === 1 ? '' : 's'}${done ? ` · ${done} counted` : ''}${e.add.length ? ` · ${e.add.length} to add` : ''}${e.remove.size ? ` · ${e.remove.size} to take off` : ''}`;
+  }
+  wireEntry($('fEditAdd'), $('btnEditAdd'), (bins) => {
+    const e = editing;
+    if (!e) return;
+    const on = new Set(e.bins.map((x) => x.bin));
+    let fresh = 0;
+    for (const b of bins) {
+      if (e.remove.has(b)) { e.remove.delete(b); fresh++; continue; }     // it was coming off: it stays
+      if (on.has(b) || e.add.includes(b)) continue;
+      e.add.push(b); fresh++;
+    }
+    renderEditChips();
+    if (!fresh) { flashChip($('editChips'), bins[0]); msg($('editMsg'), 'warn', `${bins[0]} is on the list already`); }
+    else { clearMsg($('editMsg')); $('editChips').scrollTop = $('editChips').scrollHeight; }
+  });
+  $('btnEditCancel').onclick = () => { editing = null; $('listEdit').hidden = true; };
+  $('btnEditSave').onclick = async () => {
+    const e = editing;
+    if (!e) return;
+    const body = {};
+    const name = $('fEditName').value.trim();
+    if (name && name !== e.b.name) body.name = name;
+    const team = $('fEditFor').value.trim().toUpperCase();
+    const wasTeam = e.scope.team && e.scope.team !== 'several' ? e.scope.team : '';
+    if (team !== wasTeam && !(e.scope.team === 'several' && !team)) body.team = team;
+    if (e.add.length) body.add = e.add;
+    if (e.remove.size) body.remove = [...e.remove];
+    if (!Object.keys(body).length) return msg($('editMsg'), 'warn', 'Nothing changed');
+    $('btnEditSave').disabled = true;
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/batches/${e.b.id}`, body);
+      const notes = [
+        r.skipped.length ? `${r.skipped.length} already waiting on another list, left there (${r.skipped.slice(0, 8).join(', ')})` : '',
+        r.kept.length ? `${r.kept.length} counted already, so kept` : '',
+      ].filter(Boolean);
+      editing = null; $('listEdit').hidden = true;
+      msg($('cycleMsg'), 'ok', `Saved “${r.batch.name}”: ${r.batch.bins} bin${r.batch.bins === 1 ? '' : 's'}${r.added ? `, ${r.added} put on` : ''}${r.removed ? `, ${r.removed} taken off` : ''}.`,
+        (notes.length ? notes.join(' · ') + '. ' : '') + 'The scanners have the change at their next refresh.');
+      await refresh();
+    } catch (err) { msg($('editMsg'), 'err', 'Not saved', err.message); }
+    finally { $('btnEditSave').disabled = false; }
+  };
 
   /* ------------------------------------------------------------ again, fill, accuracy */
   async function sendAgain(b, only) {
@@ -229,11 +310,82 @@
   }
 
   /* ------------------------------------------------------------ making a list */
-  const typedBins = () => $('fListBins').value.split(/[\s,;]+/).map((b) => b.trim()).filter(Boolean);
+  /* A bin a line: typed or scanned into the box, Enter (or the scanner's own
+     Enter, or Tab) puts it on the list and empties the box for the next. A paste
+     of many goes on all at once. The text box underneath is the same list. */
+  const splitBins = (t) => String(t || '').split(/[\s,;]+/).map((b) => b.trim().toUpperCase()).filter(Boolean);
+  const typedBins = () => [...new Set(splitBins($('fListBins').value))];
+  const CHIP_MAX = 400;
+  function chip(text, { cls = '', title = '', action = '', onAction = null } = {}) {
+    const c = document.createElement('span');
+    c.className = 'bin-chip' + (cls ? ' ' + cls : '');
+    c.dataset.bin = text;
+    c.append(text);
+    if (title) c.title = title;
+    if (onAction) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = action || '✕';
+      x.title = action === '↺' ? 'Put it back' : `Take ${text} off`;
+      x.setAttribute('aria-label', x.title);
+      x.onclick = onAction;
+      c.appendChild(x);
+    }
+    return c;
+  }
+  function moreChip(box, n) {
+    if (n > CHIP_MAX) { const m = document.createElement('span'); m.className = 'bin-chip more'; m.textContent = `+${(n - CHIP_MAX).toLocaleString()} more — see them as text`; box.appendChild(m); }
+  }
+  function flashChip(box, bin) {
+    const c = [...box.querySelectorAll('.bin-chip')].find((x) => x.dataset.bin === bin);
+    if (c) { c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); c.scrollIntoView({ block: 'nearest' }); }
+  }
+  /* the entry box: Enter, Tab with something typed, or a paste of several */
+  function wireEntry(input, button, take) {
+    const go = () => { const bins = splitBins(input.value); input.value = ''; if (bins.length) take(bins); input.focus(); };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || (e.key === 'Tab' && input.value.trim())) { e.preventDefault(); go(); }
+    });
+    // a one-line box drops the line breaks of a pasted column, so the paste is read here, whole
+    input.addEventListener('paste', (e) => {
+      const text = e.clipboardData && e.clipboardData.getData('text');
+      if (!text || splitBins(text).length < 2) return;
+      e.preventDefault();
+      const bins = splitBins(input.value + ' ' + text);
+      input.value = '';
+      take(bins); input.focus();
+    });
+    button.onclick = go;
+  }
+
+  function renderListChips() {
+    const box = $('binChips');
+    box.innerHTML = '';
+    const bins = typedBins();
+    for (const b of bins.slice(0, CHIP_MAX)) {
+      box.appendChild(chip(b, { onAction: () => {
+        $('fListBins').value = typedBins().filter((x) => x !== b).join('\n');
+        countHint();
+      } }));
+    }
+    moreChip(box, bins.length);
+  }
+  wireEntry($('fBinAdd'), $('btnBinAdd'), (bins) => {
+    const have = typedBins();
+    const fresh = bins.filter((b) => !have.includes(b));
+    $('fListBins').value = [...have, ...fresh].join('\n');
+    countHint();
+    const box = $('binChips');
+    if (fresh.length) box.scrollTop = box.scrollHeight;
+    else flashChip(box, bins[0]);       // already on it: show where
+    if (!fresh.length) msg($('cycleMsg'), 'warn', `${bins[0]} is on the list already`);
+    else clearMsg($('cycleMsg'));
+  });
+
   function countHint() {
-    const n = new Set(typedBins().map((b) => b.toUpperCase())).size;
+    const n = typedBins().length;
     $('listCountHint').textContent = fileBins ? `From ${fileBins.name}${n ? ` — and ${n} typed bin${n === 1 ? '' : 's'} are ignored while a file is chosen` : ''}`
       : n ? `${n} bin${n === 1 ? '' : 's'}` : 'No bins yet';
+    renderListChips();
   }
 
   async function fileToCsv(file) {
@@ -273,9 +425,12 @@
       const notes = [
         r.added ? `${r.added} bin${r.added === 1 ? ' was' : 's were'} new to the program and joined its bin list${r.added <= 10 ? ` (${r.addedBins.join(', ')})` : ''}` : '',
         r.skipped.length ? `${r.skipped.length} already waiting on another list, left there (${r.skipped.slice(0, 8).join(', ')}${r.skipped.length > 8 ? ' …' : ''})` : '',
+        r.already && r.already.length ? `${r.already.length} on today's list already (${r.already.slice(0, 8).join(', ')}${r.already.length > 8 ? ' …' : ''})` : '',
         r.repeats ? `${r.repeats} repeated bin${r.repeats === 1 ? '' : 's'} counted once` : '',
       ].filter(Boolean);
-      msg($('cycleMsg'), 'ok', `Sent “${r.batch.name}”: ${r.created} bin${r.created === 1 ? '' : 's'} to count${body.team ? ` for ${body.team.toUpperCase()}` : ''}.`,
+      msg($('cycleMsg'), 'ok', r.merged
+          ? `Added ${r.created} bin${r.created === 1 ? '' : 's'} to today's list “${r.batch.name}” — ${r.batch.bins} on it now${body.team ? `; these for ${body.team.toUpperCase()}` : ''}.`
+          : `Sent “${r.batch.name}”: ${r.created} bin${r.created === 1 ? '' : 's'} to count${body.team ? ` for ${body.team.toUpperCase()}` : ''}.`,
         (notes.length ? notes.join(' · ') + '. ' : '') + 'They are on the scanners now — a counter sees them at sign-on, or after Refresh.');
       $('fListBins').value = ''; $('fListFile').value = ''; fileBins = null; $('fListName').value = ''; countHint();
       await refresh();

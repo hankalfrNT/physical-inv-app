@@ -53,7 +53,7 @@ import {
   listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle,
   tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
   assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
-import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, listResults, sendAgain, suggestBins, accuracyTrend, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
+import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, editList, mergeSameDayLists, listResults, sendAgain, suggestBins, accuracyTrend, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
 import {
   listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers,
   listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee,
@@ -2140,7 +2140,7 @@ async function handleAdmin(req, res, url, m) {
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/lists$/)) && method === 'POST') {
     const body = await readJson(req);
     const made = createList(m[1], body);
-    audit(actor, 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);
+    audit(actor, made.merged ? 'added bins to the day\'s cycle count list' : 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);
     return sendJson(req, res, 200, made);
   }
   // a list out again: every bin on it, or only the ones that did not come out clean
@@ -2170,6 +2170,13 @@ async function handleAdmin(req, res, url, m) {
     for (const b of r.bins) if (!seen.has(b.bin)) out.push({ Bin: b.bin, Pallet: '', 'Counted qty': '', Note: b.status === 'done' ? 'Bin done with nothing recorded' : 'Not counted yet', 'Counted by': '', 'Counted at': '' });
     const file = `cycle-count-${String(r.batch.name).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')}.csv`;
     return sendCsv(req, res, file, toCsv(out, cols));
+  }
+  // a list that is out already: its name, who it is for, bins on and off
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const r = editList(m[1], m[2], body);
+    audit(actor, 'changed a cycle count list', `${r.batch.name}: ${[r.added ? `${r.added} bins on` : '', r.removed ? `${r.removed} off` : '', body.name != null ? 'renamed' : '', body.team != null ? `for ${String(body.team).trim().toUpperCase() || 'anyone'}` : ''].filter(Boolean).join(', ') || 'no change'}`, m[1]);
+    return sendJson(req, res, 200, r);
   }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'DELETE') {
     audit(actor, 'removed a cycle count list', `list ${m[2]}`, m[1]);
@@ -2849,6 +2856,11 @@ startBackupSchedule().unref();
 startOnedrive();
 startGdrive();
 startTeamsBackup();
+// one list a day: lists sent out on the same day before that rule are folded together, once
+for (const { id } of db.prepare("SELECT id FROM sessions WHERE mode = 'cycle'").all()) {
+  try { const n = mergeSameDayLists(id); if (n) console.log(`[cycle] count ${id}: folded ${n} same-day list${n === 1 ? '' : 's'} into the day's list`); }
+  catch (err) { console.warn('[cycle] could not fold same-day lists:', err.message); }
+}
 
 server.listen(PORT, HOST, () => {
   console.log(`physical-inv-app listening on http://${HOST}:${PORT}`);

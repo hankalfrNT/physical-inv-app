@@ -2489,15 +2489,20 @@ the office sends out a **list of bins** and somebody counts them, blind.
    - the **inventory report** lets the Results tab say, beside every count, what the report
      says. Re-upload it with *Replace existing* ticked whenever you want current quantities.
 3. Go to **Cycle counts → Lists** and fill in **Send out a list of bins**:
-   - **Bins**: type or paste the codes, one a line or separated by commas — or choose a
-     **file** (CSV or Excel) with a *Bin*, *Bin Location* or *Location* column, or just the
-     codes in its first column;
+   - **Bins**: type or scan a bin into the box and press **Enter** — it joins the list as a
+     tag with an ✕ to take it off, and the box is ready for the next. Paste a whole column at
+     once (from Excel, say), or choose a **file** (CSV or Excel) with a *Bin*, *Bin Location* or
+     *Location* column, or just the codes in its first column. *See or edit them as text*
+     shows the same list as text;
    - **Name** (optional) — *Freezer recheck*, *F01 after the spill*;
    - **For** (optional): a clock-in number keeps the list for that person; blank, anyone
      signed on to the cycle count takes the bins;
    - **Walk them in the order given** — otherwise the gun walks them in bin order.
 4. **Send to the scanners.** The page says how many bins went out, which were new to the
    program, and any it left alone because they are already waiting on another list.
+   **One list a day:** bins sent out on a day that already has a list join that day's list —
+   the page says *Added … to today's list* — so the day's counting and its results are in one
+   place. A name given then names the day's list, if it had none of its own.
 
 ![](images/cycle-counts.png)
 
@@ -2528,14 +2533,20 @@ the office sends out a **list of bins** and somebody counts them, blind.
    marked *Not on the inventory report*, one it puts in another bin says where, and a pallet
    the report puts in a counted bin that was not found there is listed with its whole
    quantity short.
-8. A list can come off the scanners: **Remove** on the Lists tab, or **Clear rest** once some
-   of it is counted. Counts already recorded are kept.
+8. **Change a list that is out:** **Edit** on the list opens it under the table. Rename it,
+   change **For** (the bins nobody has started on go to that person; blank, anyone), put bins
+   on with the same box (type or scan, **Enter**) and take them off with ✕ — struck through
+   until **Save changes**. A bin already counted shows ✓ and stays on: its count is kept. The
+   scanners have the change at their next refresh.
+   A list can come off the scanners altogether: **Remove** on the Lists tab, or **Clear rest**
+   once some of it is counted. Counts already recorded are kept.
 9. **The next list, filled for you.** Above *Send to the scanners*, **Fill the box from** puts bins in
    the box: *Bins not counted in…* (the days you give — never-counted bins first, then the
    oldest) or *Bins that differed last time* (the bins whose last count on a list did not match
    the report, the biggest miss first), for one aisle or all, as many as you ask. Check them over
    and send. Bins already waiting on a list are left out.
-10. **Send again.** Every list has **Send again** — every bin on it, out again as a new list.
+10. **Send again.** Every list has **Send again** — every bin on it, out again as a new list
+    of its own, even the same day.
     With a report, Results has **Send the differences again**: only the bins that did not match,
     and any nobody got to.
 11. **Accuracy.** Under Results, with an inventory report on the program, each list's share of

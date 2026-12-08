@@ -99,6 +99,7 @@ function tabOf(p, method) {
     if (rest === 'cycle/open') return 'cycle.open';
     if (/^cycle\/batches\/\d+\/results(\.csv)?$/.test(rest)) return 'cycle.results';
     if (rest === 'cycle/lists' || rest === 'cycle/suggest' || /^cycle\/batches\/\d+\/again$/.test(rest)) return 'cycle.today';
+    if (/^cycle\/batches\/\d+$/.test(rest) && method === 'POST') return 'cycle.today';      // changing a list that is out
     if (rest === 'cycle/accuracy') return 'cycle.results';
     if (rest === 'cycle/batches' && !w) return 'cycle.today';
     if (/^cycle\//.test(rest)) return w ? 'cycle.setup' : 'cycle.today';

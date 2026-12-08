@@ -242,6 +242,9 @@
     'Go back to': 'Regresa a', 'a line was voided here': 'aquí se anuló una línea',
     'Nothing counted on this scanner yet.': 'Todavía no hay nada contado en este escáner.',
     'Void this line': 'Anular esta línea',
+    'List finished': 'Lista terminada', 'Carry on with the list': 'Seguir con la lista',
+    'Scan the pallet again and enter what you count.': 'Escanea la tarima otra vez y anota lo que cuentes.',
+    'Count that pallet again.': 'Cuenta esa tarima otra vez.',
 
     // SOS
     'What is wrong?': '¿Qué pasa?',
@@ -449,6 +452,12 @@
     [/^(\d+) line\(s\) have not reached the server yet\. Sign off anyway\?$/,
       (m) => `${m[1]} línea(s) todavía no llegan al servidor. ¿Salir de todos modos?`],
     [/^Signed on: (.+)$/, (m) => `Entraron: ${m[1]}`],
+    [/^Undo (\S+) — (.+)$/, (m) => `Deshacer ${m[1]} — ${m[2]}`],
+    [/^Undone: (\S+) in (\S+)$/, (m) => `Deshecho: ${m[1]} en ${m[2]}`],
+    [/^(\d+) bins? to count$/, (m) => `${m[1]} ubicaciones por contar`],
+    [/^(\d+) of (\d+) done — next (\S+)$/, (m) => `${m[1]} de ${m[2]} listas — sigue ${m[3]}`],
+    [/^First (\S+)$/, (m) => `Primero ${m[1]}`],
+    [/^(\d+) bins? counted\. The office has them\. Tap Refresh for more bins, or sign off\.$/, (m) => `${m[1]} ubicaciones contadas. La oficina ya las tiene. Toca Actualizar para más, o sal.`],
     [/^Not on the crew list: (.+) — check the clock in number, or ask a supervisor to add them\.$/,
       (m) => `No están en la lista: ${m[1]} — revisa el número de empleado, o pide a un supervisor que los agregue.`],
     [/^(.+) \((\S+)\) is on team (\S+) today, not team (\S+)\.$/, (m) => `${m[1]} (${m[2]}) está hoy en el equipo ${m[3]}, no en el ${m[4]}.`],

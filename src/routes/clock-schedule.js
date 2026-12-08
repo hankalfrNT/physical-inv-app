@@ -127,5 +127,3 @@ export function scheduleWords(s) {
   return `Shift ${shift}${breaks}`;
 }
 
-export const minutesOfDay = mins;
-export const nowMinutes = () => localMinutes();

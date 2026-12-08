@@ -39,7 +39,7 @@
     }
     const has = sessions.length > 0;
     $('noSessions').hidden = has;
-    for (const id of ['dataCard', 'listCard', 'batchCard', 'openCard', 'resultsCard']) $(id).hidden = !has;
+    for (const id of ['dataCard', 'listCard', 'batchCard', 'openCard', 'resultsCard', 'scheduleCard']) $(id).hidden = !has;
     if (!has) { sessionId = null; sel.innerHTML = '<option value="">No cycle-count program yet</option>'; return; }
     sessionId = sessions.some((s) => s.id === prior) ? prior : sessions[0].id;
     sel.value = String(sessionId);
@@ -96,7 +96,27 @@
         edit.title = 'Rename it, change who it is for, put bins on or take them off';
         edit.onclick = () => openEditor(b);
         if (b.strategy !== 'list') edit.style.display = 'none';
-        tdAct.append(res, edit, again, del); tr.appendChild(tdAct);
+        const print = document.createElement('button');
+        print.className = 'sm'; print.textContent = 'Print'; print.style.marginLeft = '6px';
+        print.title = 'The bins still to count, on paper, in the order the gun walks them';
+        print.onclick = () => window.open(`/api/admin/sessions/${sessionId}/print/cycle-list/${b.id}?${new URLSearchParams({ t: api.token })}`, '_blank');
+        if (b.done >= b.bins) print.style.display = 'none';
+        tdAct.append(res, edit, print, again);
+        if (b.undo) {
+          const undo = document.createElement('button');
+          undo.className = 'sm ghost'; undo.textContent = 'Undo edit'; undo.style.marginLeft = '6px';
+          undo.title = 'Put the list back as it was before the last Edit (bins counted since stay)';
+          undo.onclick = async () => {
+            try {
+              const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}/undo`, {});
+              msg($('cycleMsg'), 'ok', `Undone: “${r.batch.name}” is back as it was — ${r.batch.bins} bin${r.batch.bins === 1 ? '' : 's'}.`,
+                r.notBack.length ? `${r.notBack.length} went onto another list since, so stay there (${r.notBack.slice(0, 8).join(', ')}).` : '');
+              await refresh();
+            } catch (err) { msg($('cycleMsg'), 'err', 'Not undone', err.message); }
+          };
+          tdAct.append(undo);
+        }
+        tdAct.append(del); tr.appendChild(tdAct);
         return tr;
       }, 'No lists yet — send one out above.');
 
@@ -119,12 +139,13 @@
       open.slice(0, 500),
       (r) => {
         const tr = document.createElement('tr');
-        tr.append(cell(r.bin), cell(r.aisle || '—'), cell(r.level || '—'), cell(r.batch || '—'), cell(r.due_date || '—'),
+        tr.append(binCell(r.bin), cell(r.aisle || '—'), cell(r.level || '—'), cell(r.batch || '—'), cell(r.due_date || '—'),
           cell(r.team || 'anyone'), cell(r.status === 'taken' ? 'being counted' : 'waiting'));
         return tr;
       }, 'Every bin that was sent out has been counted.');
     await loadResults();
     await loadAccuracy().catch(() => {});
+    await loadSchedule().catch(() => {});
   }
 
   const openTab = (sub) => api.showSub(sub);
@@ -216,6 +237,12 @@
       await refresh();
     } catch (err) { msg(out, 'err', err.message); }
   }
+  $('btnAdjustOn').onclick = async () => {
+    if (!confirm('Send this program\'s differences to Inventory Control → Adjustments? Each one waits there to be approved, with a reason, before it goes to the ERP.')) return;
+    try { await postJson(`/api/admin/sessions/${sessionId}/cycle/adjustments`, {}); await loadResults(); msg($('resultsMsg'), 'ok', 'The differences are on Inventory Control → Adjustments, waiting to be approved.'); }
+    catch (err) { msg($('resultsMsg'), 'err', err.message); }
+  };
+  $('btnAdjustGo').onclick = () => api.goto({ page: '/inventory', sub: 'adjust', session: sessionId });
   $('btnAgainDiffer').onclick = () => {
     const b = batches.find((x) => String(x.id) === $('fResultsList').value);
     if (b) sendAgain(b, 'differ');
@@ -261,7 +288,135 @@
         tr.append(cell(l.name), cell(l.at ? new Date(l.at).toLocaleDateString() : '—'), cell(l.done, 'num'), cell(l.clean, 'num'), cell(`${l.pct}%`, 'num'));
         return tr;
       }, 'No list has counted bins yet.');
+    // where the stock is off, and who is counting it
+    const br = a.breakdown || { byAisle: [], byCounter: [] };
+    $('accSplit').hidden = !br.byAisle.length;
+    const part = (el, label, rows) => table(el, [{ label }, { label: 'Bins counted', num: true }, { label: 'Matched', num: true }, { label: 'Accuracy', num: true }], rows, (x) => {
+      const tr = document.createElement('tr');
+      const p = cell(`${x.pct}%`, 'num');
+      p.classList.add(x.pct >= 95 ? 'acc-good' : x.pct >= 80 ? 'acc-fair' : 'acc-poor');
+      tr.append(cell(x.key), cell(x.done, 'num'), cell(x.clean, 'num'), p);
+      return tr;
+    }, 'Nothing counted yet.');
+    part($('accAisleTable'), 'Aisle', br.byAisle);
+    part($('accCounterTable'), 'Counted by', br.byCounter);
   }
+
+  /* ------------------------------------------------------------ a bin's history */
+  function binCell(bin) {
+    const td = document.createElement('td');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'binlink'; b.textContent = bin;
+    b.title = `Every time ${bin} was on a list, and what was found`;
+    b.onclick = () => showHistory(bin);
+    td.appendChild(b);
+    return td;
+  }
+  async function showHistory(bin) {
+    if (!sessionId || !bin) return;
+    let h;
+    try { h = await apiJson(`/api/admin/sessions/${sessionId}/cycle/history?${new URLSearchParams({ bin })}`); }
+    catch (err) { return msg($('resultsMsg'), 'err', err.message); }
+    $('histTitle').textContent = h.bin;
+    $('histSub').textContent = [h.aisle && `aisle ${h.aisle}`, h.level && `level ${h.level}`, h.description, !h.known && 'not on the bin list',
+      `${h.visits.length} time${h.visits.length === 1 ? '' : 's'} on a list`].filter(Boolean).join(' · ');
+    const body = $('histBody');
+    body.replaceChildren();
+    if (h.hasReport) {
+      const now = document.createElement('div');
+      now.className = 'hint'; now.style.marginTop = '0';
+      now.textContent = h.onReport.length ? `The inventory report has here now: ${h.onReport.map((p) => `${p.pallet_id} (${p.sku || '—'}, ${p.expected_qty})`).join(', ')}` : 'The inventory report has nothing in this bin now.';
+      body.appendChild(now);
+    }
+    if (!h.visits.length) body.append(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'This bin has not been on a list.' }));
+    for (const v of h.visits) {
+      const d = document.createElement('div');
+      d.className = 'hist-visit';
+      const head = document.createElement('div');
+      const b = document.createElement('b'); b.textContent = `${v.date} — ${v.list || 'list'}`;
+      const tag = Object.assign(document.createElement('span'), { className: 'tag ' + ({ matched: 'ok', differed: 'MISSING', counted: 'done' }[v.verdict] || 'open'), textContent: v.verdict });
+      head.append(b, tag);
+      if (v.by) head.append(Object.assign(document.createElement('span'), { className: 'muted', textContent: ` · ${v.by}` }));
+      d.appendChild(head);
+      if (v.lines.length) {
+        const t = document.createElement('table');
+        t.dataset.tools = 'off';
+        table(t, [{ label: 'Pallet' }, { label: 'Counted', num: true }, ...(h.hasReport ? [{ label: 'Report', num: true }, { label: 'Difference', num: true }] : []), { label: 'Note' }], v.lines, (x) => {
+          const tr = document.createElement('tr');
+          tr.append(cell(x.pallet), cell(x.qty == null ? '—' : x.qty, 'num'));
+          if (h.hasReport) tr.append(cell(x.expected == null ? '—' : x.expected, 'num'), cell(x.difference == null ? '—' : (x.difference > 0 ? '+' : '') + x.difference, 'num'));
+          tr.append(cell(x.note || ''));
+          return tr;
+        }, '');
+        d.appendChild(t);
+      }
+      body.appendChild(d);
+    }
+    $('histModal').hidden = false;
+  }
+  $('btnHistClose').onclick = () => { $('histModal').hidden = true; };
+  $('histModal').onclick = (e) => { if (e.target === $('histModal')) $('histModal').hidden = true; };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('histModal').hidden = true; });
+  $('fHistBin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); showHistory($('fHistBin').value.trim().toUpperCase()); } });
+
+  /* ------------------------------------------------------------ the daily list */
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  (() => {
+    const box = $('fSchDays');
+    DAYS.forEach((d, i) => {
+      const l = document.createElement('label');
+      const c = Object.assign(document.createElement('input'), { type: 'checkbox', value: String(i) });
+      l.append(c, d); box.appendChild(l);
+    });
+    for (let h = 0; h < 24; h++) $('fSchHour').appendChild(Object.assign(document.createElement('option'), { value: String(h), textContent: `${String(h).padStart(2, '0')}:00` }));
+  })();
+  let draft = null;
+  async function loadSchedule() {
+    const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/schedule`);
+    const s = r.schedule;
+    $('fSchOn').checked = s.on;
+    for (const c of $('fSchDays').querySelectorAll('input')) c.checked = s.days.includes(Number(c.value));
+    $('fSchHour').value = String(s.hour);
+    $('fSchDiffer').value = s.differ; $('fSchLimit').value = s.limit; $('fSchStale').value = s.stale; $('fSchAisle').value = s.aisle || '';
+    $('fSchSend').value = s.send ? '1' : '0'; $('fSchTeam').value = s.team || '';
+    $('fSchNotify').checked = s.notify; $('fSchBelow').value = s.below || 0;
+    $('schPreview').textContent = `Today that would be ${r.preview} bin${r.preview === 1 ? '' : 's'}.${s.lastRun ? ` Last made ${s.lastRun}.` : ''}`;
+    draft = r.draft;
+    $('draftBanner').hidden = !draft;
+    if (draft) $('draftText').textContent = `Today's list is ready to check: ${draft.bins.length} bin${draft.bins.length === 1 ? '' : 's'}, made by the daily list.`;
+  }
+  $('btnSchSave').onclick = async () => {
+    const body = {
+      on: $('fSchOn').checked, days: [...$('fSchDays').querySelectorAll('input:checked')].map((c) => Number(c.value)), hour: Number($('fSchHour').value),
+      differ: $('fSchDiffer').value, limit: $('fSchLimit').value, stale: $('fSchStale').value, aisle: $('fSchAisle').value,
+      send: $('fSchSend').value === '1', team: $('fSchTeam').value, notify: $('fSchNotify').checked, below: $('fSchBelow').value,
+    };
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/schedule`, body);
+      msg($('schMsg'), 'ok', r.schedule.on ? `Saved. From ${String(r.schedule.hour).padStart(2, '0')}:00 on ${r.schedule.days.map((d) => DAYS[d]).join(', ')} the day's list is ${r.schedule.send ? 'sent out' : 'left in the box'} — ${r.preview} bins if it were today.` : 'Saved — the daily list is off.');
+      await loadSchedule();
+    } catch (err) { msg($('schMsg'), 'err', 'Not saved', err.message); }
+  };
+  $('btnSchRun').onclick = async () => {
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/schedule/run`, {});
+      msg($('schMsg'), 'ok', !r.bins ? 'No bins are due — nothing to put on a list today.' : r.sent ? `Sent today's list: ${r.bins} bins.` : `Today's list is in the box on Lists: ${r.bins} bins.`);
+      await refresh();
+      if (r.draft) { api.showSub('today'); }
+    } catch (err) { msg($('schMsg'), 'err', err.message); }
+  };
+  $('btnDraftUse').onclick = () => {
+    if (!draft) return;
+    const have = typedBins();
+    $('fListBins').value = [...have, ...draft.bins.filter((b) => !have.includes(b))].join('\n');
+    if (!$('fListName').value.trim()) $('fListName').value = 'Daily list';
+    countHint();
+    msg($('cycleMsg'), 'ok', `${draft.bins.length} bins in the box.`, 'Check them over, then Send to the scanners.');
+  };
+  $('btnDraftDrop').onclick = async () => {
+    try { await apiJson(`/api/admin/sessions/${sessionId}/cycle/schedule/draft`, { method: 'DELETE' }); } catch { /* the banner goes anyway */ }
+    draft = null; $('draftBanner').hidden = true;
+  };
 
   /* ------------------------------------------------------------ results */
   async function loadResults() {
@@ -274,6 +429,15 @@
     const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/batches/${id}/results`);
     const s = r.summary;
     $('btnAgainDiffer').hidden = !r.hasReport || !s.done;
+    // the differences, as adjustments on Inventory Control
+    const adj = r.adjust || {};
+    $('adjustLine').hidden = !r.hasReport || !s.differ && !s.notFound && !s.notOnReport;
+    $('btnAdjustOn').hidden = !!adj.on || !adj.mayApprove;
+    $('btnAdjustGo').hidden = !adj.on;
+    $('adjustText').textContent = adj.on
+      ? 'Each difference is an adjustment on Inventory Control, waiting there to be approved — its state is beside it.'
+      : adj.mayApprove ? 'Turn the differences into adjustments, approved on Inventory Control before they go to the ERP:'
+        : 'An admin can send these differences to Inventory Control → Adjustments for approval.';
     $('resultsSub').textContent = `${s.done} of ${s.bins} bins done`;
     $('resultsReportHint').textContent = r.hasReport
       ? 'Compared with the inventory report on this program: what it says beside each count, and the pallets it puts in a counted bin that were not found there.'
@@ -293,18 +457,24 @@
     }
     const cols = [{ label: 'Bin' }, { label: 'Pallet' }, { label: 'Counted', num: true },
       ...(r.hasReport ? [{ label: 'Item' }, { label: 'Report qty', num: true }, { label: 'Report bin' }, { label: 'Difference', num: true }] : []),
-      { label: 'Note' }, { label: 'Counted by' }, { label: 'When' }];
+      { label: 'Note' }, ...(adj.on ? [{ label: 'Adjustment' }] : []), { label: 'Counted by' }, { label: 'When' }];
     const when = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
     table($('resultsTable'), cols, r.rows, (x) => {
       const tr = document.createElement('tr');
-      tr.append(cell(x.bin), cell(x.pallet), cell(x.qty == null ? '—' : x.qty, 'num'));
+      tr.append(binCell(x.bin), cell(x.pallet), cell(x.qty == null ? '—' : x.qty, 'num'));
       if (r.hasReport) {
         tr.append(cell(x.item ? `${x.item}${x.description ? ' — ' + x.description : ''}` : '—'), cell(x.expected == null ? '—' : x.expected, 'num'), cell(x.expectedBin || '—'));
         const d = cell(x.difference == null ? '—' : (x.difference > 0 ? '+' : '') + x.difference, 'num');
         if (x.difference < 0) d.classList.add('diff-neg'); else if (x.difference > 0) d.classList.add('diff-pos');
         tr.append(d);
       }
-      tr.append(cell(x.note || ''), cell(x.countedBy || '—'), cell(when(x.at)));
+      tr.append(cell(x.note || ''));
+      if (adj.on) {
+        const td = document.createElement('td');
+        if (x.adjustment) td.appendChild(Object.assign(document.createElement('span'), { className: 'tag ' + ({ approved: 'ok', rejected: 'off', auto: 'auto', pending: 'open' }[x.adjustment] || ''), textContent: x.adjustment }));
+        tr.appendChild(td);
+      }
+      tr.append(cell(x.countedBy || '—'), cell(when(x.at)));
       return tr;
     }, 'Nothing counted on this list yet.');
   }

@@ -48,8 +48,6 @@ export function faceOfCode(code) {
   return pos % 2 === 1 ? 'odd' : 'even';
 }
 export const facesOverlap = (a, b) => !a || !b || a === b;
-/** "A-C" or "A-C, Front" - how an assignment reads on a plan */
-export const spanLabel = (sessionId, levels, face) => [levels ? levelsCell(levels) : '', face ? faceLabel(sessionId, face) : ''].filter(Boolean).join(', ');
 
 export function aisleOverview(sessionId) {
   const id = Number(sessionId);

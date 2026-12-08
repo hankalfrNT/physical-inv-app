@@ -34,7 +34,7 @@
   const mayGo = (g) => !!g && !!g.page && (g.page === '/board' || api.canTab(g.page, g.sub));
   /* A part the site has switched off (Settings → Site → What is
      switched on): its journey is not offered, and a link to it says why. */
-  const PAGE_FEATURE = { '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/testing': 'testing' };
+  const PAGE_FEATURE = { '/full': 'full', '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/testing': 'testing' };
   const SUB_FEATURE = { '/admin': { map: 'map', alerts: 'alerts', adjust: 'adjust', reports: 'reports' } };
   const JOURNEY_FEATURE = { cycle: 'cycle', front: 'front', missing: 'missing' };
   const isOff = (g) => !!g && !!g.page && api.on && ((PAGE_FEATURE[g.page] && !api.on(PAGE_FEATURE[g.page])) || (SUB_FEATURE[g.page] && SUB_FEATURE[g.page][g.sub] && !api.on(SUB_FEATURE[g.page][g.sub])));

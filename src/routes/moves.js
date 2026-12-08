@@ -191,5 +191,3 @@ export function referenceSession() {
     ORDER BY s.status = 'closed', s.id DESC LIMIT 1`).get() || null;
 }
 
-export const openMoveCount = (sessionId) =>
-  db.prepare("SELECT COUNT(*) n FROM moves WHERE session_id = ? AND status = 'open'").get(Number(sessionId)).n;

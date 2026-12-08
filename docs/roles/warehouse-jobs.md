@@ -131,6 +131,13 @@ of bins is all a cycle count needs. Whenever bins need counting:
 5. A list that should not be counted after all: **Remove** (or **Clear rest** once some of it
    is counted) on the Lists tab. Counts already recorded are kept.
 
+6. **The daily list** (Program & data) makes a list by itself on the days and hour you pick —
+   the bins that differed last time, then the oldest — and sends it out or leaves it as a
+   banner over the box to check. **Print** gives a walk sheet; **Undo edit** puts the last edit
+   back; every bin in Results opens its history; **By aisle** / **By counter** under the
+   accuracy chart show where the misses gather; **Send the differences to Adjustments** puts
+   them on Inventory Control for approval.
+
 Each list is *the* count for its bins: with an inventory report on the program, second counts
 and adjustments work as on a full count, on the cycle program, for inventory control to read.
 

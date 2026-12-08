@@ -26,7 +26,7 @@ const features = async () => j(await fetch(`${BASE}/api/admin/features`, { heade
 
 /* ---- the API */
 let f = await features();
-check('Out of the box everything is on', Object.values(f.features).every(Boolean) && f.all.length === 8 && f.presets['count-only'] && f.presets.everything, JSON.stringify(f.features));
+check('Out of the box everything is on', Object.values(f.features).every(Boolean) && f.all.length === 9 && f.presets['count-only'] && f.presets.everything, JSON.stringify(f.features));
 const me = await get('/api/admin/me');
 check('/me carries what is on, so every page knows before it draws', me.features && me.features.cycle === true);
 check('…and so does the sign-in answer', (await login({ username: 'DANA-WHITFIELD', password: 'changeme' })).features.map === true);
@@ -65,6 +65,16 @@ check('The Testing Suite does not offer the other jobs to practice', pr.modes &&
 const ready = await get('/api/admin/readiness');
 check('Ready for count day sees the full count alone on the scanners, with nothing to untick', ready.checks.some((c) => c.level === 'ok' && /full count alone/.test(c.title)), ready.checks.filter((c) => /scanners/.test(c.title)).map((c) => c.level + ' ' + c.title).join(' | '));
 
+/* a site that only cycle counts: the full count can go too, but not every count at once */
+r = await post('/api/admin/features', { full: false, cycle: false, front: false, missing: false });
+check('Every kind of count off at once is refused - the scanners would have nothing to do', r.status === 400 && /at least one kind of count/.test((await j(r)).error));
+r = await post('/api/admin/features', { full: false, cycle: true });
+f = await j(r);
+const cycOnly = await get('/api/admin/scanner-jobs');
+check('Full Counts can be switched off like the others: off the scanners, cycle counts on offer', r.status === 200 && f.features.full === false && cycOnly.offered.full === false && cycOnly.offered.cycle === true && cycOnly.jobs.full === true, JSON.stringify(cycOnly.offered));
+check('…and the Testing Suite does not offer second counts to practice', (await get('/api/admin/practice')).modes.second.allowed === false);
+await post('/api/admin/features', { preset: 'count-only' });
+
 /* ---- the office pages */
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
 const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
@@ -82,6 +92,13 @@ check('…and the sidebar\'s own list of the dashboard\'s sections agrees', /Pro
 await page.goto(`${BASE}/inventory`); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(900);
 const ic = await subs(page);
 check('Inventory Control keeps Second counts; Adjustments and Reports are gone', /Second counts/.test(ic) && !/Adjust/.test(ic) && !/Reports/.test(ic), ic);
+
+await post('/api/admin/features', { full: false, cycle: true });
+await page.goto(`${BASE}/admin`); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(700);
+const noFull = await tabs(page);
+check('Full Counts switched off: gone from the sidebar, Cycle counts there instead', !/Full Counts/.test(noFull) && /Cycle counts/.test(noFull), noFull);
+await post('/api/admin/features', { preset: 'count-only' });
+await page.goto(`${BASE}/admin`); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(500);
 
 await page.goto(`${BASE}/admin#map`); await page.waitForTimeout(1200);
 check('A link straight to a hidden tab lands on the first one that is on', /Progress/.test(await page.$eval('#subTabs button.current', (b) => b.textContent)) && !(await page.isVisible('[data-sub="map"].active')), await page.$eval('#subTabs button.current', (b) => b.textContent));
@@ -109,7 +126,7 @@ await sp.close();
 /* ---- the card */
 await page.goto(`${BASE}/settings#advanced`); await page.waitForTimeout(1500);
 check('Settings → Site & systems has the card, with what is off in its chip', await page.isVisible('#featuresCard') && /off: Cycle counts, Front bins, Not in Location, Map, Adjustments, Reports/.test(await page.textContent('#featuresChip')), await page.textContent('#featuresChip'));
-check('…one row a part, ticked as it stands', !(await page.$eval('#fFeature-cycle', (b) => b.checked)) && await page.$eval('#fFeature-alerts', (b) => b.checked) && await page.$eval('#fFeature-testing', (b) => b.checked) && (await page.$$('#featuresList label')).length === 8);
+check('…one row a part, ticked as it stands', !(await page.$eval('#fFeature-cycle', (b) => b.checked)) && await page.$eval('#fFeature-alerts', (b) => b.checked) && await page.$eval('#fFeature-testing', (b) => b.checked) && (await page.$$('#featuresList label')).length === 9 && await page.$eval('#fFeature-full', (b) => b.checked));
 await page.goto(`${BASE}/settings#gun`); await page.reload(); await page.waitForTimeout(1500);
 check('Under the scanners, the jobs that are off are grayed with a note saying why', await page.$eval('#fJobCycle', (b) => b.disabled) && await page.$eval('#fJobMove', (b) => b.disabled) && !(await page.$eval('#fJobFull', (b) => b.disabled)) && await page.isVisible('#jobsOffNote') && /switched off for the whole site/.test(await page.textContent('#jobsOffNote')), await page.textContent('#jobsOffNote'));
 

@@ -136,7 +136,7 @@ sign-in covers all of them.
 | **Not in Location** (`/missing`) | the list, and a find desk; on the gun, Not in Location at sign-on with a badge alone, the aisle it was last seen in, the pallet system framed under the strip, Found — next |
 | **Testing Suite** (`/testing`) | the real scanner on a practice count of your own; for an admin, **Every login's practice** at the foot of the page (who practiced, what they tried, export or delete one person's lot — `/practice` lands there). *Practice* picks the job and the page follows it — the full count, its second counts (another crew's aisle that comes back to the gun, and one to raise by hand), a cycle count, Front2Back, Not in Location — offering only what the login may do for real and saying why the rest is missing |
 | **Settings → Scanners → What the scanners offer** | one section, one Save: the jobs on the sign-on screen (tick the full count alone on count day), comments (ask / required / the wait / the one-tap reasons), the override reasons, the SOS list |
-| **Settings → Site → What is switched on** | hide the parts of the app nobody needs yet, for every login and the scanners: *Full counts and second counts only* leaves the count, its second counts, the alerts and the Testing Suite; *Everything on* brings the rest back; or tick by part. Hidden, not forbidden — roles still apply, nothing is deleted, a bookmark to a hidden page says so |
+| **Settings → Site → What is switched on** | hide the parts of the app nobody needs yet, for every login and the scanners: *Full counts and second counts only* leaves the count, its second counts, the alerts and the Testing Suite; *Everything on* brings the rest back; or tick by part — Full Counts too, for a site that only cycle counts (one kind of count always stays on). Hidden, not forbidden — roles still apply, nothing is deleted, a bookmark to a hidden page says so |
 | **Settings → Site → Site name** | the app's own name and the location under it, out of the box *Full Harvest Inventory · Front Royal*; a change lands on every page, the guns, the board and the installed app's manifest |
 | **Settings → Site → Systems** | LIVE, TEST and any other, each its own deployment at its own address. The home (LIVE) lists the others, says which logins may use each and whether the scanners may switch; people switch from the sidebar or the sign-in box and scanners from the sign-on screen, handed over with a signed one-time ticket, no second password. TEST wears an orange banner on every page |
 | **User guide** (`/guide`) | the SOP inside the app: journeys, what goes wrong at each step, an Ask box that answers a question or a pasted message, and a live "Right now" read of the count. Open to every login |
@@ -392,11 +392,26 @@ list is left there and the page says so; a repeated bin is counted once.
 one list per day (lists sent the same day before this rule are folded together once, at
 start-up). *Send again* is always a list of its own. **Edit** on a list that is out renames
 it, changes who it is for, and puts bins on or takes them off; a bin already counted stays.
+**Undo edit** puts the last edit back.
+
+**Every day, by itself.** *Program & data → The daily list* picks the bins on the days and hour
+set — the ones that differed last time first, then the ones not counted in N days — and either
+sends them out or leaves them as a banner over the Lists box to check and send. *Run it now*
+makes today's. With Teams set up and *Tell Teams* ticked, the channel hears when a list is
+finished, with a warning when fewer bins matched than the figure set.
+
+**Print** on a list still being counted is a walk sheet: its bins in walk order with lines to
+write on. In Results every bin is a link to its **history** (each list it was on, who, what was
+found), the accuracy chart has **By aisle** and **By counter** tables under it, and **Send the
+differences to Adjustments** puts each difference on Inventory Control → Adjustments to be
+approved, its state shown beside it. A finished list's verdicts are kept, so Results and the
+accuracy chart stay quick as the year fills up.
 
 **On the gun** the counter picks *Cycle count*, signs on with their clock-in number, and
 *Start counting the list*. For each bin: **Go to F01A001 — scan the BIN** (any other bin is
 refused), then **scan a pallet** and **type its quantity**, pallet after pallet in the same
-bin, then **Next bin**. Any pallet ID is taken — there is no "not on the list" question, and
+bin, then **Next bin**. The gun shows *X of Y done* with a bar, and **List finished** at the end;
+**Undo** under the message takes back the pallet just saved. Any pallet ID is taken — there is no "not on the list" question, and
 the gun never shows what the system expects. Nothing in the bin: scan it, then *Bin is
 EMPTY*. Can't get to it: *Leave for someone else*. *Next bin* will not leave a bin with
 nothing recorded in it.
@@ -617,6 +632,14 @@ Supervisor (`Authorization: Bearer <token>` from `POST /api/admin/login`):
 | `POST` | `/api/admin/sessions/:id/cycle/lists` | Send out a list: `{ text \| csv \| bins, name, team, keepOrder }` |
 | `GET` | `/api/admin/sessions/:id/cycle/batches/:list/results[.csv]` | What a list found, against the report if there is one |
 | `DELETE` | `/api/admin/sessions/:id/cycle/batches/:list` | Take a list's open bins off the scanners |
+| `POST` | `/api/admin/sessions/:id/cycle/batches/:list` | Edit a list: `{ name, team, add, remove }` |
+| `POST` | `/api/admin/sessions/:id/cycle/batches/:list/undo` | Put the last edit back |
+| `GET` | `/api/admin/sessions/:id/print/cycle-list/:list` | The walk sheet for a list's open bins |
+| `GET` | `/api/admin/sessions/:id/cycle/history?bin=` | Every list a bin was on, and what was found |
+| `GET` | `/api/admin/sessions/:id/cycle/accuracy` | Each list's share matched, and `breakdown.byAisle` / `byCounter` |
+| `GET`/`POST` | `/api/admin/sessions/:id/cycle/schedule` | The daily list: `{ on, days, hour, differ, stale, limit, aisle, send, team, notify, below }` |
+| `POST` | `/api/admin/sessions/:id/cycle/schedule/run` | Make today's list now |
+| `POST` | `/api/admin/sessions/:id/cycle/adjustments` | Send the differences to Adjustments, to be approved |
 | `POST` | `/api/admin/sessions/:id/settings` | Pallet check mode, guided, comments |
 | `POST` | `/api/admin/sessions/:id/master?kind=bins\|pallets\|plan&replace=` | Upload a list |
 | `POST` | `/api/admin/sessions/:id/status` | Open / close |

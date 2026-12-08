@@ -195,6 +195,7 @@
   const SCREENS = ['scrDevice', 'scrSignon', 'scrAssign', 'scrScan', 'scrOverride', 'scrHistory', 'scrSos', 'scrEmptyRun', 'scrMove', 'scrFind', 'scrIssue'];
   function showScreen(name) {
     for (const s of SCREENS) $(s).classList.toggle('active', s === name);
+    if (name !== 'scrScan' && typeof hideUndo === 'function') hideUndo();
     if ($('moreBox') && !$('moreBox').hidden) { $('moreBox').hidden = true; $('btnMore').setAttribute('aria-expanded', 'false'); $('btnMore').textContent = tr('More ▾'); }
     // which job the gun is on, readable from outside (the Testing Suite's tips follow it)
     document.documentElement.dataset.job = name === 'scrSignon' ? '' : (state.mode || 'full');
@@ -1050,8 +1051,21 @@
       $('recountCardSub').textContent = tasks.length
         ? 'bins on your list — scan every pallet in each, or mark it empty.'
         : 'Nothing on your list right now. Tap Refresh once the office has sent out a list of bins.';
-      $('btnRecounts').textContent = 'Start counting the list';
+      $('btnRecounts').textContent = state.cycleRun && state.cycleRun.done && tasks.length ? 'Carry on with the list' : 'Start counting the list';
       $('btnToAssign').textContent = 'My list';            // a cycle count has a list, not an aisle
+      /* the list done: say so, plainly, where the next bin would have been */
+      if (!tasks.length && state.cycleRun && state.cycleRun.done) {
+        card.innerHTML = '<div class="assign done"><div class="aisle">List finished</div><div class="sub"></div></div>';
+        card.querySelector('.sub').textContent = `${state.cycleRun.done} bin${state.cycleRun.done === 1 ? '' : 's'} counted. The office has them. Tap Refresh for more bins, or sign off.`;
+        $('recountCard').hidden = true;
+      } else if (tasks.length) {
+        const run = state.cycleRun;
+        const total = run ? run.done + tasks.length : tasks.length;
+        card.innerHTML = '<div class="assign"><div class="aisle"></div><div class="sub"></div><div class="cyc-progress"><i></i></div></div>';
+        card.querySelector('.aisle').textContent = `${tasks.length} bin${tasks.length === 1 ? '' : 's'} to count`;
+        card.querySelector('.sub').textContent = run && run.done ? `${run.done} of ${total} done — next ${tasks[0].bin}` : `First ${tasks[0].bin}`;
+        card.querySelector('.cyc-progress i').style.width = `${Math.round(((run ? run.done : 0) / total) * 100)}%`;
+      }
       return;
     }
     $('btnCount').hidden = false;
@@ -1176,6 +1190,16 @@
     $('recountBanner').dataset.bin = t.bin;
     $('recountBanner').dataset.kind = t.kind || 'recount';
     $('recountBanner').appendChild(document.createTextNode(`${t.kind === 'cycle' ? 'CYCLE COUNT' : Number(t.round) === 3 ? 'THIRD COUNT' : 'SECOND COUNT'} · bin ${t.bin}`));
+    /* how far down the list: bin 4 of 12 */
+    if (t.kind === 'cycle' && state.cycleRun) {
+      const left = (state.recounts || []).filter((x) => x.kind === 'cycle' && !(state.recountsDoneLocal || []).includes(x.id) && !(state.recountsSkipped || []).includes(x.id)).length;
+      const total = state.cycleRun.done + left;
+      const pos = Object.assign(document.createElement('span'), { className: 'cyc-pos', textContent: ` · ${state.cycleRun.done + 1} of ${total}` });
+      $('recountBanner').appendChild(pos);
+      const bar = Object.assign(document.createElement('div'), { className: 'cyc-progress' });
+      bar.appendChild(document.createElement('i')).style.width = `${Math.round((state.cycleRun.done / Math.max(1, total)) * 100)}%`;
+      $('recountBanner').appendChild(bar);
+    }
     const d = document.createElement('div'); d.className = 'detail';
     d.textContent = t.kind === 'cycle' ? `${describeBin(t.bin)} — scan the bin, then every pallet in it with its quantity. Tap Next bin when the bin is done.`
       : `${describeBin(t.bin)} — ${t.reason}. Scan every pallet in this bin. It moves on once every pallet expected here is counted — fewer here, tap Bin done.`;
@@ -1207,6 +1231,7 @@
     if (!t) return;
     state.recountsDoneLocal = [...(state.recountsDoneLocal || []), t.id];
     await metaSet('recountsDoneLocal', state.recountsDoneLocal);
+    if (t.kind === 'cycle') state.cycleRun = { done: ((state.cycleRun && state.cycleRun.done) || 0) + 1 };
     state.recount = null;
     await flushRecountsDone();
     const next = nextRecountTask();
@@ -1219,6 +1244,7 @@
       renderAssignment();
       showScreen('scrAssign');
       feedback($('assignMsg'), 'ok', auto ? `Bin ${t.bin} done${why}` : t.kind === 'cycle' ? 'Cycle count list done' : 'All second counts done', t.kind === 'cycle' ? 'Every bin on your list is counted.' : 'Nothing more to go back to right now.');
+      if (t.kind === 'cycle') beep('ok');
     }
   }
 
@@ -1840,6 +1866,7 @@
   }
 
   async function handleEntry(raw) {
+    hideUndo();                     // a new scan: the last line stands
     const value = norm(raw);
     const step = state.steps[state.stepIndex];
     // a blank is an answer on the steps that can be skipped - comments, a lot, an expiry - and nothing on the others
@@ -2506,6 +2533,7 @@
       if (updateReady) setTimeout(() => applyUpdate(), 1500);
       return;
     }
+    if (!line.emptyBin && !state.multi) showUndo(line);
     if (state.recount && state.recount.kind === 'cycle' && !line.emptyBin) {
       /* a cycle count stays in the bin: the next pallet in it, or Next bin */
       state.recountLines = (state.recountLines || 0) + 1;
@@ -3167,14 +3195,7 @@
         btn.className = 'danger';
         btn.textContent = 'Void this line';
         btn.onclick = async () => {
-          await wrap(lineTx().put({ ...l, voidedLocal: true }));
-          await wrap(tx('dup', 'readwrite').delete(l.palletId));
-          if (l.synced && online()) {
-            try {
-              await api(`/api/sessions/${l.sessionId}/void`, { method: 'POST', body: JSON.stringify({ clientId: l.clientId }) });
-              await wrap(lineTx().put({ ...l, voidedLocal: true, voidSynced: true }));
-            } catch { /* the sync loop retries it */ }
-          }
+          await voidLine(l);
           beep('warn');
           updateChips();
           await voidedGoBack(l);
@@ -3183,6 +3204,64 @@
       }
       list.appendChild(div);
     }
+  }
+
+  /* Void a line on this gun, and on the server once it is there (the sync loop
+     sends it later if not). The line as it is stored now is the one voided: it
+     may have synced since it was shown. */
+  async function voidLine(l) {
+    const cur = (await wrap(lineTx().get(l.clientId))) || l;
+    await wrap(lineTx().put({ ...cur, voidedLocal: true }));
+    await wrap(tx('dup', 'readwrite').delete(cur.palletId));
+    if (cur.synced && online()) {
+      try {
+        await api(`/api/sessions/${cur.sessionId}/void`, { method: 'POST', body: JSON.stringify({ clientId: cur.clientId }) });
+        await wrap(lineTx().put({ ...cur, voidedLocal: true, voidSynced: true }));
+      } catch { /* the sync loop retries it */ }
+    }
+    return cur;
+  }
+
+  /* Undo, right after a pallet is counted: a wrong quantity or the wrong pallet is
+     put right before the next scan, without going through History. The next scan,
+     or half a minute, and the line stands. */
+  let undoTimer = null;
+  function showUndo(line) {
+    state.undoLine = line;
+    $('btnUndoLast').hidden = false;
+    $('btnUndoLast').textContent = `Undo ${line.palletId} — ${line.qty}`;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 30000);
+  }
+  function hideUndo() {
+    clearTimeout(undoTimer);
+    state.undoLine = null;
+    if ($('btnUndoLast')) $('btnUndoLast').hidden = true;
+  }
+  async function undoLast() {
+    const l = state.undoLine;
+    hideUndo();
+    if (!l) return;
+    await voidLine(l);
+    updateChips();
+    if (l.location) tagsInBin.set(l.location, Math.max(0, (tagsInBin.get(l.location) || 1) - 1));
+    if (state.recount && l.recountId === state.recount.id) {
+      // still in the bin: count that pallet again
+      if (state.recount.kind === 'cycle') state.recountLines = Math.max(0, (state.recountLines || 1) - 1);
+      state.draft = { location: l.location };
+      state.stepIndex = Math.max(0, state.steps.indexOf('pallet'));
+      renderStep();
+      feedback($('scanMsg'), 'warn', `Undone: ${l.palletId} in ${l.location}`, 'Scan the pallet again and enter what you count.');
+      focusScan();
+      return;
+    }
+    if (state.lastPallet && state.lastPallet.id === l.palletId) state.lastPallet = null;
+    state.draft = {};
+    state.stepIndex = 0;
+    renderStep();
+    feedback($('scanMsg'), 'warn', `Undone: ${l.palletId} in ${l.location}`, 'Count that pallet again.');
+    await voidedGoBack({ ...l, emptyBin: false });
+    focusScan();
   }
 
   /* A voided line leaves a hole in that bin: the guide takes the team back to it.
@@ -3446,7 +3525,11 @@
     renderStep();
     await refreshNextBin();   // the guide starts from what the whole team has counted
   };
-  $('btnRecounts').onclick = async () => { const t = nextRecountTask(); if (t) await startRecount(t); };
+  $('btnRecounts').onclick = async () => {
+    const t = nextRecountTask();
+    if (t && t.kind === 'cycle' && !state.cycleRun) state.cycleRun = { done: 0 };
+    if (t) await startRecount(t);
+  };
   $('btnRecountDone').onclick = () => {
     const t = state.recount;
     /* a cycle bin is done when something is recorded in it: a pallet, or EMPTY */
@@ -3600,6 +3683,7 @@
   $('btnMore').onclick = () => { setMore($('moreBox').hidden); if (!$('moreBox').hidden) $('moreBox').scrollIntoView({ block: 'nearest' }); };
   $('moreBox').addEventListener('click', (e) => { if (e.target.closest('button')) setMore(false); });
   $('fScan').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('moreBox').hidden) setMore(false); });
+  $('btnUndoLast').onclick = () => { undoLast().catch((err) => feedback($('scanMsg'), 'err', 'Could not undo', err.message)); };
   $('btnHistoryBack').onclick = () => {
     if (state.historyReturn === 'scrAssign') { renderAssignment(); showScreen('scrAssign'); }
     else { showScreen('scrScan'); renderStep(); }

@@ -786,7 +786,7 @@
   }
   async function refreshJobs() { renderJobs((await api.json('/api/admin/scanner-jobs')).jobs); }
   /* a job whose part of the app is off for the site is off the sign-on screen whatever is ticked */
-  const JOB_FEATURE = { cycle: 'cycle', move: 'front', missing: 'missing' };
+  const JOB_FEATURE = { full: 'full', cycle: 'cycle', move: 'front', missing: 'missing' };
   function renderJobsNote(f) {
     const off = Object.entries(JOB_FEATURE).filter(([, feat]) => f[feat] === false).map(([k]) => k);
     for (const [k, id] of Object.entries(JOB_BOX)) {

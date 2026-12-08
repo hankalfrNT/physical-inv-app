@@ -325,7 +325,7 @@
     $('sbOverrides').value = (sb.prompts.overrides || []).join('\n');
     $('sbSos').value = (sb.sosReasons || []).join('\n');
     const jobs = sb.jobs || {};
-    const JOB_FEATURE = { cycle: 'cycle', move: 'front', missing: 'missing' };
+    const JOB_FEATURE = { full: 'full', cycle: 'cycle', move: 'front', missing: 'missing' };
     for (const [k, id] of Object.entries(SB_JOBS)) {
       $(id).checked = jobs[k] !== false;
       // a job switched off for the site is not on offer here either

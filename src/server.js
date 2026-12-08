@@ -18,7 +18,7 @@ import { boardData } from './routes/board.js';
 import { crewBoard, crewBoardConfig, saveCrewBoardConfig } from './routes/crew-board.js';
 import { countClock } from './routes/count-clock.js';
 import { sendMessage, listMessages, messagesFor, ackMessage, clearMessage } from './routes/messages.js';
-import { listAdjustments, adjustmentView, decideAdjustments, adjustmentReasons, saveAdjustmentReasons } from './routes/adjustments.js';
+import { listAdjustments, refreshAdjustments, adjustmentView, decideAdjustments, adjustmentReasons, saveAdjustmentReasons } from './routes/adjustments.js';
 import { setupState } from './routes/setup.js';
 import { searchAll } from './routes/search.js';
 import { importMissing, addMissing, listMissing, missingForGun, markFound, foundByHand, closeMissing, deleteMissing } from './routes/missing.js';
@@ -53,7 +53,8 @@ import {
   listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle,
   tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
   assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
-import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, editList, mergeSameDayLists, listResults, sendAgain, suggestBins, accuracyTrend, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
+import { accuracyTrend, accuracyBreakdown, binHistory, walkSheet, cycleSchedule, saveCycleSchedule, runSchedule, scheduleDraft, dropDraft, scheduledBins, cycleTick, notifyFinished } from './routes/cycle-more.js';
+import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, editList, undoEdit, mergeSameDayLists, listResults, sendAgain, suggestBins, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
 import {
   listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers,
   listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee,
@@ -706,7 +707,10 @@ async function handleHandheld(req, res, url, m) {
   if ((m = p.match(/^\/api\/sessions\/(\d+)\/recounts\/(\d+)\/done$/)) && method === 'POST') {
     openSession(m[1]);
     const body = await readJson(req);
-    return sendJson(req, res, 200, finishRecount(m[1], m[2], body.team));
+    const done = finishRecount(m[1], m[2], body.team);
+    // the last bin of a cycle list: Teams hears now, not at the next minute's look
+    if (done && done.reason === 'CYCLE') notifyFinished({ dashboard: lastOrigin ? `${lastOrigin}/admin` : '' }).catch(() => {});
+    return sendJson(req, res, 200, done);
   }
 
   if ((m = p.match(/^\/api\/sessions\/(\d+)\/void$/)) && method === 'POST') {
@@ -2157,10 +2161,60 @@ async function handleAdmin(req, res, url, m) {
   }
   // how accurate the lists came out, list by list
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/accuracy$/)) && method === 'GET') {
-    return sendJson(req, res, 200, accuracyTrend(m[1], { limit: url.searchParams.get('limit') }));
+    return sendJson(req, res, 200, { ...accuracyTrend(m[1], { limit: url.searchParams.get('limit') }), breakdown: accuracyBreakdown(m[1]) });
+  }
+  // a bin's history: every time it was on a list, and what was found
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/history$/)) && method === 'GET') {
+    return sendJson(req, res, 200, binHistory(m[1], url.searchParams.get('bin')));
+  }
+  // the day's list on paper, in walk order
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/print\/cycle-list\/(\d+)$/)) && method === 'GET') {
+    return send(req, res, 200, walkSheet(m[1], m[2]), { 'content-type': 'text/html; charset=utf-8' });
+  }
+  // undo the last Edit on a list
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/undo$/)) && method === 'POST') {
+    const r = undoEdit(m[1], m[2]);
+    audit(actor, 'undid a change to a cycle count list', `${r.batch.name}: ${r.back} bins back on, ${r.off} off`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
+  // the daily list, made by itself
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule$/)) && method === 'GET') {
+    const sch = cycleSchedule(m[1]);
+    return sendJson(req, res, 200, { schedule: sch, preview: scheduledBins(m[1], sch).length, draft: scheduleDraft(m[1]) });
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule$/)) && method === 'POST') {
+    const sch = saveCycleSchedule(m[1], await readJson(req));
+    audit(actor, 'changed the daily cycle count list', sch.on ? `${sch.differ ? `${sch.differ} that differed, ` : ''}${sch.limit} not counted in ${sch.stale} days, from ${sch.hour}:00, ${sch.send ? 'sent' : 'left to check'}` : 'off', m[1]);
+    return sendJson(req, res, 200, { schedule: sch, preview: scheduledBins(m[1], sch).length });
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule\/run$/)) && method === 'POST') {
+    const r = runSchedule(m[1], { force: true });
+    audit(actor, 'made today\'s cycle count list now', `${r.bins || 0} bins${r.sent ? ', sent' : ''}`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/schedule\/draft$/)) && method === 'DELETE') {
+    dropDraft(m[1]);
+    return sendJson(req, res, 200, { ok: true });
+  }
+  // a program's differences go to Inventory Control's Adjustments, for approval
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/adjustments$/)) && method === 'POST') {
+    if (!allowed(whoNow, 'approve')) throw httpError(403, 'this login may not approve adjustments');
+    const s = getSession(m[1]);
+    if (!s || (s.mode || 'full') !== 'cycle') throw httpError(400, 'a cycle count program');
+    db.prepare('UPDATE sessions SET require_approval = 1 WHERE id = ?').run(s.id);
+    audit(actor, 'sent the cycle count differences to Adjustments for approval', '', m[1]);
+    return sendJson(req, res, 200, { on: true });
   }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/results(\.csv)?$/)) && method === 'GET') {
     const r = listResults(m[1], m[2]);
+    // with approvals on for the program, each difference is an adjustment on Inventory Control: where it stands
+    const sess = getSession(m[1]);
+    r.adjust = { on: !!(sess && sess.require_approval), mayApprove: allowed(whoNow, 'approve') };
+    if (r.adjust.on) {
+      refreshAdjustments(m[1]);
+      const st = new Map(db.prepare('SELECT pallet_id, status FROM adjustments WHERE session_id = ?').all(Number(m[1])).map((a) => [a.pallet_id, a.status]));
+      for (const x of r.rows) if (x.difference) x.adjustment = st.get(x.pallet) || '';
+    }
     if (!m[3]) return sendJson(req, res, 200, r);
     const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Counted at'];
     const out = r.rows.map((x) => ({ Bin: x.bin, Pallet: x.pallet, 'Counted qty': x.qty ?? '', Item: x.item, Description: x.description, UOM: x.uom,
@@ -2844,6 +2898,11 @@ location.replace(${JSON.stringify(path)});
     return sendJson(req, res, status, err.code ? { error: err.message, code: err.code, ...(err.blockers ? { blockers: err.blockers } : {}) } : { error: err.message || 'server error' });
   }
 });
+
+// Cycle counts: the daily lists that are due, and Teams told of lists finished - every minute
+setInterval(() => {
+  cycleTick({ dashboard: lastOrigin ? `${lastOrigin}/admin` : '' }).catch((err) => console.warn('[cycle] tick failed:', err.message));
+}, 60 * 1000).unref();
 
 // Teams that have stopped scanning, checked every minute
 setInterval(() => {

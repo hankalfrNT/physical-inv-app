@@ -583,7 +583,7 @@
   /* What the site has switched on (Settings → Site → What is switched
      on). A part that is off is gone for every login, admins included, until
      it is switched back; before sign-in nothing is known, so everything shows. */
-  const PAGE_FEATURE = { '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/testing': 'testing' };
+  const PAGE_FEATURE = { '/full': 'full', '/cycle': 'cycle', '/front': 'front', '/missing': 'missing', '/testing': 'testing' };
   const SUB_FEATURE = { '/admin': { map: 'map', alerts: 'alerts', adjust: 'adjust', reports: 'reports' }, '/inventory': { adjust: 'adjust', reports: 'reports' } };
   api.on = (key) => !api.me || !api.me.features || api.me.features[key] !== false;
   const pageOn = (href) => !PAGE_FEATURE[href] || api.on(PAGE_FEATURE[href]);

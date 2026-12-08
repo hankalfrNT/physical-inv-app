@@ -189,6 +189,3 @@ export function fixList(sessionId, { status = '' } = {}) {
   };
 }
 
-/** The bins a team said it would come back to, for the gun's own aisle view. */
-export const blockedBins = (sessionId) =>
-  db.prepare("SELECT DISTINCT bin FROM issues WHERE session_id = ? AND kind = 'blocked' AND status = 'open' AND bin IS NOT NULL").all(Number(sessionId)).map((r) => r.bin);

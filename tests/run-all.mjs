@@ -3,17 +3,24 @@
  *
  * Each suite gets its own server and its own database: they create sessions,
  * teams and scanners by name, and would otherwise trip over each other's.
+ *
+ * Suites run side by side, JOBS at a time (default: half the processor
+ * cores, at least one), each on its own port. Their output is held back and
+ * printed whole when each finishes, so it does not interleave. A suite that
+ * fails while others ran beside it gets one more run on its own at the end:
+ * if it passes then, it is listed as passing only alone, not as a failure.
+ * JOBS=1 runs one at a time, as before, with output as it happens.
  */
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, availableParallelism } from 'node:os';
 import { join } from 'node:path';
 
 const HERE = new URL('.', import.meta.url).pathname;
 const BASE_PORT = Number(process.env.PORT || 3111);
 const SUITES = process.argv.slice(2).length
   ? process.argv.slice(2).map((n) => (n.endsWith('.mjs') ? n : `${n}.mjs`))
-  : ['full-count.mjs', 'cycle-count.mjs', 'roster.mjs', 'ops.mjs', 'scanner-auth.mjs', 'settings.mjs', 'board.mjs', 'search.mjs', 'barcodes.mjs', 'superadmin.mjs', 'setup-guide.mjs', 'recount-threshold.mjs', 'scanner-prompts.mjs', 'gun-guidance.mjs', 'gun-layout.mjs', 'gun-portrait.mjs', 'self-update.mjs', 'durability.mjs', 'delete-session.mjs', 'lot-expiry.mjs', 'multi-tag-bins.mjs', 'messages.mjs', 'sos.mjs', 'approvals.mjs', 'labels-notes.mjs', 'testing-tab.mjs', 'clocks-shifts.mjs', 'gun-floor.mjs', 'office-batch.mjs', 'auto-plan.mjs', 'moves.mjs', 'fix-list.mjs', 'missing.mjs', 'comment-timeout-upgrade.mjs', 'load-15-teams.mjs', 'access.mjs', 'sources.mjs', 'desk.mjs', 'practice-modes.mjs', 'site-report.mjs', 'guide.mjs', 'branding.mjs', 'scanner-jobs.mjs', 'archive.mjs', 'wrong-field.mjs', 'full-counts.mjs', 'login-limit.mjs', 'phone-app.mjs', 'onedrive.mjs', 'readiness.mjs', 'invites.mjs', 'features.mjs', 'practice-second.mjs', 'picker.mjs', 'erp-entries.mjs', 'tips-order.mjs', 'count-clock.mjs', 'practice-data.mjs', 'report-problem.mjs', 'team-sheet.mjs', 'gdrive.mjs', 'systems.mjs', 'count-rules.mjs','gear-sizes.mjs','fold-cards.mjs','employees.mjs','sign-in-flash.mjs','third-count.mjs','erp-aisles.mjs','howto-guides.mjs','recount-team.mjs','inventory-control.mjs','plan-release.mjs','crew-board.mjs','plan-file.mjs','multi-label.mjs','pallet-report.mjs','side-collapse.mjs','team-codes.mjs','teams-backup.mjs','crew-workbook.mjs', 'master-override.mjs', 'access-map.mjs', 'cost-value.mjs', 'training.mjs', 'history-void.mjs', 'queue-stuck.mjs', 'badge-labels.mjs', 'training-reset-gun.mjs', 'training-real-teams.mjs', 'readiness-countday.mjs', 'tablet-scanner.mjs', 'aisle-sheet.mjs', 'countday.mjs', 'autosave.mjs', 'login-case.mjs', 'floor-bins.mjs', 'second-counts-tab.mjs', 'clock-schedule.mjs', 'next-up.mjs', 'moved-pallets.mjs', 'assign-face.mjs', 'label-layouts.mjs', 'crew-metrics.mjs', 'one-team-per-gun.mjs', 'guide-forward.mjs', 'qty-typed.mjs', 'level-done.mjs', 'gap-assign.mjs', 'flagged-lines.mjs', 'closeout.mjs', 'value-recon.mjs', 'approve-key.mjs', 'ready-gate.mjs', 'walk-order.mjs', 'master-check.mjs', 'ux-cleanup.mjs', 'cycle-lists.mjs'];
+  : ['full-count.mjs', 'cycle-count.mjs', 'roster.mjs', 'ops.mjs', 'scanner-auth.mjs', 'settings.mjs', 'board.mjs', 'search.mjs', 'barcodes.mjs', 'superadmin.mjs', 'setup-guide.mjs', 'recount-threshold.mjs', 'scanner-prompts.mjs', 'gun-guidance.mjs', 'gun-layout.mjs', 'gun-portrait.mjs', 'self-update.mjs', 'durability.mjs', 'delete-session.mjs', 'lot-expiry.mjs', 'multi-tag-bins.mjs', 'messages.mjs', 'sos.mjs', 'approvals.mjs', 'labels-notes.mjs', 'testing-tab.mjs', 'clocks-shifts.mjs', 'gun-floor.mjs', 'office-batch.mjs', 'auto-plan.mjs', 'moves.mjs', 'fix-list.mjs', 'missing.mjs', 'comment-timeout-upgrade.mjs', 'load-15-teams.mjs', 'access.mjs', 'sources.mjs', 'desk.mjs', 'practice-modes.mjs', 'site-report.mjs', 'guide.mjs', 'branding.mjs', 'scanner-jobs.mjs', 'archive.mjs', 'wrong-field.mjs', 'full-counts.mjs', 'login-limit.mjs', 'phone-app.mjs', 'onedrive.mjs', 'readiness.mjs', 'invites.mjs', 'features.mjs', 'practice-second.mjs', 'picker.mjs', 'erp-entries.mjs', 'tips-order.mjs', 'count-clock.mjs', 'practice-data.mjs', 'report-problem.mjs', 'team-sheet.mjs', 'gdrive.mjs', 'systems.mjs', 'count-rules.mjs','gear-sizes.mjs','fold-cards.mjs','employees.mjs','sign-in-flash.mjs','third-count.mjs','erp-aisles.mjs','howto-guides.mjs','recount-team.mjs','inventory-control.mjs','plan-release.mjs','crew-board.mjs','plan-file.mjs','multi-label.mjs','pallet-report.mjs','side-collapse.mjs','team-codes.mjs','teams-backup.mjs','crew-workbook.mjs', 'master-override.mjs', 'access-map.mjs', 'cost-value.mjs', 'training.mjs', 'history-void.mjs', 'queue-stuck.mjs', 'badge-labels.mjs', 'training-reset-gun.mjs', 'training-real-teams.mjs', 'readiness-countday.mjs', 'tablet-scanner.mjs', 'aisle-sheet.mjs', 'countday.mjs', 'autosave.mjs', 'login-case.mjs', 'floor-bins.mjs', 'second-counts-tab.mjs', 'clock-schedule.mjs', 'next-up.mjs', 'moved-pallets.mjs', 'assign-face.mjs', 'label-layouts.mjs', 'crew-metrics.mjs', 'one-team-per-gun.mjs', 'guide-forward.mjs', 'qty-typed.mjs', 'level-done.mjs', 'gap-assign.mjs', 'flagged-lines.mjs', 'closeout.mjs', 'value-recon.mjs', 'approve-key.mjs', 'ready-gate.mjs', 'walk-order.mjs', 'master-check.mjs', 'ux-cleanup.mjs', 'cycle-lists.mjs', 'cycle-more.mjs', 'phone-office.mjs'];
 
 mkdirSync(join(HERE, 'screenshots'), { recursive: true });
 
@@ -82,27 +89,57 @@ async function withServer(port, fn, extra = {}) {
   }
 }
 
-const run = (file, base, extra = {}) =>
+const JOBS = Math.max(1, Number(process.env.JOBS) || Math.floor(availableParallelism() / 2) || 1);
+
+const run = (file, base, extra = {}, quiet = false) =>
   new Promise((resolve) => {
-    const p = spawn(process.execPath, [join(HERE, file)], { env: { ...process.env, ...extra, BASE_URL: base }, stdio: 'inherit' });
-    p.on('exit', (code) => resolve(code === 0));
+    const p = spawn(process.execPath, [join(HERE, file)], { env: { ...process.env, ...extra, BASE_URL: base }, stdio: quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit' });
+    let out = '';
+    if (quiet) { p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); }
+    p.on('exit', (code) => resolve({ ok: code === 0, out }));
   });
 
-const failed = [];
-let port = BASE_PORT;
-for (const suite of SUITES) {
-  console.log(`\n──────── ${suite} ────────`);
+let nextPort = BASE_PORT;
+async function runSuite(suite, quiet) {
+  const port = nextPort++;
+  const head = `\n──────── ${suite} ────────`;
+  if (!quiet) console.log(head);
   try {
-    const ok = await withServer(port++, (base) => run(suite, base, SUITE_ENV[suite]), SUITE_ENV[suite]);
-    if (!ok) failed.push(suite);
+    const r = await withServer(port, (base) => run(suite, base, SUITE_ENV[suite], quiet), SUITE_ENV[suite]);
+    if (quiet) console.log(`${head}\n${r.out.trimEnd()}`);
+    return r.ok;
   } catch (err) {
+    if (quiet) console.log(head);
     console.error(err.message);
-    failed.push(suite);
+    return false;
   }
 }
 
+const started = Date.now();
+const failed = [];
+const queue = [...SUITES];
+const quiet = JOBS > 1 && SUITES.length > 1;
+await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => {
+  while (queue.length) {
+    const suite = queue.shift();
+    if (!(await runSuite(suite, quiet))) failed.push(suite);
+  }
+}));
+
+/* Run side by side, a suite with tight timings can lose a race it would win
+   alone. Give each one that failed a second run on its own. */
+const aloneOnly = [];
+if (quiet && failed.length) {
+  console.log(`\n${failed.length} suite(s) failed beside others; running each again on its own…`);
+  for (const suite of [...failed]) {
+    if (await runSuite(suite, false)) { aloneOnly.push(suite); failed.splice(failed.indexOf(suite), 1); }
+  }
+}
+
+const mins = ((Date.now() - started) / 60000).toFixed(1);
+if (aloneOnly.length) console.log(`\nPassed only when run on their own: ${aloneOnly.join(', ')}`);
 if (failed.length) {
-  console.error(`\nFAILED: ${failed.join(', ')}`);
+  console.error(`\nFAILED: ${failed.join(', ')}  (${mins} min, ${JOBS} at a time)`);
   process.exit(1);
 }
-console.log('\nAll suites passed.');
+console.log(`\nAll suites passed.  (${SUITES.length} suites, ${mins} min, ${JOBS} at a time)`);

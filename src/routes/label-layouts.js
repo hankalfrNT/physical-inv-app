@@ -49,12 +49,6 @@ export function saveLabelLayouts(body = {}) {
   return { ...labelLayouts(), isDefault: false };
 }
 
-/** which system's label this is, by its layout; null when it fits none */
-export function labelSystem(label, cfg = labelLayouts()) {
-  const v = String(label || '').trim().toUpperCase();
-  for (const l of cfg.layouts) for (const m of l.masks) { const re = maskToRegex(m); if (re && re.test(v)) return { system: l.system, mask: m }; }
-  return null;
-}
 /** what the gun gets: the masks by system, in words too */
 export function publicLabelLayouts(cfg = labelLayouts()) {
   return cfg.on ? cfg.layouts.map((l) => ({ system: l.system, masks: l.masks, words: l.masks.map(maskWords).join(' or ') })) : [];

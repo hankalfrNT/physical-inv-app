@@ -3,6 +3,7 @@ import { loadLayout } from '../util/layouts.js';
 import { localDate } from '../util/localtime.js';
 import { parseBinCode } from '../util/bincode.js';
 import { parseCsv } from '../util/csv.js';
+import { differedBins } from './cycle-more.js';
 
 /*
  * Cycle counting.
@@ -352,9 +353,15 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   const newName = name != null ? String(name).trim().slice(0, 80) : null;
   const newTeam = team != null ? (String(team).trim() ? norm(team) : null) : undefined;
   const known = new Set(db.prepare('SELECT code FROM locations WHERE session_id = ?').all(id).map((r) => r.code));
+  // what the list was, so this change can be undone: its name, its scope, and the bins not yet counted
+  const before = {
+    at: now(), name: b.name, scope: b.scope,
+    open: db.prepare("SELECT bin, team, for_team, status FROM recounts WHERE batch_id = ? AND status != 'done' ORDER BY id").all(bid),
+  };
   let added = [];
   db.exec('BEGIN');
   try {
+    db.prepare('UPDATE cycle_batches SET undo = ? WHERE id = ?').run(JSON.stringify(before), bid);
     if (taking.length) {
       const del = db.prepare("DELETE FROM recounts WHERE batch_id = ? AND bin = ? AND status != 'done'");
       for (const x of taking) del.run(bid, x);
@@ -372,6 +379,52 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   }
   if (added.length) bumpMasterVersion(id);
   return { batch: getBatch(id, bid), added: picked.length, removed: taking.length, kept: counted, skipped, already, newBins: added.length };
+}
+
+/**
+ * Undo the last change made with Edit: the name, who it was for, and the bins
+ * not yet counted, as they were. A bin counted since stays - its count is a
+ * record - and a bin that has gone onto another list since stays there.
+ */
+export function undoEdit(sessionId, batchId) {
+  const id = Number(sessionId);
+  const bid = Number(batchId);
+  const b = db.prepare("SELECT * FROM cycle_batches WHERE session_id = ? AND id = ? AND strategy = 'list'").get(id, bid);
+  if (!b) throw Object.assign(new Error('list not found'), { status: 404 });
+  let snap = null;
+  try { snap = JSON.parse(b.undo || 'null'); } catch { snap = null; }
+  if (!snap) throw Object.assign(new Error('nothing to undo on this list'), { status: 409 });
+  const s = getSession(id);
+  if (!s || s.status !== 'open') throw Object.assign(new Error('this cycle count is closed - reopen it first'), { status: 409 });
+  const was = new Map(snap.open.map((r) => [r.bin, r]));
+  const nowOn = db.prepare('SELECT id, bin, status FROM recounts WHERE batch_id = ?').all(bid);
+  const onNow = new Set(nowOn.map((r) => r.bin));
+  const elsewhere = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done' AND batch_id != ?").all(id, bid).map((r) => r.bin));
+  let back = 0, off = 0;
+  const notBack = [];
+  db.exec('BEGIN');
+  try {
+    // put on by the edit and not counted since: off again
+    for (const r of nowOn) if (r.status === 'open' && !was.has(r.bin)) { db.prepare('DELETE FROM recounts WHERE id = ?').run(r.id); off++; }
+    // taken off by the edit: back on, unless it is on another list now
+    const ins = db.prepare(
+      `INSERT INTO recounts (session_id, bin, reason, detail, source, team, for_team, batch_id, status, created_at)
+       VALUES (?, ?, 'CYCLE', ?, 'cycle', ?, ?, ?, 'open', ?)`);
+    for (const [bin, r] of was) {
+      if (onNow.has(bin)) continue;
+      if (elsewhere.has(bin)) { notBack.push(bin); continue; }
+      ins.run(id, bin, `on the list ${snap.name}`, r.for_team || null, r.for_team || null, bid, now()); back++;
+    }
+    // who the waiting bins were for
+    const setFor = db.prepare("UPDATE recounts SET team = ?, for_team = ? WHERE batch_id = ? AND bin = ? AND status = 'open'");
+    for (const [bin, r] of was) setFor.run(r.status === 'open' ? (r.for_team || null) : r.team, r.for_team || null, bid, bin);
+    db.prepare('UPDATE cycle_batches SET name = ?, scope = ?, undo = NULL WHERE id = ?').run(snap.name, snap.scope, bid);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  return { batch: getBatch(id, bid), back, off, notBack };
 }
 
 /**
@@ -511,10 +564,6 @@ function binVerdicts(res) {
   return out;
 }
 
-/** The lists of a program, newest first. */
-const listIds = (id, limit) => db.prepare(
-  "SELECT id FROM cycle_batches WHERE session_id = ? AND strategy = 'list' ORDER BY id DESC LIMIT ?").all(id, limit).map((r) => r.id);
-
 /**
  * Send a list out again as a new list: every bin on it, or only the ones that
  * did not come out clean (and the ones nobody got to).
@@ -546,20 +595,8 @@ export function suggestBins(sessionId, { by = 'stale', days = 30, limit = 50, ai
   const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
   const inAisle = (code, a) => !aisle || String(a || '').toUpperCase() === String(aisle).trim().toUpperCase();
   if (by === 'differ') {
-    const seen = new Set();
-    const out = [];
-    for (const b of listIds(id, 60)) {
-      const res = listResults(id, b);
-      if (!res.hasReport) return { by, bins: [], note: 'there is no inventory report on this count, so nothing differs' };
-      const aisleOf = new Map(res.bins.map((x) => [x.bin, x.aisle]));
-      for (const [bin, v] of binVerdicts(res)) {
-        if (seen.has(bin)) continue;                       // the newest count of a bin is the one that says
-        seen.add(bin);
-        if (!v.clean && !waiting.has(bin) && inAisle(bin, aisleOf.get(bin))) out.push({ bin, score: v.score });
-      }
-    }
-    out.sort((a, b) => b.score - a.score || a.bin.localeCompare(b.bin));
-    return { by, bins: out.slice(0, n).map((x) => x.bin), found: out.length };
+    const r = differedBins(id, { aisle, limit: n });     // from each list's kept verdicts
+    return { by, bins: r.bins, found: r.found, ...(r.note ? { note: r.note } : {}) };
   }
   const cutoff = new Date(Date.now() - Math.max(0, Number(days) || 0) * 86400000).toISOString();
   const rows = db.prepare(
@@ -568,21 +605,4 @@ export function suggestBins(sessionId, { by = 'stale', days = 30, limit = 50, ai
     .filter((r) => !waiting.has(r.code) && inAisle(r.code, r.aisle) && (!r.last || r.last < cutoff));
   rows.sort((a, b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || String(a.last || '').localeCompare(String(b.last || '')) || a.code.localeCompare(b.code, undefined, { numeric: true }));
   return { by, days: Number(days) || 0, bins: rows.slice(0, n).map((r) => r.code), found: rows.length };
-}
-
-/** How accurate each list came out: the share of its counted bins that were clean, oldest list first. */
-export function accuracyTrend(sessionId, { limit = 30 } = {}) {
-  const id = Number(sessionId);
-  const hasReport = db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(id).n > 0;
-  if (!hasReport) return { hasReport, lists: [] };
-  const lists = [];
-  for (const b of listIds(id, Math.max(1, Math.min(200, Number(limit) || 30))).reverse()) {
-    const res = listResults(id, b);
-    const v = [...binVerdicts(res).values()];
-    if (!v.length) continue;
-    const clean = v.filter((x) => x.clean).length;
-    lists.push({ id: b, name: res.batch.name || `List #${b}`, at: res.batch.created_at || null, done: v.length, clean, pct: Math.round((clean / v.length) * 1000) / 10 });
-  }
-  const done = lists.reduce((t, l) => t + l.done, 0), clean = lists.reduce((t, l) => t + l.clean, 0);
-  return { hasReport, lists, overall: done ? Math.round((clean / done) * 1000) / 10 : null };
 }

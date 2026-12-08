@@ -40,10 +40,6 @@ export function localTime(date = new Date()) {
   return `${h % 12 || 12}:${p.minute} ${h >= 12 ? 'PM' : 'AM'}`;
 }
 
-/** Day of the week at the site, 0 = Sunday. */
-export function localWeekday(date = new Date()) {
-  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts(date).weekday);
-}
 
 /**
  * The other way: a day at the site and minutes past its midnight, as a

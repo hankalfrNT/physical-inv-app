@@ -591,7 +591,8 @@
             { see: '"Added … to today\'s list"', means: 'A list had already gone out today; these bins joined it.', fix: 'Nothing to do — the day\'s counting and its results are one list.' },
           ],
           ask: [
-            { q: 'Can I change a list after it has gone out?', a: 'Yes: Edit on the list. Rename it, change For, put bins on (type or scan, Enter) or take them off (✕), then Save changes. A bin already counted stays on, with its count.' },
+            { q: 'Can I change a list after it has gone out?', a: 'Yes: Edit on the list. Rename it, change For, put bins on (type or scan, Enter) or take them off (✕), then Save changes. A bin already counted stays on, with its count. Undo edit puts the last change back.' },
+            { q: 'Can I have it on paper?', a: 'Print on a list still being counted: a walk sheet with its bins in walk order and lines to write on.' },
           ],
         },
         {
@@ -604,6 +605,7 @@
           ],
           ask: [
             { q: 'Do cycle counters need a team number?', a: 'No, a clock-in number is enough.' },
+            { q: 'I scanned the wrong pallet or quantity — how do I take it back?', a: 'Undo, under the message, right after it is saved (for half a minute, until the next scan). Later: History on the gun.' },
             { q: 'Does the gun ask whether a pallet is on the list on a cycle count?', a: 'No. A cycle count takes any pallet ID; the Results tab compares it with the inventory report afterwards, when there is one.' },
           ],
         },
@@ -612,11 +614,14 @@
           do: 'Cycle counts → Results: pick a list to see every pallet counted on it, who counted it and when, and Download CSV. With an inventory report on the program, each line also shows the report\'s quantity and bin and the difference, and pallets the report puts in a counted bin that were not found are listed.',
           where: S('/cycle', 'results', 'Cycle counts → Results'),
           watch: [],
-          ask: [],
+          ask: [
+            { q: 'What has happened to one bin over the year?', a: 'Click the bin in Results, or type it in Look up a bin: every list it was on, who counted it, what was found and whether it matched.' },
+            { q: 'Can the differences become adjustments?', a: 'Yes, for a login that may approve: Send the differences to Adjustments. Each waits on Inventory Control → Adjustments to be approved; Results shows its state.' },
+          ],
         },
         {
           title: 'Plan the next list, and see how accurate the lists are',
-          do: 'Cycle counts → Lists → Fill the box from: the bins not counted in so many days (never-counted first), or the bins that differed last time (biggest miss first), for one aisle or all — then Send to the scanners. Send again on any list sends every bin on it out again; Results → Send the differences again sends only the bins that did not match the report. Results → Accuracy shows, list by list, the share of counted bins that matched the report.',
+          do: 'Cycle counts → Lists → Fill the box from: the bins not counted in so many days (never-counted first), or the bins that differed last time (biggest miss first), for one aisle or all — then Send to the scanners. Send again on any list sends every bin on it out again; Results → Send the differences again sends only the bins that did not match the report. Results → Accuracy shows, list by list, the share of counted bins that matched the report, with By aisle and By counter under it. Program & data → The daily list does it every morning by itself — sent out, or left as a banner to check — and can tell Teams when a list is finished.',
           where: S('/cycle', 'today', 'Cycle counts → Lists'),
           watch: [
             { see: 'No bins to fill it with', means: 'Every bin was counted in that many days, or is already waiting on a list.', fix: 'Fewer days, another aisle, or wait for the open lists to be counted.' },

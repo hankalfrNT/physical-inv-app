@@ -90,4 +90,3 @@ export function unlockPlace(ip) {
   return had ? 1 : 0;
 }
 
-export function resetAll() { fails.clear(); locks.clear(); }

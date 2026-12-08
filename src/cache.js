@@ -24,7 +24,6 @@ const kept = new Map();   // key -> { gen, at, day, value }
 /** Something may have changed: every kept answer is now out of date. */
 export function changed() { generation++; }
 
-export const currentGeneration = () => generation;
 
 /** The answer for `key`, worked out by `fn` only when the one kept is out of date. */
 export function memo(key, fn) {

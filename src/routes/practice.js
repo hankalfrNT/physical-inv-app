@@ -850,7 +850,7 @@ export function practiceModes(who, owner, s) {
   const out = {
     available: !!s && s.practice_source !== 'upload',
     // second counts are the full count's own: anyone who may count may practice them
-    second: { allowed: allowed(who, 'full'), switchedOff: false, on: false, team: PRACTICE_OTHER_TEAM, bins: [], done: 0, open: 0, raised: false },
+    second: { allowed: allowed(who, 'full') && on.full, switchedOff: !on.full, on: false, team: PRACTICE_OTHER_TEAM, bins: [], done: 0, open: 0, raised: false },
     // a job this login may do for real, and that the site has switched on at all
     cycle: { allowed: allowed(who, 'cycle') && on.cycle, switchedOff: !on.cycle, on: false, session: null, bins: [], done: 0, signedOn: false },
     moves: { allowed: allowed(who, 'front') && on.front, switchedOff: !on.front, on: false, list: [], done: 0, skipped: 0 },

@@ -440,3 +440,9 @@ body.tablet main, body.tablet .app { max-width: 720px; margin-left: auto; margin
 
 /* More: the now-and-then buttons, under the counting ones */
 .morebox { display: flex; flex-direction: column; gap: 8px; padding: 10px; margin-top: 8px; border: 1px dashed var(--line, #334); border-radius: 12px; }
+
+/* A cycle count: how far down the list */
+.cyc-progress { height: 6px; border-radius: 999px; background: rgba(127,127,127,.25); overflow: hidden; margin-top: 8px; }
+.cyc-progress i { display: block; height: 100%; background: var(--ok); border-radius: 999px; transition: width .3s; }
+.cyc-pos { font-weight: 900; }
+.undo-last { width: 100%; margin-top: 6px; border-style: dashed; }

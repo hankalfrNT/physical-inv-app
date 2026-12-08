@@ -111,4 +111,3 @@ export function startBackupSchedule() {
   return setInterval(tick, 30 * 60 * 1000);
 }
 
-export const backupDir = () => BACKUP_DIR;

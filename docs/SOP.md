@@ -284,7 +284,10 @@ admin asking for it is refused.
 
 ### Step 4a — Switch off what nobody needs yet
 
-**Settings → Site → What is switched on.** Admins only.
+**Settings → Site → What is switched on.** Admins only. A site that only cycle counts can
+switch **Full Counts** off like any other part: the Full Counts page leaves the sidebar and the
+full count leaves the scanners' sign-on screen. At least one kind of count — Full Counts,
+Cycle counts, Front bins or Not in Location — stays on; the page refuses to switch them all off.
 
 A team with a few days to learn the count does not need cycle counts, front bins or the map in
 front of it. An admin can switch the parts of the app the site is not using off — for everyone,
@@ -305,11 +308,11 @@ What it is and is not:
 - **Hidden, not forbidden.** A login's role still says what it may use (Step 4). Switching a part
   off takes it out of everyone's way; nothing is deleted, and the data behind a hidden page waits
   for it to come back.
-- **Always on:** the Dashboard's Progress, Team plan and Second counts, the Full Counts page, Inventory Control's Overview and Second counts,
-  Teams & crew, Settings and the User guide — the count itself.
+- **Always on:** the Dashboard's Progress, Team plan and Second counts, Inventory Control's Overview and Second counts,
+  Teams & crew, Settings and the User guide. Full Counts is on unless switched off (above).
 - **A bookmark** to a hidden page says *"Cycle counts is switched off"* with the way back for an
   admin, rather than wandering somewhere else without a word.
-- **The scanners** stop offering the job of a part that is off — Cycle count, Front2Back, Not in
+- **The scanners** stop offering the job of a part that is off — Full count, Cycle count, Front2Back, Not in
   Location — whatever is ticked under Settings → Scanners → Jobs; those ticks are kept (grayed,
   with a note saying why) for when the part comes back. The practice gun and the Testing Suite's
   other jobs follow the same switches.
@@ -2552,7 +2555,36 @@ the office sends out a **list of bins** and somebody counts them, blind.
 11. **Accuracy.** Under Results, with an inventory report on the program, each list's share of
     counted bins that matched the report — every pallet's quantity and bin, and nothing the
     report put there missing — as a bar per list (green from 95%, amber from 80%) and a table,
-    with the program's overall figure above it.
+    with the program's overall figure above it. Under the chart, **By aisle** and **By counter**,
+    worst first: where the misses gather, and whose counts match least.
+12. **Undo edit.** A list changed with *Edit* has **Undo edit** beside it: its name, who it was
+    for and its bins go back to how they were before the last change. A bin counted since stays
+    counted. One step back, not a history.
+13. **Print** on a list still being counted opens a **walk sheet**: its bins in the order the gun
+    walks them, with lines to write pallet and quantity on, for a bin where the gun has no
+    signal or a counter without one.
+14. **A bin's history.** In Results every bin is a link — and *Look up a bin* takes any code —
+    to every list the bin was on: when, who counted it, what was found, whether it matched,
+    and what the inventory report has there now.
+15. **The differences as adjustments.** With a report, Results has **Send the differences to
+    Adjustments** (for a login that may approve). Each difference becomes an adjustment on
+    *Inventory Control → Adjustments*, waiting there to be approved before it goes to the ERP,
+    and Results shows each one's state beside it — *pending*, *approved*, *rejected*.
+16. **A list every morning, by itself.** *Program & data → The daily list*: the days of the
+    week and the hour, and what goes on it — the bins that differed last time first, then the
+    bins not counted in so many days, up to a number you give, for one aisle or all. Either
+    it is **sent to the scanners** at that hour (to a clock-in number, or anyone), or it is
+    **left waiting** as a banner over the Lists box — *Put them in the box* to check it over
+    and send, or *Not today*. **Run it now** makes today's list straight away.
+17. **Teams, when a list is finished.** With Teams set up (*Settings → Connections*) and
+    *Tell Teams* ticked under The daily list, the channel hears when the last bin on a list is
+    counted: how many bins, how many matched — and a warning when the share is under the
+    figure you set (90% unless changed).
+
+**On the gun**, the list shows how far along it is — *3 of 12 done — next F01A004*, with a bar —
+and when the last bin is done, **List finished** with a beep. Right after a pallet is saved,
+**Undo** under the message takes that line back (for half a minute, until the next scan):
+the wrong pallet or quantity, scanned in a hurry, gone without a trip to History.
 
 Each cycle count is *the* count for its bins, not a second opinion. With an inventory report
 on the program and automatic second counts on, a disagreement raises a second count as on a

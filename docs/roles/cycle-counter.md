@@ -48,6 +48,11 @@ The gun walks you through each bin, always in the same order:
    asks). The gun stays in the bin: *Scan the NEXT PALLET in F01A001*. Do every pallet.
 3. **Next bin** when every pallet in it is counted. That is what tells the office the bin is
    counted, and it is what moves you on. The button says how many pallets you counted there.
+   The top of the screen says how far along the list is — *3 of 12 done* — and **List
+   finished** when the last bin is done.
+
+- **Wrong pallet or quantity?** **Undo**, under the message, right after the line is saved —
+  for half a minute, or until the next scan. After that, History.
 
 - A bin with nothing in it is **EMPTY**: scan the bin, then **Bin is EMPTY** and Yes. Never
   skip it — *Next bin* on a bin with nothing recorded will not move on.

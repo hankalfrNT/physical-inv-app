@@ -388,6 +388,12 @@ if (!hasCol('recounts', 'second_team')) db.exec('ALTER TABLE recounts ADD COLUMN
 if (!hasCol('recounts', 'parent_id')) db.exec('ALTER TABLE recounts ADD COLUMN parent_id INTEGER');
 /* Who a cycle bin was sent out for - one person's, or anyone's (NULL). Kept on the bin, not
    the list, since one day's list can hold both; team is who has it now. */
+/* Cycle lists: a finished list's verdicts kept, so a year of daily lists is not
+   worked out again on every look; when Teams was told it was finished; and what
+   the last edit changed, so it can be undone. */
+if (!hasCol('cycle_batches', 'verdicts')) db.exec('ALTER TABLE cycle_batches ADD COLUMN verdicts TEXT');
+if (!hasCol('cycle_batches', 'notified_at')) db.exec('ALTER TABLE cycle_batches ADD COLUMN notified_at TEXT');
+if (!hasCol('cycle_batches', 'undo')) db.exec('ALTER TABLE cycle_batches ADD COLUMN undo TEXT');
 if (!hasCol('recounts', 'for_team')) {
   db.exec('ALTER TABLE recounts ADD COLUMN for_team TEXT');
   try {

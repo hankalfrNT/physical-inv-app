@@ -365,11 +365,17 @@
      table that has a find box of its own. A row whose one cell spans the table
      (an open form, a row of details) travels with the row above it. */
   const tools = (() => {
+    /* Kept per person, per page, per table, on this computer: the filter and the
+       sort someone left a table in are there the next time they open it - and
+       another login on the same computer has its own. */
     const STORE = 'tbl:' + location.pathname + ':';
     const states = new WeakMap();
+    const wired = new Set();
+    const who = () => { try { return (api.me && api.me.username) || sessionStorage.getItem('lastUser') || ''; } catch { return ''; } };
     const keyOf = (t) => t.id || t.dataset.toolsKey || '';
-    const load = (t) => { try { return JSON.parse(sessionStorage.getItem(STORE + keyOf(t)) || 'null'); } catch { return null; } };
-    const save = (t, s) => { if (keyOf(t)) try { sessionStorage.setItem(STORE + keyOf(t), JSON.stringify({ q: s.q, col: s.col, sort: s.sort, dir: s.dir })); } catch { /* private window */ } };
+    const slot = (t) => `${STORE}${who().toUpperCase()}:${keyOf(t)}`;
+    const load = (t) => { if (!keyOf(t)) return null; try { return JSON.parse(localStorage.getItem(slot(t)) || 'null'); } catch { return null; } };
+    const save = (t, s) => { if (keyOf(t)) try { localStorage.setItem(slot(t), JSON.stringify({ q: s.q, col: s.col, sort: s.sort, dir: s.dir })); } catch { /* private window */ } };
     const headCells = (t) => [...(t.tHead ? t.tHead.rows[t.tHead.rows.length - 1].cells : [])];
     const bodies = (t) => [...t.tBodies];
     // the rows of the table, each with the rows that belong under it
@@ -460,7 +466,7 @@
         const labels = heads.map((th) => th.textContent.trim());
         if (s.labels !== labels.join('\u0001')) {
           s.labels = labels.join('\u0001');
-          const was = s.pick.value;
+          const was = s.col;
           s.pick.innerHTML = '';
           s.pick.add(new Option('Any column', ''));
           labels.forEach((l, i) => { if (l) s.pick.add(new Option(l, String(i))); });
@@ -489,6 +495,7 @@
       const prior = load(t) || {};
       const s = { q: prior.q || '', col: prior.col || '', sort: prior.sort ?? null, dir: prior.dir || 'asc', sortable: mode !== 'filter' && !ownSort, busy: false };
       states.set(t, s);
+      wired.add(t);
       if (mode !== 'sort') {
         const bar = document.createElement('div');
         bar.className = 'table-tools';
@@ -534,7 +541,19 @@
       apply(t);
     }
     const scan = (root = document) => { for (const t of root.querySelectorAll('table')) wire(t); };
-    return { scan, wire, apply: (t) => apply(t) };
+    /* someone has just signed in: their own filters and sorts on the tables already drawn */
+    function restore() {
+      for (const t of [...wired]) {
+        if (!t.isConnected) { wired.delete(t); continue; }
+        const s = states.get(t);
+        const p = load(t) || {};
+        Object.assign(s, { q: p.q || '', col: p.col || '', sort: p.sort ?? null, dir: p.dir || 'asc' });
+        if (s.input) s.input.value = s.q;
+        if (s.pick) s.pick.value = [...s.pick.options].some((o) => o.value === s.col) ? s.col : '';
+        apply(t);
+      }
+    }
+    return { scan, wire, restore, apply: (t) => apply(t) };
   })();
   ui.tableTools = tools;
   /* An in-tab menu (Reports): a link opens its card and brings it into view,
@@ -884,6 +903,7 @@
     if (me.mustChange) justTyped = password;      // so the next step need not ask again
     // the full picture - what this login may use - comes from /me
     try { api.me = { ...me, ...(await api.json('/api/admin/me')) }; } catch { /* the sign-in answer will do */ }
+    tools.restore();
     renderTabs();
     announce();
     return api.me;

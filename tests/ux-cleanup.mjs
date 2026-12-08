@@ -99,6 +99,23 @@ const sortPick = await page.evaluate(() => { const b = (document.querySelector('
 check('…and the Sort picker follows it', sortPick === '0:desc', sortPick);
 await page.reload(); await page.waitForTimeout(1800);
 check('The sort stays put after the page reloads', JSON.stringify(await names()) === JSON.stringify(desc));
+/* kept per person on this computer: a new tab tomorrow has it, another login does not */
+const kept = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith('tbl:')).map((k) => [k, localStorage.getItem(k)])));
+const tab2 = await browser.newPage({ viewport: { width: 1440, height: 950 } });     // a fresh window: nothing in its session
+await tab2.goto(`${BASE}/full#counts`);
+await tab2.evaluate((d) => { for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); }, kept);
+await signIn(tab2); await tab2.waitForTimeout(1500);
+const names2 = await tab2.$$eval('#fcTable tbody tr', (r) => r.map((x) => x.cells[0].textContent.trim()));
+check('…and in a new tab, signed in again: the table as it was left', JSON.stringify(names2) === JSON.stringify(desc), names2.join(','));
+await tab2.close();
+await post('/api/admin/users', { username: 'UX-OTHER', name: 'Other Person', password: 'other-pass-1', mustChange: false, profile: 'admin' });
+const other = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+await other.goto(`${BASE}/full#counts`);
+await other.evaluate((d) => { for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); }, kept);
+await signIn(other, { user: 'UX-OTHER', password: 'other-pass-1' }); await other.waitForTimeout(1500);
+const otherSort = await other.evaluate(() => { const b = (document.querySelector('#fcTable').closest('.scroll') || document.querySelector('#fcTable')).previousElementSibling; const sels = b.querySelectorAll('select'); return sels[1] ? sels[1].value : ''; });
+check('…while another login on the same computer has its own', otherSort === '', otherSort);
+await other.close();
 
 /* ---------------- Full Counts: no Set-up tab; Get ready ---------------- */
 const fullTabs = await page.$$eval('#subTabs button', (b) => b.map((x) => x.firstChild.textContent.trim()));

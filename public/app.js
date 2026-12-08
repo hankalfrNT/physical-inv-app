@@ -921,10 +921,12 @@
       } else {
         state.assignment = (await metaGet('assignment')) || null;
         state.recounts = (await metaGet('recounts')) || [];
+        state.recountsAt = (await metaGet('recountsAt')) || null;
         state.crew = (await metaGet('crew')) || null;
         updateChips();
       }
       state.recountsDoneLocal = (await metaGet('recountsDoneLocal')) || [];
+      state.recountQueue = (await metaGet('recountQueue')) || [];
 
       // moving pallets back: its own screen, its own list
       if (state.mode === 'move') { await loadMoves(); renderMoves(); showScreen('scrMove'); syncQueue(); return; }
@@ -949,7 +951,9 @@
     try {
       const r = await api(`/api/sessions/${state.session.id}/recounts?team=${encodeURIComponent(state.team)}`);
       state.recounts = r.tasks || [];
+      state.recountsAt = new Date().toISOString();
       await metaSet('recounts', state.recounts);
+      await metaSet('recountsAt', state.recountsAt);
     } catch { /* keep the cached list */ }
   }
 
@@ -1051,6 +1055,11 @@
       $('recountCardSub').textContent = tasks.length
         ? 'bins on your list — scan every pallet in each, or mark it empty.'
         : 'Nothing on your list right now. Tap Refresh once the office has sent out a list of bins.';
+      /* no signal: the list on the gun is the one loaded last - count on, it goes up later */
+      if (!online() && tasks.length) {
+        const at = state.recountsAt ? new Date(state.recountsAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+        feedback($('assignMsg'), 'warn', 'No signal', `Counting from the list loaded${at ? ` at ${at}` : ''}. Your counts go up when the signal is back.`);
+      }
       $('btnRecounts').textContent = state.cycleRun && state.cycleRun.done && tasks.length ? 'Carry on with the list' : 'Start counting the list';
       $('btnToAssign').textContent = 'My list';            // a cycle count has a list, not an aisle
       /* the list done: say so, plainly, where the next bin would have been */
@@ -1155,6 +1164,8 @@
 
   async function startRecount(task) {
     state.recount = task;
+    /* no signal: the bin is taken on this gun now, and on the server when the signal is back */
+    if (!online()) await queueRecountOp('take', task.id);
     if (online()) {
       try { await api(`/api/sessions/${state.session.id}/recounts/${task.id}/take`, { method: 'POST', body: JSON.stringify({ team: state.team }) }); }
       catch (err) {
@@ -1248,9 +1259,36 @@
     }
   }
 
+  /* Taking a bin and leaving one, with no signal: kept in order on the gun and
+     sent with the next signal, before the bins finished. A take and a leave of
+     the same bin, both offline, cancel out. */
+  async function queueRecountOp(op, id) {
+    let q = state.recountQueue || [];
+    if (op === 'leave' && q.some((x) => x.op === 'take' && x.id === id)) q = q.filter((x) => !(x.op === 'take' && x.id === id));
+    else if (!q.some((x) => x.op === op && x.id === id)) q = [...q, { op, id }];
+    state.recountQueue = q;
+    await metaSet('recountQueue', q);
+  }
+  async function flushRecountQueue() {
+    const lost = [];
+    for (const x of [...(state.recountQueue || [])]) {
+      try {
+        await api(`/api/sessions/${state.session.id}/recounts/${x.id}/${x.op}`, { method: 'POST', body: JSON.stringify({ team: state.team }) });
+      } catch (err) {
+        if (!/already has|different team|already done|not found/.test(err.message)) break;     // the signal went again: keep the rest
+        if (x.op === 'take' && !/not found/.test(err.message)) lost.push((state.recounts || []).find((t) => t.id === x.id)?.bin || `#${x.id}`);
+      }
+      state.recountQueue = state.recountQueue.filter((y) => y !== x);
+    }
+    await metaSet('recountQueue', state.recountQueue);
+    /* somebody else had the bin while this gun had no signal: both counts are kept, the office sees them */
+    if (lost.length) feedback($('assignMsg'), 'warn', `${lost.join(', ')}: taken by someone else while you had no signal`, 'Your count is kept with theirs — the office sees both.');
+  }
+
   // completions are queued like count lines, so a recount finished in a dead zone still lands
   async function flushRecountsDone() {
     if (!online() || !state.session) return;
+    if ((state.recountQueue || []).length) await flushRecountQueue();
     const pending = [...(state.recountsDoneLocal || [])];
     for (const id of pending) {
       try {
@@ -3547,8 +3585,9 @@
     if (!state.recount) return;
     /* a cycle bin goes back on the list for the next person (the server keeps it when
        the list was made for this one, or pallets are already counted in it) */
-    if (state.recount.kind === 'cycle' && online()) {
-      api(`/api/sessions/${state.session.id}/recounts/${state.recount.id}/leave`, { method: 'POST', body: JSON.stringify({ team: state.team }) }).catch(() => {});
+    if (state.recount.kind === 'cycle') {
+      if (online()) api(`/api/sessions/${state.session.id}/recounts/${state.recount.id}/leave`, { method: 'POST', body: JSON.stringify({ team: state.team }) }).catch(() => {});
+      else queueRecountOp('leave', state.recount.id);        // no signal: it goes back on the list when the signal does
     }
     state.recountsSkipped = [...(state.recountsSkipped || []), state.recount.id];
     state.recount = null;
@@ -4079,7 +4118,11 @@
      checks - those are exactly the moments a scanner has been away long enough
      for a deploy to have happened. */
   window.addEventListener('online', () => { updateChips(); flushPending(); flushSos(); flushMoves(); flushIssues(); syncQueue(); checkForUpdate({ force: true }); });
-  window.addEventListener('offline', updateChips);
+  window.addEventListener('offline', () => {
+    updateChips();
+    // on a cycle list, say the gun is counting from what it loaded
+    if (state.session && state.session.mode === 'cycle' && $('scrAssign').classList.contains('active')) renderAssignment();
+  });
   setInterval(() => { updateChips(); flushPending(); flushSos(); flushMoves(); flushIssues(); syncQueue(); checkForUpdate(); }, 20000);
   // on My aisle, the supervisor's "done" and the next aisle arrive without a tap
   setInterval(() => { if ($('scrAssign').classList.contains('active') && !state.recount) refreshAssignment(true); }, 15000);

@@ -101,7 +101,12 @@
         print.title = 'The bins still to count, on paper, in the order the gun walks them';
         print.onclick = () => window.open(`/api/admin/sessions/${sessionId}/print/cycle-list/${b.id}?${new URLSearchParams({ t: api.token })}`, '_blank');
         if (b.done >= b.bins) print.style.display = 'none';
-        tdAct.append(res, edit, print, again);
+        const office = document.createElement('button');
+        office.className = 'sm ghost'; office.textContent = 'Office copy'; office.style.marginLeft = '6px';
+        office.title = 'The same walk sheet with each bin\'s last count beside it - for the office, not the counter: the count is blind';
+        office.onclick = () => window.open(`/api/admin/sessions/${sessionId}/print/cycle-list/${b.id}?${new URLSearchParams({ t: api.token, office: '1' })}`, '_blank');
+        if (b.done >= b.bins) office.style.display = 'none';
+        tdAct.append(res, edit, print, office, again);
         if (b.undo) {
           const undo = document.createElement('button');
           undo.className = 'sm ghost'; undo.textContent = 'Undo edit'; undo.style.marginLeft = '6px';
@@ -135,16 +140,22 @@
     const open = await apiJson(`/api/admin/sessions/${sessionId}/cycle/open`);
     $('openSub').textContent = open.length ? `${open.length} waiting to be counted` : 'nothing outstanding';
     table($('openTable'),
-      [{ label: 'Bin' }, { label: 'Aisle' }, { label: 'Level' }, { label: 'List' }, { label: 'Sent' }, { label: 'For / taken by' }, { label: 'Status' }],
+      [{ label: 'Bin' }, { label: 'Aisle' }, { label: 'Level' }, { label: 'List' }, { label: 'Sent' }, { label: 'For / taken by' }, { label: 'Status' }, { label: 'Last counted' }],
       open.slice(0, 500),
       (r) => {
         const tr = document.createElement('tr');
+        // what the bin held last time - the office's, never the gun's
+        const l = r.last;
+        const last = cell(!l ? 'never' : `${l.date} · ${l.pallets} pallet${l.pallets === 1 ? '' : 's'}, ${l.qty}${l.matched === false ? ' · differed' : l.matched === true ? ' · matched' : ''}`);
+        if (l && l.matched === false) last.classList.add('diff-neg');
+        if (l) last.title = `Counted by ${l.by || '—'}`;
         tr.append(binCell(r.bin), cell(r.aisle || '—'), cell(r.level || '—'), cell(r.batch || '—'), cell(r.due_date || '—'),
-          cell(r.team || 'anyone'), cell(r.status === 'taken' ? 'being counted' : 'waiting'));
+          cell(r.team || 'anyone'), cell(r.status === 'taken' ? 'being counted' : 'waiting'), last);
         return tr;
       }, 'Every bin that was sent out has been counted.');
     await loadResults();
     await loadAccuracy().catch(() => {});
+    await loadRepeats().catch(() => {});
     await loadSchedule().catch(() => {});
   }
 
@@ -263,6 +274,31 @@
     } catch (err) { msg($('cycleMsg'), 'err', err.message); }
   };
 
+  /* bins that missed on their last two lists in a row */
+  let repeats = [];
+  async function loadRepeats() {
+    const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/repeats`);
+    repeats = r.bins || [];
+    $('repeatCard').hidden = !r.hasReport || !repeats.length;
+    if ($('repeatCard').hidden) return;
+    $('repeatSub').textContent = `${repeats.length} bin${repeats.length === 1 ? '' : 's'}`;
+    $('btnRepeatFill').hidden = !repeats.some((x) => !x.waiting);
+    table($('repeatTable'), [{ label: 'Bin' }, { label: 'Aisle' }, { label: 'Missed in a row', num: true }, { label: 'Last list' }, { label: 'Sent' }, { label: 'Now' }], repeats, (x) => {
+      const tr = document.createElement('tr');
+      tr.append(binCell(x.bin), cell(x.aisle || '—'), cell(x.inARow, 'num'), cell(x.lastList), cell(x.lastDate || '—'), cell(x.waiting ? 'on a list now' : ''));
+      return tr;
+    }, 'None.');
+  }
+  $('btnRepeatFill').onclick = () => {
+    const have = typedBins();
+    const add = repeats.filter((x) => !x.waiting).map((x) => x.bin).filter((b) => !have.includes(b));
+    $('fListBins').value = [...have, ...add].join('\n');
+    if (!$('fListName').value.trim()) $('fListName').value = 'Missed twice';
+    countHint();
+    api.showSub('today');
+    msg($('cycleMsg'), 'ok', `${add.length} bin${add.length === 1 ? '' : 's'} in the box.`, 'Check them over, then Send to the scanners.');
+  };
+
   async function loadAccuracy() {
     const a = await apiJson(`/api/admin/sessions/${sessionId}/cycle/accuracy`);
     const chart = $('accuracyChart');
@@ -368,6 +404,8 @@
       const c = Object.assign(document.createElement('input'), { type: 'checkbox', value: String(i) });
       l.append(c, d); box.appendChild(l);
     });
+    for (let d = 0; d < 7; d++) $('fSchWeekDay').appendChild(Object.assign(document.createElement('option'), { value: String(d), textContent: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d] }));
+    for (let h = 0; h < 24; h++) $('fSchWeekHour').appendChild(Object.assign(document.createElement('option'), { value: String(h), textContent: `${String(h).padStart(2, '0')}:00` }));
     for (let h = 0; h < 24; h++) $('fSchHour').appendChild(Object.assign(document.createElement('option'), { value: String(h), textContent: `${String(h).padStart(2, '0')}:00` }));
   })();
   let draft = null;
@@ -380,6 +418,11 @@
     $('fSchDiffer').value = s.differ; $('fSchLimit').value = s.limit; $('fSchStale').value = s.stale; $('fSchAisle').value = s.aisle || '';
     $('fSchSend').value = s.send ? '1' : '0'; $('fSchTeam').value = s.team || '';
     $('fSchNotify').checked = s.notify; $('fSchBelow').value = s.below || 0;
+    $('fSchRepeat').checked = s.repeat !== false;
+    $('fSchWeekly').checked = !!s.weekly; $('fSchWeekDay').value = String(s.weekDay ?? 1); $('fSchWeekHour').value = String(s.weekHour ?? 7);
+    apiJson(`/api/admin/sessions/${sessionId}/cycle/weekly`).then((w) => {
+      $('weeklyPreview').textContent = `The last seven days: ${w.lists} list${w.lists === 1 ? '' : 's'}, ${w.bins} bins counted${w.pct != null ? `, ${w.pct}% matched` : ''}${w.lastWeek.pct != null ? ` (week before ${w.lastWeek.pct}%)` : ''}${w.repeats ? `, ${w.repeats} missed twice in a row` : ''}.${s.lastWeekly ? ` Last sent ${s.lastWeekly}.` : ''}`;
+    }).catch(() => {});
     $('schPreview').textContent = `Today that would be ${r.preview} bin${r.preview === 1 ? '' : 's'}.${s.lastRun ? ` Last made ${s.lastRun}.` : ''}`;
     draft = r.draft;
     $('draftBanner').hidden = !draft;
@@ -390,12 +433,19 @@
       on: $('fSchOn').checked, days: [...$('fSchDays').querySelectorAll('input:checked')].map((c) => Number(c.value)), hour: Number($('fSchHour').value),
       differ: $('fSchDiffer').value, limit: $('fSchLimit').value, stale: $('fSchStale').value, aisle: $('fSchAisle').value,
       send: $('fSchSend').value === '1', team: $('fSchTeam').value, notify: $('fSchNotify').checked, below: $('fSchBelow').value,
+      repeat: $('fSchRepeat').checked, weekly: $('fSchWeekly').checked, weekDay: Number($('fSchWeekDay').value), weekHour: Number($('fSchWeekHour').value),
     };
     try {
       const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/schedule`, body);
       msg($('schMsg'), 'ok', r.schedule.on ? `Saved. From ${String(r.schedule.hour).padStart(2, '0')}:00 on ${r.schedule.days.map((d) => DAYS[d]).join(', ')} the day's list is ${r.schedule.send ? 'sent out' : 'left in the box'} — ${r.preview} bins if it were today.` : 'Saved — the daily list is off.');
       await loadSchedule();
     } catch (err) { msg($('schMsg'), 'err', 'Not saved', err.message); }
+  };
+  $('btnWeeklyNow').onclick = async () => {
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/weekly`, {});
+      msg($('schMsg'), r.sent ? 'ok' : 'err', r.sent ? 'This week\'s summary is on the Teams channel.' : `Not sent: ${r.why}`);
+    } catch (err) { msg($('schMsg'), 'err', err.message); }
   };
   $('btnSchRun').onclick = async () => {
     try {

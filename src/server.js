@@ -53,7 +53,7 @@ import {
   listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle,
   tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins,
   assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
-import { accuracyTrend, accuracyBreakdown, binHistory, walkSheet, cycleSchedule, saveCycleSchedule, runSchedule, scheduleDraft, dropDraft, scheduledBins, cycleTick, notifyFinished } from './routes/cycle-more.js';
+import { accuracyTrend, accuracyBreakdown, binHistory, walkSheet, cycleSchedule, saveCycleSchedule, runSchedule, scheduleDraft, dropDraft, scheduledBins, cycleTick, notifyFinished, repeatBins, weeklySummary, sendWeekly, lastCounts } from './routes/cycle-more.js';
 import { generateBatch, previewBatch, binList, listBatches, deleteBatch, createList, editList, undoEdit, mergeSameDayLists, listResults, sendAgain, suggestBins, STRATEGIES, levelsOnOpenTasks } from './routes/cycles.js';
 import {
   listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers,
@@ -89,7 +89,7 @@ import { gearLabels, gearLabelsDocx } from './util/gear-labels.js';
 import { aisleSheet, aisleSheetDocx, aisleRows, aisleCsvRows, AISLE_COLUMNS } from './routes/aisle-sheet.js';
 import { countdayChecklist, tickCountday, countdayPrint } from './routes/countday.js';
 import { ensureTraining, resetTraining, removeTraining, trainingStatus, wallLabels, pocketCard, crewTeamList, trainingRoster, markTrained, rosterCsv, rosterSheet, pocketCardDocx, wallDocx, rosterDocx, checkoffSheet, checkoffDocx, quizSheet, quizDocx, glossarySheet, glossaryDocx } from './routes/training.js';
-import { audit, listAudit, makeBackup, listBackups, backupPath, startBackupSchedule } from './routes/admin-ops.js';
+import { audit, listAudit, makeBackup, listBackups, backupPath, startBackupSchedule, checkBackup } from './routes/admin-ops.js';
 import { countSheet, scannerCards, barcodeBook, teamCodes } from './routes/printing.js';
 import { barcodeSvg } from './util/barcode.js';
 import {
@@ -1991,6 +1991,12 @@ async function handleAdmin(req, res, url, m) {
     }
     throw httpError(404, 'unknown OneDrive endpoint');
   }
+  // open a backup the way a restore would, and say whether it holds up
+  if ((m = p.match(/^\/api\/admin\/backups\/([A-Za-z0-9_.-]+\.db)\/check$/)) && method === 'POST') {
+    const r = checkBackup(m[1]);
+    audit(actor, 'checked a backup', `${m[1]}: ${r.ok ? 'restores' : r.problems.join(' | ')}`);
+    return sendJson(req, res, 200, r);
+  }
   if ((m = p.match(/^\/api\/admin\/backups\/([A-Za-z0-9_.-]+\.db)$/)) && method === 'GET') {
     const full = backupPath(m[1]);
     if (!full) throw httpError(400, 'bad backup name');
@@ -2163,13 +2169,26 @@ async function handleAdmin(req, res, url, m) {
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/accuracy$/)) && method === 'GET') {
     return sendJson(req, res, 200, { ...accuracyTrend(m[1], { limit: url.searchParams.get('limit') }), breakdown: accuracyBreakdown(m[1]) });
   }
+  // bins that missed on their last two lists in a row
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/repeats$/)) && method === 'GET') {
+    return sendJson(req, res, 200, repeatBins(m[1], { aisle: url.searchParams.get('aisle') || '' }));
+  }
+  // the week's summary: what Teams gets, and send it now
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/weekly$/)) && method === 'GET') {
+    return sendJson(req, res, 200, weeklySummary(m[1]));
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/weekly$/)) && method === 'POST') {
+    const r = await sendWeekly(m[1], { dashboard: lastOrigin ? `${lastOrigin}/admin` : '' });
+    audit(actor, 'sent the week\'s cycle count summary to Teams', r.sent ? 'sent' : `not sent: ${r.why}`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
   // a bin's history: every time it was on a list, and what was found
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/history$/)) && method === 'GET') {
     return sendJson(req, res, 200, binHistory(m[1], url.searchParams.get('bin')));
   }
   // the day's list on paper, in walk order
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/print\/cycle-list\/(\d+)$/)) && method === 'GET') {
-    return send(req, res, 200, walkSheet(m[1], m[2]), { 'content-type': 'text/html; charset=utf-8' });
+    return send(req, res, 200, walkSheet(m[1], m[2], { office: url.searchParams.get('office') === '1' }), { 'content-type': 'text/html; charset=utf-8' });
   }
   // undo the last Edit on a list
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/undo$/)) && method === 'POST') {
@@ -2245,6 +2264,9 @@ async function handleAdmin(req, res, url, m) {
          LEFT JOIN locations l ON l.session_id = r.session_id AND l.code = r.bin
         WHERE r.session_id = ? AND r.reason = 'CYCLE' AND r.status != 'done'
         ORDER BY b.due_date, r.bin LIMIT 500`).all(Number(m[1]));
+    // the office sees what the bin held last time; the gun never does
+    const last = lastCounts(m[1], rows.map((r) => r.bin));
+    for (const r of rows) r.last = last.get(r.bin) || null;
     return sendJson(req, res, 200, rows);
   }
 

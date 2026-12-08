@@ -2084,12 +2084,26 @@
     $('backupSub').textContent = b.backups.length
       ? `${b.backups.length} kept (newest ${new Date(b.backups[0].at).toLocaleString()}), one a day, ${b.keep} retained`
       : 'no backups yet';
-    table($('backupTable'), [{ label: 'Backup' }, { label: 'Size', num: true }, { label: 'Taken' }, { label: '' }], b.backups.slice(0, 20),
+    // the newest backup that does not restore is the one to hear about
+    const bad = b.backups.find((f) => f.check && !f.check.ok);
+    $('backupWarn').hidden = !bad;
+    if (bad) $('backupWarn').textContent = `${bad.name} does not restore cleanly — ${bad.check.problems.join('; ')}. Take a new backup now, and keep a downloaded copy of the last one that restores.`;
+    table($('backupTable'), [{ label: 'Backup' }, { label: 'Size', num: true }, { label: 'Taken' }, { label: 'Restores?' }, { label: '' }], b.backups.slice(0, 20),
       (f) => {
         const tr = document.createElement('tr');
-        tr.append(cell(f.name), cell(Math.round(f.bytes / 1024).toLocaleString() + ' KB', 'num'), cell(new Date(f.at).toLocaleString()));
+        const c = f.check;
+        const ok = cell(!c ? 'not checked yet' : c.ok ? `yes — ${(c.rows.counts ?? 0).toLocaleString()} lines counted, in ${(c.rows.sessions ?? 0).toLocaleString()} counts` : `NO — ${c.problems[0]}`);
+        if (c) { ok.classList.add(c.ok ? 'ok-text' : 'diff-neg'); ok.title = `Opened and checked ${new Date(c.at).toLocaleString()}${c.problems.length ? ': ' + c.problems.join('; ') : ''}`; }
+        tr.append(cell(f.name), cell(Math.round(f.bytes / 1024).toLocaleString() + ' KB', 'num'), cell(new Date(f.at).toLocaleString()), ok);
         const td = document.createElement('td');
         td.appendChild(button('Download', 'sm', () => api.download(`/api/admin/backups/${f.name}`, f.name)));
+        td.appendChild(button('Check it', 'sm ghost', async () => {
+          try {
+            const r = await api.post(`/api/admin/backups/${f.name}/check`, {});
+            msg($('opsMsg'), r.ok ? 'ok' : 'err', r.ok ? `${f.name} restores` : `${f.name} does not restore cleanly`, r.ok ? 'Opened on its own, every table there, the counts in it.' : r.problems.join(' · '));
+            await refreshOps();
+          } catch (err) { msg($('opsMsg'), 'err', err.message); }
+        }));
         tr.appendChild(td);
         return tr;
       }, 'No backups yet — one is taken automatically each day.');

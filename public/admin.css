@@ -1205,3 +1205,4 @@ td.acc-poor { color: var(--err); font-weight: 700; }
   .table-tools input[type="search"], .table-tools input[type="text"] { flex: 1 1 100%; }
   .grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 }
+.ok-text { color: var(--ok, #2e9e5b); font-weight: 600; }

@@ -1,5 +1,5 @@
 import { db, getSession } from '../db.js';
-import { localDate, localHour } from '../util/localtime.js';
+import { localDate, localHour, addDays } from '../util/localtime.js';
 import { listResults, createList, suggestBins } from './cycles.js';
 import { noticeCard, postToTeams, teamsConfig } from '../util/teams.js';
 
@@ -17,6 +17,10 @@ import { noticeCard, postToTeams, teamsConfig } from '../util/teams.js';
  *    the office to check, or sent straight out.
  *  - A Teams message when a list is finished, warning when it came out below
  *    the accuracy the site asks for.
+ *  - Repeat misses: bins whose last two counts on a list both differed. They go
+ *    first on the daily list, and Results lists them.
+ *  - Once a week, a summary to Teams: lists, bins, accuracy against the week
+ *    before, the worst aisles, the repeat misses.
  */
 
 const now = () => new Date().toISOString();
@@ -134,6 +138,124 @@ export function differedBins(sessionId, { aisle = '', limit = 50 } = {}) {
   return { bins: out.slice(0, Math.max(1, Math.min(5000, Number(limit) || 50))).map((x) => x.bin), found: out.length };
 }
 
+/**
+ * Bins that missed on the last two lists they were on, in a row - the ones a
+ * recount alone has not fixed. `inARow` is how many of their latest counts
+ * missed. Bins waiting on a list are marked, and left out with `open: false`.
+ */
+export function repeatBins(sessionId, { aisle = '', limit = 200, waitingToo = true } = {}) {
+  const id = Number(sessionId);
+  if (!hasReportOn(id)) return { bins: [], hasReport: false };
+  const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
+  const runs = new Map();                                // bin -> { inARow, broken, score, aisle, lastList, lastDate }
+  for (const b of listsOf(id, 200)) {                    // newest list first
+    for (const [bin, v] of listVerdicts(id, b.id).verdicts) {
+      let r = runs.get(bin);
+      if (!r) { r = { bin, inARow: 0, broken: false, score: 0, aisle: v.aisle || '', lastList: b.name || `List #${b.id}`, lastListId: b.id, lastDate: b.due_date }; runs.set(bin, r); }
+      if (r.broken) continue;
+      if (v.clean) { r.broken = true; continue; }
+      r.inARow++; r.score += v.score;
+    }
+  }
+  const want = String(aisle || '').trim().toUpperCase();
+  const out = [...runs.values()]
+    .filter((r) => r.inARow >= 2 && (!want || String(r.aisle).toUpperCase() === want) && (waitingToo || !waiting.has(r.bin)))
+    .map(({ broken, ...r }) => ({ ...r, waiting: waiting.has(r.bin) }))
+    .sort((a, b) => b.inARow - a.inARow || b.score - a.score || a.bin.localeCompare(b.bin, undefined, { numeric: true }));
+  return { hasReport: true, bins: out.slice(0, Math.max(1, Math.min(5000, Number(limit) || 200))) };
+}
+
+/* ------------------------------------------------------------ the week */
+
+/**
+ * The week's cycle counting, for Teams: the seven days to `end` (today)
+ * against the seven before them.
+ */
+export function weeklySummary(sessionId, { end = localDate() } = {}) {
+  const id = Number(sessionId);
+  const s = getSession(id);
+  if (!s) throw Object.assign(new Error('session not found'), { status: 404 });
+  const stop = addDays(end, 1);                       // today counts: the week is the seven days to today, inclusive
+  const from = addDays(stop, -7), before = addDays(stop, -14);
+  const hasReport = hasReportOn(id);
+  const week = (a, b) => {
+    const lists = db.prepare("SELECT id, name, due_date FROM cycle_batches WHERE session_id = ? AND strategy = 'list' AND due_date >= ? AND due_date < ? ORDER BY id").all(id, a, b);
+    let done = 0, clean = 0;
+    const aisles = new Map();
+    for (const l of lists) {
+      for (const [, v] of listVerdicts(id, l.id).verdicts) {
+        done++; if (v.clean) clean++;
+        const x = aisles.get(v.aisle || '—') || { key: v.aisle || '—', done: 0, clean: 0 };
+        x.done++; if (v.clean) x.clean++; aisles.set(x.key, x);
+      }
+    }
+    return { lists: lists.length, done, clean, pct: hasReport ? pct(clean, done) : null,
+      aisles: [...aisles.values()].map((x) => ({ ...x, pct: pct(x.clean, x.done) })).filter((x) => x.clean < x.done).sort((p, q) => p.pct - q.pct || q.done - p.done) };
+  };
+  const now = week(from, stop), last = week(before, from);
+  const repeats = repeatBins(id).bins;
+  return { session: s.name, from, to: end, hasReport, lists: now.lists, bins: now.done, matched: now.clean, pct: now.pct,
+    lastWeek: { lists: last.lists, bins: last.done, pct: last.pct }, worstAisles: now.aisles.slice(0, 3), repeats: repeats.length, repeatBins: repeats.slice(0, 5).map((r) => r.bin) };
+}
+
+export function weeklyCard(w, { dashboard = '' } = {}) {
+  const change = w.pct != null && w.lastWeek.pct != null ? Math.round((w.pct - w.lastWeek.pct) * 10) / 10 : null;
+  const facts = [
+    ['Lists', `${w.lists}${w.lastWeek.lists !== w.lists ? ` (week before: ${w.lastWeek.lists})` : ''}`],
+    ['Bins counted', `${w.bins}${w.lastWeek.bins !== w.bins ? ` (week before: ${w.lastWeek.bins})` : ''}`],
+  ];
+  if (w.pct != null) facts.push(['Matched the report', `${w.matched} of ${w.bins} (${w.pct}%)${change != null ? ` — ${change > 0 ? 'up' : change < 0 ? 'down' : 'same as'} ${change ? Math.abs(change) + ' points on' : ''} the week before`.replace('same as  the', 'same as the') : ''}`]);
+  if (w.worstAisles.length) facts.push(['Worst aisles', w.worstAisles.map((a) => `${a.key} ${a.pct}%`).join(' · ')]);
+  if (w.repeats) facts.push(['Missed twice in a row', `${w.repeats} bin${w.repeats === 1 ? '' : 's'}: ${w.repeatBins.join(', ')}${w.repeats > w.repeatBins.length ? '…' : ''}`]);
+  return noticeCard({
+    title: `Cycle counts, the week to ${w.to}`,
+    subtitle: w.session,
+    tone: w.repeats || (change != null && change < 0) ? 'Warning' : 'Good',
+    facts,
+    site: w.session,
+    dashboard: dashboard ? dashboard.replace(/\/admin$/, '/cycle#results') : '',
+  });
+}
+
+/** Send the week's summary now. */
+export async function sendWeekly(sessionId, { dashboard = '' } = {}) {
+  const w = weeklySummary(sessionId);
+  const cfg = teamsConfig();
+  if (!cfg.url) return { sent: false, why: 'no Teams address set - Settings → Connections → Teams', summary: w };
+  if (!cfg.on) return { sent: false, why: 'the Teams channel is switched off', summary: w };
+  const r = await postToTeams(weeklyCard(w, { dashboard }));
+  return { ...r, summary: w };
+}
+
+/**
+ * The last time each of these bins was counted on a list: when, by whom, how
+ * many pallets and how much, and whether it matched. For the office only - the
+ * gun never shows it, so a count stays blind.
+ */
+export function lastCounts(sessionId, bins) {
+  const id = Number(sessionId);
+  const out = new Map();
+  const want = [...new Set(bins)].filter(Boolean);
+  if (!want.length) return out;
+  const one = db.prepare(
+    `SELECT r.id, r.batch_id, r.team, r.done_at,
+            (SELECT COUNT(*) FROM counts c WHERE c.recount_id = r.id AND c.voided = 0 AND c.pallet_id IS NOT NULL AND c.pallet_id != '') AS pallets,
+            (SELECT COALESCE(SUM(c.qty), 0) FROM counts c WHERE c.recount_id = r.id AND c.voided = 0) AS qty
+       FROM recounts r
+      WHERE r.session_id = ? AND r.reason = 'CYCLE' AND r.status = 'done' AND r.bin = ?
+      ORDER BY r.done_at DESC, r.id DESC LIMIT 1`);
+  const verdicts = new Map();
+  for (const bin of want) {
+    const r = one.get(id, bin);
+    if (!r) continue;
+    if (r.batch_id && !verdicts.has(r.batch_id)) verdicts.set(r.batch_id, listVerdicts(id, r.batch_id));
+    const v = r.batch_id ? verdicts.get(r.batch_id) : null;
+    const vb = v && v.hasReport ? v.verdicts.get(bin) : null;
+    out.set(bin, { date: String(r.done_at || '').slice(0, 10), by: r.team || '', pallets: r.pallets, qty: r.qty, matched: vb ? vb.clean : null });
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------ a bin's history */
 
 /** Every time a bin was on a list of this program, newest first, with what was found. */
@@ -169,7 +291,7 @@ export function binHistory(sessionId, bin) {
 /* ------------------------------------------------------------ the list on paper */
 
 /** The list in the order the gun walks it, with lines to write on. */
-export function walkSheet(sessionId, batchId) {
+export function walkSheet(sessionId, batchId, { office = false } = {}) {
   const id = Number(sessionId);
   const s = getSession(id);
   const b = db.prepare('SELECT * FROM cycle_batches WHERE id = ? AND session_id = ?').get(Number(batchId), id);
@@ -181,10 +303,17 @@ export function walkSheet(sessionId, batchId) {
       WHERE r.batch_id = ? ORDER BY r.id`).all(b.id);
   const open = rows.filter((r) => r.status !== 'done');
   const done = rows.length - open.length;
+  const last = office ? lastCounts(id, open.map((r) => r.bin)) : new Map();
+  const lastLine = (bin) => {
+    if (!office) return '';
+    const l = last.get(bin);
+    if (!l) return '<div class="last">Last counted: never on a list</div>';
+    return `<div class="last">Last counted ${esc(l.date)} by ${esc(names.get(l.by) || l.by || '—')}: ${l.pallets} pallet${l.pallets === 1 ? '' : 's'}, ${l.qty} in all${l.matched === true ? ' — matched' : l.matched === false ? ' — <b>differed</b>' : ''}</div>`;
+  };
   const blank = '<tr class="ln"><td></td><td></td><td></td><td></td></tr>';
   const body = open.map((r, i) => `
   <tbody class="bin">
-    <tr class="hd"><td class="n">${i + 1}</td><td colspan="2"><b class="code">${esc(r.bin)}</b> <span class="muted">${esc([r.aisle && `aisle ${r.aisle}`, r.level && `level ${r.level}`].filter(Boolean).join(' · '))}${r.description ? ' — ' + esc(r.description) : ''}</span>${r.for_team ? ` <span class="for">for ${esc(names.get(r.for_team) || r.for_team)}</span>` : ''}</td><td class="box">☐ empty</td></tr>
+    <tr class="hd"><td class="n">${i + 1}</td><td colspan="2"><b class="code">${esc(r.bin)}</b> <span class="muted">${esc([r.aisle && `aisle ${r.aisle}`, r.level && `level ${r.level}`].filter(Boolean).join(' · '))}${r.description ? ' — ' + esc(r.description) : ''}</span>${r.for_team ? ` <span class="for">for ${esc(names.get(r.for_team) || r.for_team)}</span>` : ''}${lastLine(r.bin)}</td><td class="box">☐ empty</td></tr>
     <tr class="cols"><td></td><td>Pallet ID</td><td>Quantity</td><td>Lot / expiry · note</td></tr>
     ${blank}${blank}${blank}
   </tbody>`).join('');
@@ -205,10 +334,12 @@ export function walkSheet(sessionId, batchId) {
   .muted { color: #555; font-size: 9pt; } .for { font-size: 8.5pt; border: 1px solid #000; padding: 0 4px; border-radius: 3px; }
   .sign { margin-top: 16px; font-size: 9.5pt; } .sign span { display: inline-block; width: 180px; border-bottom: 1px solid #000; margin: 0 14px 0 4px; }
   .noprint { margin-bottom: 8px; padding: 6px 14px; font-weight: 700; }
+  .last { font-size: 8.5pt; color: #333; margin-top: 1px; } .office { font-size: 9pt; border: 1.5px solid #000; padding: 3px 8px; display: inline-block; margin-bottom: 6px; }
   @media print { .noprint { display: none; } }
 </style></head><body>
 <h1>Walk sheet — ${esc(b.name)}</h1>
 <div class="sub">${esc(s.name)} · sent ${esc(b.due_date)} · ${open.length} bin${open.length === 1 ? '' : 's'} to count${done ? ` (${done} already counted, left off)` : ''} · in the order the gun walks them · printed ${esc(new Date().toLocaleString())}</div>
+${office ? '<div class="office">Office copy — shows the last counts. Do not hand it to the counter: the count is blind.</div>' : ''}
 <button class="noprint" onclick="window.print()">Print</button>
 ${open.length ? `<table>${body}</table>` : '<p>Every bin on this list has been counted.</p>'}
 <div class="sign">Counted by<span></span> Date<span></span></div>
@@ -229,6 +360,10 @@ const DEFAULT_SCHEDULE = {
   team: '',             // for one person, or anyone
   notify: false,        // Teams when a list is finished
   below: 0,             // ... and warn when it came out under this accuracy (%)
+  repeat: true,         // the bins that missed twice in a row go on first, whatever the counts above
+  weekly: false,        // a summary of the week to Teams
+  weekDay: 1,           // ... on this day (0 Sunday)
+  weekHour: 7,          // ... from this hour
 };
 
 export function cycleSchedule(sessionId) {
@@ -261,6 +396,10 @@ export function saveCycleSchedule(sessionId, body = {}) {
     team: body.team != null ? String(body.team).trim().toUpperCase().slice(0, 20) : was.team,
     notify: body.notify != null ? !!body.notify : was.notify,
     below: n(body.below, 0, 100, was.below),
+    repeat: body.repeat != null ? !!body.repeat : was.repeat,
+    weekly: body.weekly != null ? !!body.weekly : was.weekly,
+    weekDay: n(body.weekDay, 0, 6, was.weekDay),
+    weekHour: n(body.weekHour, 0, 23, was.weekHour),
   };
   if (next.on && !next.days.length) throw Object.assign(new Error('pick at least one day for the list to be made'), { status: 400 });
   if (next.on && !next.limit && !next.differ) throw Object.assign(new Error('the list needs some bins - how many not counted lately, or how many that differed'), { status: 400 });
@@ -272,10 +411,12 @@ export function saveCycleSchedule(sessionId, body = {}) {
 export function scheduledBins(sessionId, sch = cycleSchedule(sessionId)) {
   const id = Number(sessionId);
   const out = [];
-  if (sch.differ) out.push(...differedBins(id, { aisle: sch.aisle, limit: sch.differ }).bins);
+  if (sch.repeat) out.push(...repeatBins(id, { aisle: sch.aisle, waitingToo: false }).bins.map((r) => r.bin));
+  const extra = out.length;
+  if (sch.differ) for (const b of differedBins(id, { aisle: sch.aisle, limit: sch.differ + extra }).bins) { if (out.length >= extra + sch.differ) break; if (!out.includes(b)) out.push(b); }
   if (sch.limit) {
     const stale = suggestBins(id, { by: 'stale', days: sch.stale, limit: sch.limit + out.length, aisle: sch.aisle }).bins;
-    for (const b of stale) { if (out.length >= sch.differ + sch.limit) break; if (!out.includes(b)) out.push(b); }
+    for (const b of stale) { if (out.length >= extra + sch.differ + sch.limit) break; if (!out.includes(b)) out.push(b); }
   }
   return out;
 }
@@ -306,7 +447,7 @@ export function runSchedule(sessionId, { force = false, today = localDate(), hou
   const bins = scheduledBins(id, sch);
   if (!bins.length) { stamp(id, { lastRun: today, draft: null }); return { ran: true, bins: 0, why: 'no bins due' }; }
   if (sch.send) {
-    const made = createList(id, { bins, team: sch.team || undefined, keepOrder: sch.differ > 0, name: '' });
+    const made = createList(id, { bins, team: sch.team || undefined, keepOrder: sch.differ > 0 || sch.repeat, name: '' });
     stamp(id, { lastRun: today, draft: null });
     return { ran: true, sent: true, bins: made.created, batch: made.batch };
   }
@@ -369,5 +510,13 @@ export async function cycleTick({ dashboard = '' } = {}) {
     catch (err) { console.warn(`[cycle] schedule for count ${s.id} failed:`, err.message); }
   }
   const told = await notifyFinished({ dashboard }).catch((err) => { console.warn('[cycle] could not tell Teams:', err.message); return []; });
-  return { ran, told };
+  const weekly = [];
+  for (const s of db.prepare("SELECT id FROM sessions WHERE mode = 'cycle' AND status = 'open' AND cycle_schedule IS NOT NULL").all()) {
+    const sch = cycleSchedule(s.id);
+    const today = localDate();
+    if (!sch.weekly || sch.lastWeekly === today || new Date(`${today}T12:00:00`).getDay() !== sch.weekDay || localHour() < sch.weekHour) continue;
+    stamp(s.id, { lastWeekly: today });                 // first: an outage must not send it every minute
+    weekly.push({ session: s.id, ...(await sendWeekly(s.id, { dashboard }).catch((err) => ({ sent: false, why: err.message }))) });
+  }
+  return { ran, told, weekly };
 }

@@ -1,6 +1,7 @@
 import { db, norm } from '../db.js';
 import { localDate } from '../util/localtime.js';
-import { mkdirSync, readdirSync, statSync, unlinkSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, statSync, unlinkSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { dirname, join, resolve } from 'node:path';
 
 /*
@@ -71,13 +72,63 @@ export function makeBackup(reason = 'manual') {
   const s = statSync(target);
   const made = { name, bytes: s.size, at: s.mtime.toISOString(), reason };
   for (const fn of listeners) setImmediate(() => { try { fn(made); } catch { /* a listener's trouble is its own */ } });
+  // a backup nobody has opened is a hope: open it, once the request that asked for it is answered
+  setImmediate(() => { try { checkBackup(name); } catch (err) { console.warn('[backup] check failed:', err.message); } });
   return made;
 }
+
+/* ------------------------------------------------------- does it restore? */
+
+/* The tables a restore has to bring back with rows in them, when the live
+   database has rows in them: the counts, and what they were counted against. */
+const MUST_HAVE = ['sessions', 'counts', 'locations', 'pallets', 'recounts', 'users', 'settings'];
+const checkFile = (name) => join(BACKUP_DIR, `${name}.check.json`);
+
+/**
+ * Open a backup the way a restore would - on its own, read-only - and check
+ * it: SQLite's own integrity check, every table the app has, and rows where
+ * the live database has rows. The answer is kept beside the file.
+ */
+export function checkBackup(name) {
+  const path = backupPath(name);
+  if (!path || !existsSync(path)) throw Object.assign(new Error('no such backup'), { status: 404 });
+  const problems = [];
+  const rows = {};
+  let copy = null;
+  try {
+    copy = new DatabaseSync(path, { readOnly: true });
+    const integrity = copy.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
+    if (integrity.join() !== 'ok') problems.push(`integrity check: ${integrity.slice(0, 3).join('; ')}`);
+    const theirs = new Set(copy.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name));
+    const ours = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name);
+    const missing = ours.filter((t) => !theirs.has(t));
+    if (missing.length) problems.push(`tables missing: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}`);
+    for (const t of MUST_HAVE) {
+      if (!theirs.has(t)) continue;
+      rows[t] = copy.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n;
+      const live = db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n;
+      if (live > 0 && rows[t] === 0) problems.push(`${t}: empty in the backup, ${live} rows live`);
+    }
+  } catch (err) {
+    problems.push(`would not open: ${err.message}`);
+  } finally {
+    try { copy && copy.close(); } catch { /* closed */ }
+  }
+  const out = { name, at: new Date().toISOString(), ok: !problems.length, problems, rows };
+  try { writeFileSync(checkFile(name), JSON.stringify(out)); } catch { /* the answer is still returned */ }
+  if (!out.ok) {
+    console.warn(`[backup] ${name} does NOT restore cleanly: ${problems.join(' | ')}`);
+    audit('system', 'found a backup that does not restore', `${name}: ${problems.join(' | ')}`);
+  }
+  return out;
+}
+const lastCheck = (name) => { try { return JSON.parse(readFileSync(checkFile(name), 'utf8')); } catch { return null; } };
 
 function prune() {
   const files = listBackups();
   for (const f of files.slice(KEEP)) {
     try { unlinkSync(join(BACKUP_DIR, f.name)); } catch { /* it may already be gone */ }
+    try { unlinkSync(checkFile(f.name)); } catch { /* never checked */ }
   }
 }
 
@@ -87,7 +138,7 @@ export function listBackups() {
       .filter((n) => n.endsWith('.db'))
       .map((name) => {
         const s = statSync(join(BACKUP_DIR, name));
-        return { name, bytes: s.size, at: s.mtime.toISOString() };
+        return { name, bytes: s.size, at: s.mtime.toISOString(), check: lastCheck(name) };
       })
       .sort((a, b) => (a.at < b.at ? 1 : -1));
   } catch { return []; }

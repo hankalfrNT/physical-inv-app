@@ -167,6 +167,13 @@
       <div class="feedback" id="resultsMsg"></div>
     </div>
 
+    <div class="card" id="repeatCard" hidden>
+      <h2>Missed twice in a row <span class="muted" id="repeatSub"></span></h2>
+      <div class="hint">Bins whose last two counts on a list both differed from the report — a recount alone has not fixed them. Worth a look at the bin itself: a mislabeled slot, two items mixed, a pallet booked to the wrong place. The daily list puts them on first.</div>
+      <div class="inline" style="margin-top:8px"><div class="auto"><button class="sm" id="btnRepeatFill">Put them in the box on Lists</button></div></div>
+      <div style="overflow-x:auto;margin-top:8px"><table id="repeatTable"></table></div>
+    </div>
+
     <div class="card" id="accuracyCard">
       <h2>Accuracy <span class="muted" id="accuracySub">the share of counted bins that matched the report, list by list</span></h2>
       <div class="acc-chart" id="accuracyChart"></div>
@@ -231,10 +238,18 @@
           <select id="fSchSend"><option value="0">Leave it in the box for me to check</option><option value="1">Send it straight to the scanners</option></select></div>
         <div class="auto"><label for="fSchTeam">For <span class="muted">optional</span></label><input id="fSchTeam" placeholder="anyone" style="width:150px"></div>
       </div>
+      <label class="cb" style="margin-top:8px"><input type="checkbox" id="fSchRepeat"> Put the bins that missed twice in a row on first, whatever the numbers above</label>
       <label class="cb" style="margin-top:10px"><input type="checkbox" id="fSchNotify"> Tell the Teams channel when a list is finished</label>
       <div class="inline" style="margin-top:4px">
         <div class="auto"><label for="fSchBelow">…and warn when it matched the report less than</label><input id="fSchBelow" type="number" min="0" max="100" style="width:80px"> <span class="muted">% (0: never)</span></div>
       </div>
+      <label class="cb" style="margin-top:10px"><input type="checkbox" id="fSchWeekly"> Every week, a summary to the Teams channel</label>
+      <div class="inline" style="margin-top:4px">
+        <div class="auto"><label for="fSchWeekDay">On</label><select id="fSchWeekDay"></select></div>
+        <div class="auto"><label for="fSchWeekHour">From</label><select id="fSchWeekHour"></select></div>
+        <div class="auto"><button class="sm" id="btnWeeklyNow" title="Send the summary of the last seven days now">Send this week's now</button></div>
+      </div>
+      <div class="muted" id="weeklyPreview" style="margin-top:4px"></div>
       <div class="muted" id="schPreview" style="margin-top:6px"></div>
       <div class="inline" style="margin-top:10px">
         <div class="auto"><button class="primary" id="btnSchSave">Save</button></div>

@@ -2912,8 +2912,12 @@
     for (const [role, [title, type]] of Object.entries(spec.cols)) {
       const sel = monEl('select', { id: `mon-${k}-col-${role}` });
       sel.dataset.role = role;
-      sel.append(monEl('option', { value: '', textContent: '— not sent —' }));
-      const fits = (c) => type === 'status' || type === 'people' || type === 'file' ? c.type === type : !['status', 'people', 'file', 'subtasks', 'board_relation', 'mirror', 'formula'].includes(c.type);
+      sel.append(monEl('option', { value: '', textContent: spec.reads ? '— not read —' : '— not sent —' }));
+      /* a job that only reads takes any column that has words in it (a Shift kept as a status, say);
+         one that writes needs a column of the kind it writes. The column already chosen is always offered. */
+      const never = ['subtasks', 'board_relation', 'mirror', 'formula', 'button', 'doc', 'file'];
+      const fits = (c) => c.id === j.cols[role] || (spec.reads ? !never.includes(c.type) && c.type !== 'name'
+        : type === 'status' || type === 'people' || type === 'file' ? c.type === type : !['status', 'people', 'file', ...never].includes(c.type));
       if (cols) for (const c of cols.filter(fits)) sel.append(monEl('option', { value: c.id, textContent: `${c.title}${c.type !== 'text' ? ` (${c.type})` : ''}` }));
       else if (j.cols[role]) sel.append(monEl('option', { value: j.cols[role], textContent: (j.colNames && j.colNames[j.cols[role]]) || `column ${j.cols[role]}` }));
       sel.value = j.cols[role] || '';

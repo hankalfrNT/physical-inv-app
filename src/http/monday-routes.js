@@ -19,7 +19,7 @@ export async function mondayRoutes(c) {
 
   if (p === '/api/admin/monday' && method === 'GET') {
     const cycles = db.prepare("SELECT id, name FROM sessions WHERE mode = 'cycle' AND status = 'open' AND practice = 0 ORDER BY id DESC").all();
-    return sendJson(req, res, 200, { ...mondayPublic(), jobsSpec: Object.fromEntries(Object.entries(JOBS).map(([k, j]) => [k, { label: j.label, cols: j.cols }])), cycles });
+    return sendJson(req, res, 200, { ...mondayPublic(), jobsSpec: Object.fromEntries(Object.entries(JOBS).map(([k, j]) => [k, { label: j.label, cols: j.cols, reads: !!j.reads }])), cycles });
   }
   if (p === '/api/admin/monday' && method === 'POST') {
     const body = await readJson(req);

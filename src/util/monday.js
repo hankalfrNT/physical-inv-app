@@ -28,6 +28,8 @@ export const mondayBase = () => (process.env.MONDAY_API_BASE || 'https://api.mon
 export const JOBS = {
   employees: {
     label: 'Employees',
+    /* only read from the board, never written: a Shift kept as a status or a drop-down reads as well as text */
+    reads: true,
     cols: { badge: ['Badge', 'text'], dept: ['Department', 'text'], shift: ['Shift', 'text'] },
     /* what a crew board already calls these columns: matched as well as the title above */
     aliases: {

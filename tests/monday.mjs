@@ -341,7 +341,6 @@ await page.screenshot({ path: new URL('./screenshots/monday-card.png', import.me
 await page.goto(`${BASE}/teams`);
 await page.waitForSelector('#peopleMonday.show', { state: 'attached' });
 check('The Employees card says the list is kept on Monday', /Warehouse crew/.test(await page.textContent('#peopleMonday')));
-await browser.close();
 
 /* ---------------- a crew board laid out like a real one ----------------
    The clock-in number is in "Employee #"; an empty "Badge" and "Department"
@@ -367,6 +366,17 @@ check('Someone marked Termed or in the Terminated group is left out, and says wh
   !pv.add.some((r) => r.name === 'Lee Gone') && pv.skipped.some((r) => r.name === 'Lee Gone' && /not active/.test(r.why)), JSON.stringify(pv.skipped));
 check('An empty Department on the board does not wipe the one the app has',
   !pv.change.some((c) => c.badge === 'E100' && 'dept' in c.to) && before && before.dept, JSON.stringify(pv.change));
+await page.goto(`${BASE}/settings`);
+await page.evaluate(() => window.appApi.showSub('erp'));
+await page.waitForSelector('#mondayCard #mon-employees-board');
+await page.fill('#mon-employees-board', 'https://natures-touch-squad.monday.com/boards/1010');
+await page.click(`${sec} button:text("Load columns")`);
+await page.waitForFunction(() => document.querySelector('#mon-employees-col-shift option[value="color_shift"]'));
+const shiftOpts = await page.$$eval('#mon-employees-col-shift option', (o) => o.map((x) => x.textContent));
+check('The Shift drop-down offers a Shift kept as a status column, and has it chosen',
+  shiftOpts.some((t) => /^Shift \(status\)/.test(t)) && await page.$eval('#mon-employees-col-shift', (s) => s.value) === 'color_shift', shiftOpts.join(' | '));
+check('…and the clock-in number drop-down has Employee # chosen', await page.$eval('#mon-employees-col-badge', (s) => s.value) === 'text_emp');
+await browser.close();
 
 mock.close();
 const failed = results.filter((x) => !x).length;

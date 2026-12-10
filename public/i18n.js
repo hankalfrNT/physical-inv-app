@@ -48,7 +48,7 @@
     'Count session': 'Sesión de conteo', 'Which one': '¿Cuál?', 'Loading…': 'Cargando…',
     'Team number': 'Número de equipo',
     'Clock In Numbers — scan them, then Enter': 'Números de empleado — escanéalos y luego Enter',
-    'Scan a Clock in Number': 'Escanea tu número de reloj', 'Add': 'Agregar',
+    'Scan a Clock in Number': 'Escanea tu número de empleado', 'Add': 'Agregar',
     'Type it instead — show the keyboard': 'Escribirlo — mostrar el teclado',
     'Everyone on the crew — tap a number to remove it.': 'Todos en el equipo — toca un número para quitarlo.',
     'Sign on & load list': 'Entrar y cargar la lista',
@@ -208,6 +208,10 @@
 
     // history
     'Recent counts': 'Conteos recientes',
+    'Bins still open': 'Ubicaciones pendientes', 'Bins still open on the list': 'Ubicaciones pendientes de la lista',
+    'Next': 'Sigue', 'Left for someone else': 'Dejada para otra persona',
+    'Count this bin now': 'Contar esta ubicación ahora', 'Carry on in this bin': 'Seguir en esta ubicación',
+    'Nothing left open on your list. Tap Refresh on My list for more bins.': 'No queda nada pendiente en tu lista. Toca Actualizar en Mi lista para más ubicaciones.',
     'Your team’s lines on this scanner, in the last 20 bins you scanned. Void removes a line from the totals and sends you back to that bin.':
       'Las líneas de tu equipo en este escáner, en las últimas 20 ubicaciones que escaneaste. Anular quita una línea de los totales y te regresa a esa ubicación.',
     'Type the pallet ID on the scanner’s keys, then Enter': 'Escribe el número de tarima con las teclas del escáner, luego Enter',
@@ -313,7 +317,7 @@
     'Trailer in the way': 'Un tráiler estorba', 'Forklift or equipment in the aisle': 'Montacargas o equipo en el pasillo', 'Spill on the floor': 'Derrame en el piso', 'Locked or caged': 'Cerrado o enjaulado',
     'Wrong product on the pallet': 'Producto equivocado en la tarima', 'Pallet on the floor, not in a bin': 'Tarima en el piso, no en ubicación', 'Light out': 'Luz apagada', 'Needs a supervisor to look': 'Que lo revise un supervisor',
     'Your clock-in number — scan it, then Enter': 'Tu número de empleado — escanéalo y luego Enter',
-    'Just you. Scan your Clock in Number and sign on.': 'Solo tú. Escanea tu número de reloj y entra.',
+    'Just you. Scan your Clock in Number and sign on.': 'Solo tú. Escanea tu número de empleado y entra.',
     'Scan your clock-in number': 'Escanea tu número de empleado',
     'Front2Back': 'Front2Back', 'Not in Location': 'Not in Location',
     'Count it here as normal; the office is told where it turned up.': 'Cuéntala aquí normal; la oficina sabrá dónde apareció.', 'MOVE THIS PALLET': 'MUEVE ESTA TARIMA', 'MOVE PALLETS': 'MOVER TARIMAS',
@@ -458,6 +462,9 @@
     [/^Undo (\S+) — (.+)$/, (m) => `Deshacer ${m[1]} — ${m[2]}`],
     [/^Undone: (\S+) in (\S+)$/, (m) => `Deshecho: ${m[1]} en ${m[2]}`],
     [/^(\d+) bins? to count$/, (m) => `${m[1]} ubicaciones por contar`],
+    [/^Bins still open \((\d+)\)$/, (m) => `Ubicaciones pendientes (${m[1]})`],
+    [/^(\d+) pallets? counted$/, (m) => `${m[1]} tarima${m[1] === '1' ? '' : 's'} contada${m[1] === '1' ? '' : 's'}`],
+    [/^(\d+) bins? still to count( · (\d+) done on this scanner)?\. Tap a bin to count it now\.$/, (m) => `${m[1]} ubicaci${m[1] === '1' ? 'ón pendiente' : 'ones pendientes'}${m[3] ? ` · ${m[3]} hechas en este escáner` : ''}. Toca una ubicación para contarla ahora.`],
     [/^(\d+) of (\d+) done — next (\S+)$/, (m) => `${m[1]} de ${m[2]} listas — sigue ${m[3]}`],
     [/^First (\S+)$/, (m) => `Primero ${m[1]}`],
     [/^(\d+) bins? counted\. The office has them\. Tap Refresh for more bins, or sign off\.$/, (m) => `${m[1]} ubicaciones contadas. La oficina ya las tiene. Toca Actualizar para más, o sal.`],

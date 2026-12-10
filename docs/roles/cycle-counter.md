@@ -65,6 +65,9 @@ The gun walks you through each bin, always in the same order:
   there; the office compares it afterwards.
 - A pallet that was on the **Not in Location** list: the gun says *found!* when you scan it.
   Count it as normal; the office is told where it turned up.
+- **Bins still open** (on My list, or under **More** while counting): every bin on your list not
+  done yet — the next one, any with pallets counted already, and the ones left for someone else.
+  Tap a bin to count it now. It works with no signal too.
 - Cannot reach the bin: **Leave for someone else** — it goes back on the list for the next
   counter (on a list made for you alone it stays yours; tell the office). Something broken,
   somebody hurt:

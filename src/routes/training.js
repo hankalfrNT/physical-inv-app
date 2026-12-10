@@ -413,7 +413,7 @@ const CARD = {
   },
   es: {
     title: 'El escáner, en una tarjeta', steps: ['Escanea la etiqueta del RACK', 'Escanea la etiqueta de la TARIMA', 'Cuenta. Escribe la CANTIDAD', 'Un comentario si aplica — o espera'],
-    signon: 'Entrar: escanea la tarjeta del equipo, luego cada número de reloj, luego Entrar y cargar lista.',
+    signon: 'Entrar: escanea la tarjeta del equipo, luego cada número de empleado, luego Entrar y cargar lista.',
     rules: ['Cuenta lo que de verdad hay — nunca el reporte.', 'Cada tarima del lugar, cada lugar de tu pasillo.', 'Nada en el lugar: Ubicación VACÍA.', 'Entrada mal: Atrás. Línea guardada mal: Historial → Anular.', '¿Terminaste el pasillo? Avisa a tu supervisor.'],
     buttons: [['Ubicación VACÍA', 'nada en el lugar'], ['Esta tarima tiene más de una etiqueta', 'una tarima, dos etiquetas'], ['La etiqueta no escanea', 'escríbela, o cuéntala sin etiqueta'], ['Reportar un problema', 'daño, un lugar bloqueado'], ['SOS — necesito ayuda', 'ahora, no después'], ['Empezar segundos conteos', 'lugares para volver a contar'], ['Salir de este escáner', 'descanso o fin de turno']],
     offline: '¿SIN CONEXIÓN arriba? Sigue contando. Las líneas se envían solas cuando vuelve la señal.',
@@ -763,7 +763,7 @@ const SKILLS = {
     ['Finishing', 'Tells the supervisor; Sign off this scanner; scanner on the charger'],
   ],
   es: [
-    ['Entra', 'Tarjeta del equipo en Número de equipo, luego su número de reloj — o uno solo en un conteo cíclico'],
+    ['Entra', 'Tarjeta del equipo en Número de equipo, luego su número de empleado — o uno solo en un conteo cíclico'],
     ['Sigue Siguiente ubicación', 'Escanea la etiqueta del rack del lugar que tiene enfrente, cada vez'],
     ['Rack · tarima · cantidad', 'Escribe las cajas que de verdad hay, no lo que dice la etiqueta'],
     ['Varias tarimas en un lugar', 'Cuenta cada una antes de seguir'],
@@ -782,7 +782,7 @@ const SKILLS = {
 const CHECK_WORDS = {
   en: { title: 'Scanner check-off', name: 'Name', badge: 'Clock in Number', team: 'Team', date: 'Date', skill: 'Can do it on the wall', ok: 'Done', trainer: 'Trainer', sign: 'Signature',
     note: 'The trainer ticks each one as the person does it on the training wall, on a real scanner. All ticked: trained — tick them on the Training roster too.' },
-  es: { title: 'Revisión del escáner', name: 'Nombre', badge: 'Número de reloj', team: 'Equipo', date: 'Fecha', skill: 'Lo hace en la pared', ok: 'Hecho', trainer: 'Entrenador', sign: 'Firma',
+  es: { title: 'Revisión del escáner', name: 'Nombre', badge: 'Número de empleado', team: 'Equipo', date: 'Fecha', skill: 'Lo hace en la pared', ok: 'Hecho', trainer: 'Entrenador', sign: 'Firma',
     note: 'El entrenador marca cada una cuando la persona la hace en la pared de entrenamiento, con un escáner real. Todas marcadas: entrenado — márcalo también en la lista de entrenamiento.' },
 };
 
@@ -916,7 +916,7 @@ const WORDS = [
   ['Quantity', 'Cantidad', 'The cases that are really there. Typed on the keys, never scanned.'],
   ['Aisle · level · position', 'Pasillo · nivel · posición', 'F01A003: aisle F01, level A, position 003.'],
   ['Team card · Team number', 'Tarjeta del equipo · Número de equipo', 'Scanned into Team number at sign-on.'],
-  ['Clock in Number', 'Número de reloj', 'Everyone on the crew scans theirs.'],
+  ['Clock in Number', 'Número de empleado', 'Everyone on the crew scans theirs.'],
   ['Sign on & load list', 'Entrar y cargar la lista', 'Starts the count on this scanner.'],
   ['My aisle', 'Mi pasillo', 'Your aisle and levels, and second counts when there are some.'],
   ['Next bin', 'Siguiente ubicación', 'Where to go next. Follow it.'],

@@ -136,6 +136,7 @@
       <button class="ghost" id="btnAssignRefresh">Refresh</button>
       <button class="ghost" id="btnAssignHistory">History</button>
     </div>
+    <button class="ghost" id="btnCycleOpen" hidden>Bins still open</button>
     <button class="ghost" id="btnSignoff">Sign off this scanner</button>
     <div class="feedback" id="assignMsg"></div>
   </section>
@@ -214,6 +215,7 @@
       <button id="btnEmptyRun" class="ghost" hidden>Several empty bins in a row</button>
       <button id="btnMultiLabel" class="ghost" hidden>This pallet has more than one label</button>
       <button id="btnSameLabel" class="ghost" hidden>Another label on the pallet just counted</button>
+      <button id="btnCycleOpenMore" class="ghost" hidden>Bins still open on the list</button>
       <button id="btnHistory" class="ghost">History</button>
       <button id="btnIssue" class="ghost">Report a problem — damage, blocked bin</button>
     </div>
@@ -359,6 +361,14 @@
     </div>
     <button class="ghost" id="btnOverrideSame" hidden>It is another label on the pallet just counted</button>
     <button class="ghost" id="btnOverrideCancel">Cancel — rescan</button>
+  </section>
+
+  <!-- ---------------- the cycle list: what is still open ---------------- -->
+  <section class="screen" id="scrCycleOpen">
+    <h2 class="prompt">Bins still open</h2>
+    <div class="muted" id="cycleOpenSum"></div>
+    <div class="list" id="cycleOpenList"></div>
+    <button class="primary" id="btnCycleOpenBack">Back</button>
   </section>
 
   <!-- ---------------- history ---------------- -->

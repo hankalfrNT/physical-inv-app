@@ -41,6 +41,11 @@ await gun.selectOption('#fSession', String(sess.id));
 await gun.fill('#fEmployee', 'E9001'); await gun.press('#fEmployee', 'Enter');
 await gun.click('#btnStart'); await gun.waitForSelector('#scrAssign.active', { timeout: 90000 });
 check('Signed on with a signal: the list is on the gun', (await T('#recountCount')) === '3');
+check('My list has Bins still open, with how many', await gun.isVisible('#btnCycleOpen') && (await T('#btnCycleOpen')) === 'Bins still open (3)', await T('#btnCycleOpen'));
+await gun.click('#btnCycleOpen'); await gun.waitForSelector('#scrCycleOpen.active');
+let openRows = await gun.$$eval('#cycleOpenList .item .top', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+check('…which lists every bin on the list, the first one marked Next', openRows.length === 3 && /^H01A001\s*Next$/.test(openRows[0]) && /^H01A003/.test(openRows[2]), openRows.join(' | '));
+await gun.click('#btnCycleOpenBack'); await gun.waitForSelector('#scrAssign.active');
 
 /* the signal goes */
 await ctx.setOffline(true);
@@ -54,6 +59,12 @@ check('Next bin with no signal: on to the second bin', /^CYCLE COUNT · bin H01A
 await gun.click('#btnRecountSkip'); await gun.waitForTimeout(400);
 await gun.click('#btnRecounts'); await gun.waitForTimeout(400);
 check('Leave for someone else with no signal: the third bin next', /^CYCLE COUNT · bin H01A003/.test(await T('#recountBanner')), (await T('#recountBanner')).slice(0, 40));
+await gun.click('#btnMore'); await gun.click('#btnCycleOpenMore'); await gun.waitForSelector('#scrCycleOpen.active');
+openRows = await gun.$$eval('#cycleOpenList .item .top', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+check('While counting, More → Bins still open: the bin done is gone, the one left for someone else is last', openRows.length === 2 && /^H01A003/.test(openRows[0]) && /^H01A002\s*Left for someone else$/.test(openRows[1]), openRows.join(' | '));
+check('…and says how many are left, with no signal too', /^2 bins still to count · 1 done on this scanner/.test(await T('#cycleOpenSum')), await T('#cycleOpenSum'));
+await gun.click('#btnCycleOpenBack'); await gun.waitForSelector('#scrScan.active');
+check('Back goes to the bin being counted', /^CYCLE COUNT · bin H01A003/.test(await T('#recountBanner')));
 await scan('H01A003');
 await gun.click('#btnRecountDone'); await gun.waitForTimeout(300);
 await gun.click('#btnEmptyYes'); await gun.waitForTimeout(700);

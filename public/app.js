@@ -192,7 +192,7 @@
         const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
       }));
 
-  const SCREENS = ['scrDevice', 'scrSignon', 'scrAssign', 'scrScan', 'scrOverride', 'scrHistory', 'scrSos', 'scrEmptyRun', 'scrMove', 'scrFind', 'scrIssue'];
+  const SCREENS = ['scrDevice', 'scrSignon', 'scrAssign', 'scrScan', 'scrOverride', 'scrHistory', 'scrCycleOpen', 'scrSos', 'scrEmptyRun', 'scrMove', 'scrFind', 'scrIssue'];
   function showScreen(name) {
     for (const s of SCREENS) $(s).classList.toggle('active', s === name);
     if (name !== 'scrScan' && typeof hideUndo === 'function') hideUndo();
@@ -1062,6 +1062,9 @@
       }
       $('btnRecounts').textContent = state.cycleRun && state.cycleRun.done && tasks.length ? 'Carry on with the list' : 'Start counting the list';
       $('btnToAssign').textContent = 'My list';            // a cycle count has a list, not an aisle
+      const openNow = cycleOpenTasks().length;
+      $('btnCycleOpen').hidden = !openNow;
+      $('btnCycleOpen').textContent = `Bins still open (${openNow})`;
       /* the list done: say so, plainly, where the next bin would have been */
       if (!tasks.length && state.cycleRun && state.cycleRun.done) {
         card.innerHTML = '<div class="assign done"><div class="aisle">List finished</div><div class="sub"></div></div>';
@@ -1077,6 +1080,7 @@
       }
       return;
     }
+    $('btnCycleOpen').hidden = true;
     $('btnCount').hidden = false;
     clearFeedback($('assignMsg'));
     const tasks = (state.recounts || []).filter((t) => !(state.recountsDoneLocal || []).includes(t.id));
@@ -1576,6 +1580,7 @@
     $('btnEmpty').textContent = state.draft.location && !state.draft.emptyBin ? 'Bin is EMPTY' : 'Bin is EMPTY — scan the bin';
     $('emptyConfirm').hidden = !(step === 'pallet' && state.emptyAsk && state.emptyAsk === state.draft.location);
     $('btnEmptyRun').hidden = step !== 'pallet' || !!state.recount || !!state.multi;
+    $('btnCycleOpenMore').hidden = !(state.session && state.session.mode === 'cycle');
     /* A pallet with more than one label: offered where a line starts - before
        anything is scanned, or with only the bin in (bin first) - and, once a
        label is in, Done ends it. */
@@ -3199,6 +3204,58 @@
     for (const a of state.moves?.aisles || []) a.moves = a.moves.filter((m) => m.id !== id);
   }
 
+  /* ------------------------------------------------- the cycle list, still open
+     Every bin on the counter's list not finished yet, in the order the gun walks
+     them: the next one, one with pallets counted already, and the ones left for
+     someone else. Tap one to count it now. It is read from the list on the gun,
+     so it works with no signal too. */
+  function cycleOpenTasks() {
+    const done = new Set(state.recountsDoneLocal || []);
+    return (state.recounts || []).filter((t) => t.kind === 'cycle' && !done.has(t.id));
+  }
+  async function renderCycleOpen() {
+    const open = cycleOpenTasks();
+    const skipped = new Set(state.recountsSkipped || []);
+    const lines = (await wrap(tx('lines', 'readonly').getAll())).filter((l) => !l.voidedLocal && !l.emptyBin && l.recountId);
+    const pallets = (id) => lines.filter((l) => l.recountId === id).length;
+    const run = state.cycleRun && state.cycleRun.done ? state.cycleRun.done : 0;
+    $('cycleOpenSum').textContent = open.length
+      ? `${open.length} bin${open.length === 1 ? '' : 's'} still to count${run ? ` · ${run} done on this scanner` : ''}. Tap a bin to count it now.`
+      : 'Nothing left open on your list. Tap Refresh on My list for more bins.';
+    const list = $('cycleOpenList');
+    list.innerHTML = '';
+    const next = nextRecountTask();
+    /* the order the gun walks: the bins to do first, the ones left for someone else last */
+    const ordered = [...open.filter((t) => !skipped.has(t.id)), ...open.filter((t) => skipped.has(t.id))];
+    for (const t of ordered) {
+      const div = document.createElement('div');
+      div.className = 'item cyc-open' + (skipped.has(t.id) ? ' left' : '');
+      const top = document.createElement('div'); top.className = 'top';
+      const left = document.createElement('span'); left.textContent = t.bin;
+      const n = pallets(t.id);
+      const right = document.createElement('span');
+      right.textContent = skipped.has(t.id) ? 'Left for someone else' : n ? `${n} pallet${n === 1 ? '' : 's'} counted` : next && next.id === t.id ? 'Next' : '';
+      top.append(left, right);
+      const subl = document.createElement('div'); subl.className = 'sub';
+      subl.textContent = describeBin(t.bin) || ' ';
+      const go = document.createElement('button');
+      go.className = 'ghost';
+      go.textContent = n ? 'Carry on in this bin' : 'Count this bin now';
+      go.onclick = async () => {
+        if (skipped.has(t.id)) state.recountsSkipped = (state.recountsSkipped || []).filter((x) => x !== t.id);
+        if (!state.cycleRun) state.cycleRun = { done: 0 };
+        await startRecount(t);
+      };
+      div.append(top, subl, go);
+      list.appendChild(div);
+    }
+  }
+  async function showCycleOpen(from) {
+    state.cycleOpenReturn = from;
+    await renderCycleOpen();
+    showScreen('scrCycleOpen');
+  }
+
   /* ------------------------------------------------------------ history */
   /* The team's own lines on this scanner - not the crew before them - in the
      last twenty bins they scanned, newest first. */
@@ -3595,6 +3652,12 @@
   };
   $('btnAssignRefresh').onclick = () => refreshAssignment(false);
   $('btnAssignHistory').onclick = () => { renderHistory(); state.historyReturn = 'scrAssign'; showScreen('scrHistory'); };
+  $('btnCycleOpen').onclick = () => showCycleOpen('scrAssign');
+  $('btnCycleOpenMore').onclick = () => showCycleOpen('scrScan');
+  $('btnCycleOpenBack').onclick = () => {
+    if (state.cycleOpenReturn === 'scrScan' && state.recount) { showScreen('scrScan'); renderStep(); }
+    else { renderAssignment(); showScreen('scrAssign'); }
+  };
   $('btnSignoff').onclick = async () => {
     await syncQueue();
     const queued = await wrap(tx('lines', 'readonly').index('synced').count(0));

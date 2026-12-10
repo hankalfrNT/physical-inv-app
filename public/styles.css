@@ -113,6 +113,10 @@ button:active { transform: translateY(1px); }
 .list .item .top { display: flex; justify-content: space-between; font-weight: 700; }
 .list .item .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .list .item button { width: auto; padding: 6px 10px; font-size: 12px; margin-top: 6px; }
+/* the cycle list, still open: the bin big, what is left for someone else quieter */
+.list .item.cyc-open .top span:first-child { font-size: 18px; letter-spacing: .02em; }
+.list .item.cyc-open .top span:last-child { font-size: 12px; font-weight: 600; color: var(--muted); align-self: center; }
+.list .item.cyc-open.left { opacity: .7; }
 
 .muted { color: var(--muted); font-size: 13px; }
 .err-text { color: var(--err); }

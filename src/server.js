@@ -56,6 +56,9 @@ import { proxyPalletSystem, makeTicket, ticketCookie, PREFIX as PS_PREFIX } from
 import { startOnedrive } from './routes/onedrive.js';
 import { startGdrive } from './routes/gdrive.js';
 import { startTeamsBackup } from './routes/teams-backup.js';
+import { mondayTick, mondayNudge, queueFullResult } from './routes/monday.js';
+import { mondayConfig } from './util/monday.js';
+import { mondayRoutes } from './http/monday-routes.js';
 import { selfSystem, systemsConfig, saveSystems, systemsFor, systemAccess, setSystemAccess, makeTicket as makeHandoff, readTicket as readHandoff, checkTicket, checkLink, provisionUser, provisionDevice, publicSystems, otherSystems, scannersOn, homeScannersOn, loginsForHome, fetchLogins, loginsPreview, copyLogins } from './routes/systems.js';
 
 /* The address a request came in on, behind Railway's proxy too: the host alone, as http and https are one site there. */
@@ -403,7 +406,7 @@ async function handleHandheld(req, res, url, m) {
   if (p === '/api/missing/found' && method === 'POST') {
     const body = await readJson(req);
     const r = markFound(body.pallet, { bin: body.bin, team: body.team, device: device ? device.name : body.deviceId, sessionId: body.sessionId || null, how: 'found', owner: (device && device.practice_owner) || null });
-    if (r) audit(device ? device.name : 'a scanner', 'found a Not in Location pallet', `${r.pallet_id} in ${r.found_bin || '?'}`, body.sessionId || null);
+    if (r) { audit(device ? device.name : 'a scanner', 'found a Not in Location pallet', `${r.pallet_id} in ${r.found_bin || '?'}`, body.sessionId || null); mondayNudge(); }
     return sendJson(req, res, 200, r ? { found: true, pallet: r } : { found: false, already: true });
   }
   // --- which jobs the sign-on screen offers; a practice gun always has all of them,
@@ -432,6 +435,7 @@ async function handleHandheld(req, res, url, m) {
     openSession(m[1]);
     const body = await readJson(req);
     const out = raiseIssue(m[1], { ...body, deviceId: device ? device.name : body.deviceId });
+    if (!out.already) mondayNudge();
     if (!out.already) audit(out.issue.device_id || 'a scanner', 'reported a problem', `${out.issue.reason}${out.issue.bin ? ' at ' + out.issue.bin : ''}${out.issue.pallet_id ? ' (' + out.issue.pallet_id + ')' : ''}`, m[1]);
     return sendJson(req, res, 200, out);
   }
@@ -444,7 +448,7 @@ async function handleHandheld(req, res, url, m) {
     openSession(m[1]);
     const body = await readJson(req);
     const out = finishMove(m[1], m[2], { team: body.team, deviceId: device ? device.name : body.deviceId, actualBin: body.actualBin, status: m[3] === 'skip' ? 'skipped' : 'done', reason: body.reason });
-    if (!out.already && out.move.status === 'done') markFound(out.move.pallet_id, { bin: out.move.actual_bin, team: body.team, device: device ? device.name : body.deviceId, sessionId: m[1], how: 'moved', owner: (device && device.practice_owner) || null });
+    if (!out.already && out.move.status === 'done' && markFound(out.move.pallet_id, { bin: out.move.actual_bin, team: body.team, device: device ? device.name : body.deviceId, sessionId: m[1], how: 'moved', owner: (device && device.practice_owner) || null })) mondayNudge();
     return sendJson(req, res, 200, out);
   }
 
@@ -555,6 +559,7 @@ async function handleHandheld(req, res, url, m) {
          dashboard, and what the channel did is recorded on the row. */
       const origin = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host || 'localhost'}`;
       tellTeams(alert.id, { dashboard: `${origin}/admin` }).catch(() => { /* recorded on the alert */ });
+      mondayNudge();
     }
     return sendJson(req, res, 200, { alert, already });
   }
@@ -597,7 +602,7 @@ async function handleHandheld(req, res, url, m) {
     for (const r of rows) {
       if (!ok.has(r.clientId) || r.emptyBin || !r.palletId) continue;
       const f = markFound(r.palletId, { bin: r.location, team: r.team, device: device ? device.name : r.deviceId, sessionId: m[1], how: 'counted', owner: (device && device.practice_owner) || null });
-      if (f) { result.found.push({ pallet: f.pallet_id, bin: f.found_bin }); audit(f.found_device || 'a scanner', 'found a pallet from the Not in Location list', `${f.pallet_id} in ${f.found_bin}`, m[1]); }
+      if (f) { result.found.push({ pallet: f.pallet_id, bin: f.found_bin }); audit(f.found_device || 'a scanner', 'found a pallet from the Not in Location list', `${f.pallet_id} in ${f.found_bin}`, m[1]); mondayNudge(); }
     }
     return sendJson(req, res, 200, result);
   }
@@ -622,7 +627,7 @@ async function handleHandheld(req, res, url, m) {
     const body = await readJson(req);
     const done = finishRecount(m[1], m[2], body.team);
     // the last bin of a cycle list: Teams hears now, not at the next minute's look
-    if (done && done.reason === 'CYCLE') notifyFinished({ dashboard: lastOrigin ? `${lastOrigin}/admin` : '' }).catch(() => {});
+    if (done && done.reason === 'CYCLE') { notifyFinished({ dashboard: lastOrigin ? `${lastOrigin}/admin` : '' }).catch(() => {}); mondayNudge({ tasks: true }); }
     return sendJson(req, res, 200, done);
   }
 
@@ -1079,6 +1084,8 @@ async function handleAdmin(req, res, url, m) {
     audit(actor, status === 'closed' ? 'closed session' : 'reopened session', '', m[1]);
     db.prepare('UPDATE sessions SET status = ?, closed_at = ? WHERE id = ?')
       .run(status, status === 'closed' ? new Date().toISOString() : null, Number(m[1]));
+    // the results go to the Monday board, when that is set up: queued here, sent by the tick
+    if (status === 'closed' && queueFullResult(m[1])) mondayNudge();
     return sendJson(req, res, 200, getSession(m[1]));
   }
 
@@ -1485,7 +1492,8 @@ async function handleAdmin(req, res, url, m) {
 
   // --- roster: employees, teams, equipment
   if (p === '/api/admin/people' && method === 'GET') {
-    return sendJson(req, res, 200, { employees: listEmployees(), teams: listTeams(), config: getConfig() });
+    const mj = mondayConfig().jobs.employees;
+    return sendJson(req, res, 200, { employees: listEmployees(), teams: listTeams(), config: getConfig(), monday: mondayConfig().configured && mj.on ? { board: mj.boardName || mj.boardId, every: mj.every } : null });
   }
   if (p === '/api/admin/people/employees' && method === 'POST') {
     const body = await readJson(req);
@@ -1796,6 +1804,7 @@ async function handleAdmin(req, res, url, m) {
 
   // --- the log and the copies of the database: routes of their own (src/http/)
   await backupRoutes({ req, res, url, p, method, actor, whoNow, origin: lastOrigin }); if (res.headersSent) return;
+  await mondayRoutes({ req, res, url, p, method, actor, whoNow, origin: lastOrigin }); if (res.headersSent) return;
 
   // --- cycle counts, and the warehouse jobs: routes of their own (src/http/)
   {
@@ -1979,6 +1988,7 @@ async function handleAdmin(req, res, url, m) {
     const body = await readJson(req);
     const out = closeAlert(m[1], m[2], { who: actor, outcome: body.outcome });
     if (out.closed) {
+      mondayNudge();
       audit(actor, 'closed an SOS', `${out.alert.reason}${out.alert.outcome ? ' - ' + out.alert.outcome : ''}`, m[1]);
       /* The channel that was told about it is told it is dealt with, so nobody
          drives over for something that was sorted twenty minutes ago. */
@@ -2201,6 +2211,7 @@ async function handleAdmin(req, res, url, m) {
     const body = await readJson(req);
     const i = fixIssue(m[1], m[2], { by: actor, outcome: body.outcome, reopen: !!body.reopen });
     audit(actor, body.reopen ? 'reopened a fix-list item' : 'marked a fix-list item fixed', `${i.reason}${i.bin ? ' at ' + i.bin : ''}`, m[1]);
+    mondayNudge();
     return sendJson(req, res, 200, i);
   }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/export\/fixlist\.csv$/))) {
@@ -2457,6 +2468,11 @@ location.replace(${JSON.stringify(path)});
 // Cycle counts: the daily lists that are due, and Teams told of lists finished - every minute
 setInterval(() => {
   cycleTick({ dashboard: lastOrigin ? `${lastOrigin}/admin` : '' }).catch((err) => console.warn('[cycle] tick failed:', err.message));
+}, 60 * 1000).unref();
+
+// Monday.com boards: what changed goes out, what was changed there comes in - every minute
+setInterval(() => {
+  mondayTick().catch((err) => console.warn('[monday] tick failed:', err.message));
 }, 60 * 1000).unref();
 
 // Teams that have stopped scanning, checked every minute

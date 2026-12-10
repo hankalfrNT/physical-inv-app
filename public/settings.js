@@ -2860,6 +2860,222 @@
   }
   $('btnReadyRecheck').onclick = () => refreshReady().catch((err) => msg($('readyMsg'), 'err', err.message));
 
+  /* ------------------------------------------------- Monday.com boards
+     One token, and a board for each job. Each job's section is drawn from what
+     the server says the job fills (its columns), so a new column on a job needs
+     no change here. A board's columns are read from Monday on Load columns, and
+     the drop-downs map each thing the app fills to one of them. */
+  let mon = null;
+  const monCols = {};       // job -> the board's columns, once loaded
+  let monUsers = null;
+  const MON_EXTRA = {
+    employees: 'The item name is the person\'s name. The Badge column is their clock-in number - a person without one is skipped.',
+    results: 'One item for each full count closed and each cycle list finished from now on, with the totals in its update and the differences file attached.',
+    plan: 'A group for each day ("Crew plan 2026-12-10"), one item per person. Sent again the same day, the day\'s group is replaced.',
+    tasks: 'Bins go in the Bins column, typed or pasted - spaces, commas or one a line. The item\'s name names the list.',
+    floor: 'Done on the board closes it here, with the newest update on the item as what was done.',
+    missing: 'A pallet set to Found takes the bin from the Found bin column. Written off closes it here.',
+  };
+  const monEl = (tag, props = {}, kids = []) => { const e = Object.assign(document.createElement(tag), props); for (const k of [].concat(kids)) if (k != null) e.append(k); return e; };
+  const monField = (label, input) => monEl('div', { className: 'auto' }, [monEl('label', { textContent: label, htmlFor: input.id }), input]);
+  const monCheck = (id, text, checked) => monEl('div', { className: 'auto' }, monEl('label', { className: 'cb' }, [monEl('input', { type: 'checkbox', id, checked: !!checked }), ' ' + text]));
+
+  function drawMonday() {
+    const st = $('monState');
+    st.textContent = mon.account ? 'connected' : mon.configured ? 'not checked' : 'not set up';
+    st.className = 'tag ' + (mon.account ? 'MATCH' : mon.configured ? 'queued' : 'off');
+    $('fMonToken').placeholder = mon.masked || 'eyJhbGciOi…';
+    $('btnMonDisconnect').hidden = !mon.configured;
+    $('btnMonRun').hidden = !mon.account;
+    $('monJobs').hidden = !mon.configured;
+    for (const [k, spec] of Object.entries(mon.jobsSpec)) drawMonJob(k, spec, mon.jobs[k]);
+  }
+
+  function drawMonJob(k, spec, j) {
+    const chip = $(`monChip-${k}`);
+    chip.hidden = !j.boardId;
+    chip.textContent = j.on ? (j.lastError ? 'on, last run failed' : 'on') : 'off';
+    chip.className = 'chip' + (j.on ? (j.lastError ? ' warn' : ' ok') : '');
+    const box = document.querySelector(`.mon-job[data-job="${k}"]`);
+    box.replaceChildren();
+    box.append(monEl('div', { className: 'hint', style: 'margin:0 0 8px', textContent: MON_EXTRA[k] }));
+    const board = monEl('input', { id: `mon-${k}-board`, value: j.boardId ? (j.boardName ? `${j.boardId}` : j.boardId) : '', placeholder: 'https://….monday.com/boards/1234567890', autocomplete: 'off' });
+    const load = monEl('button', { className: 'fit', textContent: 'Load columns', type: 'button' });
+    const make = monEl('button', { className: 'fit', textContent: 'Add the missing columns', type: 'button', title: 'Makes the columns this job fills that the board has not got, and maps them' });
+    box.append(monEl('div', { className: 'inline' }, [
+      monEl('div', {}, [monEl('label', { textContent: j.boardName ? `Board: ${j.boardName}` : 'Board address or number', htmlFor: board.id }), board]),
+      monEl('div', { className: 'auto' }, load), monEl('div', { className: 'auto' }, make),
+    ]));
+    // the columns: one drop-down for each thing the job fills
+    const cols = monCols[k];
+    const grid = monEl('div', { className: 'inline mon-cols' });
+    for (const [role, [title, type]] of Object.entries(spec.cols)) {
+      const sel = monEl('select', { id: `mon-${k}-col-${role}` });
+      sel.dataset.role = role;
+      sel.append(monEl('option', { value: '', textContent: '— not sent —' }));
+      const fits = (c) => type === 'status' || type === 'people' || type === 'file' ? c.type === type : !['status', 'people', 'file', 'subtasks', 'board_relation', 'mirror', 'formula'].includes(c.type);
+      if (cols) for (const c of cols.filter(fits)) sel.append(monEl('option', { value: c.id, textContent: `${c.title}${c.type !== 'text' ? ` (${c.type})` : ''}` }));
+      else if (j.cols[role]) sel.append(monEl('option', { value: j.cols[role], textContent: (j.colNames && j.colNames[j.cols[role]]) || `column ${j.cols[role]}` }));
+      sel.value = j.cols[role] || '';
+      grid.append(monField(title, sel));
+    }
+    box.append(grid);
+    if (j.labels) {
+      const lab = monEl('div', { className: 'inline' });
+      const names = { ready: 'Ready', sent: 'Sent', done: 'Done', open: 'Open', missing: 'Missing', found: 'Found', writtenOff: 'Written off' };
+      for (const [role, v] of Object.entries(j.labels)) lab.append(monField(`Status "${names[role] || role}" is`, monEl('input', { id: `mon-${k}-label-${role}`, value: v, style: 'width:150px' })));
+      box.append(lab);
+    }
+    // what is particular to the job
+    const extra = monEl('div', { className: 'inline' });
+    const act = [];
+    if (k === 'employees') {
+      const every = monEl('select', { id: 'mon-employees-every' });
+      for (const [v, t] of [[0, 'only when Apply is pressed'], [5, 'every 5 minutes'], [15, 'every 15 minutes'], [30, 'every 30 minutes'], [60, 'every hour'], [240, 'every 4 hours'], [1440, 'once a day']]) every.append(monEl('option', { value: v, textContent: t }));
+      every.value = String(j.every);
+      extra.append(monField('Sync', every), monCheck('mon-employees-remove', 'Also take off people removed from the board', j.removeMissing));
+      act.push(['Preview', () => monEmployees(false)], ['Apply now', () => monEmployees(true)]);
+    }
+    if (k === 'results') {
+      extra.append(monCheck('mon-results-full', 'Full counts', j.full), monCheck('mon-results-cycle', 'Cycle count lists', j.cycle));
+      act.push(['Send a test item', async () => { await api.post('/api/admin/monday/results/test', {}); return 'A test item is on the board.'; }]);
+    }
+    if (k === 'plan') {
+      const hour = monEl('select', { id: 'mon-plan-hour' });
+      for (let h = 0; h < 24; h++) hour.append(monEl('option', { value: h, textContent: `${String(h).padStart(2, '0')}:00` }));
+      hour.value = String(j.hour);
+      extra.append(monField('Send it each day at', hour));
+      act.push(['Who is on it', () => monPlanPreview()], ['Send today\'s plan', async () => { const r = await api.post('/api/admin/monday/plan/send', {}); return `${r.sent} people sent${r.session ? ` for ${r.session.name}` : ''}.`; }]);
+    }
+    if (k === 'tasks') {
+      const prog = monEl('select', { id: 'mon-tasks-session' });
+      prog.append(monEl('option', { value: 0, textContent: 'The newest open cycle count program' }));
+      for (const c of mon.cycles) prog.append(monEl('option', { value: c.id, textContent: `#${c.id} ${c.name}` }));
+      prog.value = String(j.sessionId || 0);
+      extra.append(monField('Lists go to', prog));
+      act.push(['Check the board now', async () => { const r = await api.post('/api/admin/monday/tasks/pull', {}); return `${r.made.length} sent to the floor, ${r.finished} done${r.waiting.length ? `, ${r.waiting.length} waiting for a cycle program` : ''}${r.refused.length ? `, ${r.refused.length} refused (${r.refused[0].why})` : ''}.`; }]);
+    }
+    if (k === 'floor') {
+      extra.append(monCheck('mon-floor-sos', 'SOS calls', j.sos), monCheck('mon-floor-issues', 'Problems reported from the floor', j.issues));
+      const owner = monEl('select', { id: 'mon-floor-owner' });
+      owner.append(monEl('option', { value: '', textContent: 'nobody' }));
+      for (const u of monUsers || []) owner.append(monEl('option', { value: u.id, textContent: u.name }));
+      if (j.owner && !(monUsers || []).some((u) => u.id === j.owner)) owner.append(monEl('option', { value: j.owner, textContent: `person ${j.owner}` }));
+      owner.value = j.owner || '';
+      extra.append(monField('Owner of each item', owner));
+      act.push(['Load the people', async () => { monUsers = (await api.json('/api/admin/monday/users')).users; drawMonJob(k, spec, mon.jobs[k]); return `${monUsers.length} people.`; }]);
+    }
+    if (extra.children.length) box.append(extra);
+    const on = monEl('input', { type: 'checkbox', id: `mon-${k}-on`, checked: j.on });
+    const save = monEl('button', { className: 'primary', textContent: 'Save', type: 'button' });
+    const bar = monEl('div', { className: 'toolbar' }, [monEl('label', { className: 'cb' }, [on, ' On']), save]);
+    const fb = monEl('div', { className: 'feedback', id: `mon-${k}-msg` });
+    const run = (fn) => async () => {
+      try { msg(fb, 'warn', 'Asking Monday…'); const t = await fn(); if (t) msg(fb, 'ok', t); }
+      catch (err) { msg(fb, 'err', err.message); }
+    };
+    for (const [t, fn] of act) bar.append(monEl('button', { textContent: t, type: 'button', onclick: run(fn) }));
+    bar.append(monEl('span', { className: 'spacer' }));
+    const when = j.lastRun ? `Last run ${new Date(j.lastRun).toLocaleString()}${j.lastCount ? ` - ${j.lastCount}` : ''}` : 'Not run yet';
+    bar.append(monEl('span', { className: 'muted', id: `mon-${k}-when`, textContent: when }));
+    box.append(bar, fb);
+    if (k === 'employees' || k === 'plan') box.append(monEl('table', { id: `mon-${k}-table`, hidden: true }));
+    if (j.lastError) msg(fb, 'err', 'The last run did not go through', j.lastError);
+
+    load.onclick = run(async () => {
+      const id = board.value.trim();
+      if (!id) throw new Error('paste the board\'s address first');
+      const r = await api.json(`/api/admin/monday/boards/${encodeURIComponent(id)}?job=${k}`);
+      monCols[k] = r.board.columns;
+      mon = { ...mon, ...r.settings };
+      drawMonJob(k, spec, mon.jobs[k]);
+      const missing = Object.entries(r.cols).filter(([, v]) => !v).map(([role]) => spec.cols[role][0]);
+      return `${r.board.name}: ${r.board.columns.length} columns read.${missing.length ? ` Not on the board: ${missing.join(', ')} - choose them, or press Add the missing columns.` : ' Every column matched.'}`;
+    });
+    make.onclick = run(async () => {
+      const id = board.value.trim();
+      if (!id) throw new Error('paste the board\'s address first');
+      const r = await api.post(`/api/admin/monday/boards/${encodeURIComponent(id)}/columns`, { job: k });
+      mon = { ...mon, ...r.settings };
+      const b = await api.json(`/api/admin/monday/boards/${encodeURIComponent(id)}`);
+      monCols[k] = b.board.columns;
+      drawMonJob(k, spec, mon.jobs[k]);
+      return r.made.length ? `Added ${r.made.join(', ')}.` : 'The board had every column already.';
+    });
+    save.onclick = run(async () => {
+      const job = { on: on.checked, boardId: board.value.trim(), cols: {} };
+      for (const sel of box.querySelectorAll('select[data-role]')) job.cols[sel.dataset.role] = sel.value;
+      if (j.labels) { job.labels = {}; for (const role of Object.keys(j.labels)) job.labels[role] = $(`mon-${k}-label-${role}`).value.trim(); }
+      if (k === 'employees') { job.every = Number($('mon-employees-every').value); job.removeMissing = $('mon-employees-remove').checked; }
+      if (k === 'results') { job.full = $('mon-results-full').checked; job.cycle = $('mon-results-cycle').checked; }
+      if (k === 'plan') job.hour = Number($('mon-plan-hour').value);
+      if (k === 'tasks') job.sessionId = Number($('mon-tasks-session').value) || 0;
+      if (k === 'floor') { job.sos = $('mon-floor-sos').checked; job.issues = $('mon-floor-issues').checked; job.owner = $('mon-floor-owner').value; }
+      const out = await api.post('/api/admin/monday', { jobs: { [k]: job } });
+      mon = { ...mon, ...out };
+      drawMonJob(k, spec, mon.jobs[k]);
+      return mon.jobs[k].on ? 'Saved - on.' : 'Saved - off.';
+    });
+  }
+
+  async function monEmployees(apply) {
+    const fb = $('mon-employees-msg');
+    if (apply && !confirm('Bring the crew list in step with the Monday board now?')) return '';
+    const r = await api.post(`/api/admin/monday/employees/sync${apply ? '?apply=1' : ''}`, {});
+    const rows = [
+      ...r.add.map((x) => ({ what: 'Add', badge: x.badge, name: x.name, detail: [x.dept, x.shift ? `shift ${x.shift}` : ''].filter(Boolean).join(', ') })),
+      ...r.change.map((x) => ({ what: 'Change', badge: x.badge, name: x.name, detail: Object.entries(x.to).map(([f, v]) => `${f}: ${x.was[f] || '—'} → ${v || '—'}`).join('; ') })),
+      ...r.remove.map((x) => ({ what: 'Take off', badge: x.badge, name: x.name, detail: x.team ? `was on team ${x.team}` : '' })),
+      ...r.skipped.map((x) => ({ what: 'Skipped', badge: x.badge || '', name: x.name, detail: x.why })),
+    ];
+    const t = $('mon-employees-table');
+    t.hidden = !rows.length;
+    table(t, [{ label: '' }, { label: 'Clock-in no.' }, { label: 'Name' }, { label: 'What changes' }], rows, (x) => {
+      const tr = document.createElement('tr');
+      tr.append(cell(x.what), cell(x.badge), cell(x.name), cell(x.detail));
+      return tr;
+    });
+    const head = `${r.board} on the board: ${r.add.length} to add, ${r.change.length} to change, ${r.remove.length} to take off${r.skipped.length ? `, ${r.skipped.length} skipped` : ''}.`;
+    if (apply) { await refreshMonday(); msg($('mon-employees-msg'), 'ok', `Done. ${head.replace(/ to /g, ' ')}`); return ''; }
+    msg(fb, rows.length ? 'warn' : 'ok', rows.length ? head : 'The crew list matches the board.', r.wouldRemove ? `${r.wouldRemove} people this sync added are no longer on the board; tick "Also take off" to remove them here.` : 'Nothing is changed until Apply.');
+    return '';
+  }
+
+  async function monPlanPreview() {
+    const r = await api.json('/api/admin/monday/plan');
+    const t = $('mon-plan-table');
+    t.hidden = !r.rows.length;
+    table(t, [{ label: 'Name' }, { label: 'Team' }, { label: 'Position' }, { label: 'Tasks' }, { label: 'Lunch' }], r.rows, (x) => {
+      const tr = document.createElement('tr');
+      tr.append(cell(x.name), cell(x.team), cell(x.position), cell(x.tasks), cell(x.lunch));
+      return tr;
+    });
+    return r.session ? `${r.rows.length} people on teams for ${r.session.name}.` : 'No open full count to make a plan for.';
+  }
+
+  async function refreshMonday() {
+    mon = await api.json('/api/admin/monday');
+    drawMonday();
+  }
+  $('btnMonCheck').onclick = async () => {
+    try {
+      msg($('monMsg'), 'warn', 'Asking Monday…');
+      mon = { ...mon, ...(await api.post('/api/admin/monday/check', { token: $('fMonToken').value.trim() || undefined })) };
+      $('fMonToken').value = '';
+      drawMonday();
+      msg($('monMsg'), 'ok', `Connected to ${mon.account} as ${mon.user}.`, 'Now point each job below at its board.');
+    } catch (err) { await refreshMonday().catch(() => {}); msg($('monMsg'), 'err', err.message); }
+  };
+  $('btnMonDisconnect').onclick = async () => {
+    if (!confirm('Take the Monday token off? Every job stops until a token is saved again; the boards keep what is on them.')) return;
+    try { await api.post('/api/admin/monday', { token: 'clear' }); await refreshMonday(); msg($('monMsg'), 'ok', 'Disconnected.'); }
+    catch (err) { msg($('monMsg'), 'err', err.message); }
+  };
+  $('btnMonRun').onclick = async () => {
+    try { msg($('monMsg'), 'warn', 'Running every job…'); mon = { ...mon, ...(await api.post('/api/admin/monday/run', {})) }; drawMonday(); msg($('monMsg'), 'ok', 'Done - each job says how it went.'); }
+    catch (err) { msg($('monMsg'), 'err', err.message); }
+  };
+
   /* ------------------------------------------------------------ boot */
   function show(which) {
     $('scrLogin').classList.toggle('active', which === 'login');
@@ -2868,7 +3084,7 @@
 
   async function load() {
     await refreshMe();
-    await Promise.all([refreshDevices(), refreshErp(), refreshOps(), refreshPrompts(), refreshLayouts().catch(() => {}), refreshJobs().catch(() => {}), refreshReasons(), refreshSosSettings(), refreshIssueMenu().catch(() => {}), refreshLogo(), refreshPalletSystem().catch(() => {}), refreshOnedrive().catch(() => {}), refreshGdrive().catch(() => {}), refreshTeamsBackup().catch(() => {}), refreshCrewBoard().catch(() => {}), refreshSystems().catch(() => {})]);
+    await Promise.all([refreshDevices(), refreshErp(), refreshOps(), refreshPrompts(), refreshLayouts().catch(() => {}), refreshJobs().catch(() => {}), refreshReasons(), refreshSosSettings(), refreshIssueMenu().catch(() => {}), refreshLogo(), refreshPalletSystem().catch(() => {}), refreshOnedrive().catch(() => {}), refreshGdrive().catch(() => {}), refreshTeamsBackup().catch(() => {}), refreshMonday().catch(() => {}), refreshCrewBoard().catch(() => {}), refreshSystems().catch(() => {})]);
     drawOverride();
     refreshAccessMap().catch(() => {});
     await refreshFeatures().catch(() => {});

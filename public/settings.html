@@ -689,6 +689,50 @@
       <div class="feedback" id="teamsMsg"></div>
     </div>
 
+    <div class="card" id="mondayCard" data-fold>
+      <h2>Monday.com boards <span class="tag" id="monState">not set up</span> <span class="muted">the crew list, count results, the day's plan, bins to check, the fix list and missing pallets, on the boards the office already uses</span></h2>
+      <div class="hint">
+        A Monday admin makes an <b>API token</b>: in Monday, click your picture → <b>Developers</b> → <b>My access tokens</b> → <b>Show</b>, and copy it.
+        Paste it here and press <b>Save and check</b>. Then, for each job below, paste the address of the board it goes to, press <b>Load columns</b>
+        (or <b>Add the missing columns</b> to have them made), tick <b>On</b> and <b>Save</b>. Changes go out within a minute; what is changed on
+        a board comes back within five. The token is kept here and never shown again in full. The server running this app needs to reach
+        <i>api.monday.com</i>.
+      </div>
+      <div class="inline" style="margin-top:12px">
+        <div><label for="fMonToken">API token</label><input id="fMonToken" type="password" autocomplete="off" spellcheck="false" placeholder="eyJhbGciOi…"></div>
+        <div class="auto"><button class="primary fit" id="btnMonCheck">Save and check</button></div>
+        <div class="auto"><button class="fit" id="btnMonRun" hidden title="Send what is waiting and read the boards now, instead of at the next minute">Run every job now</button></div>
+        <div class="auto"><button class="ghost danger fit" id="btnMonDisconnect" hidden>Disconnect</button></div>
+      </div>
+      <div class="feedback" id="monMsg"></div>
+      <div id="monJobs" hidden>
+      <div class="foldsec" id="mon-employees" data-fold>
+        <h3>Employees <span class="chip" id="monChip-employees" hidden></span> <span class="muted">the crew list kept on a Monday board: people added and taken off there are added and taken off here</span></h3>
+        <div class="mon-job" data-job="employees"></div>
+      </div>
+      <div class="foldsec" id="mon-results" data-fold>
+        <h3>Count results <span class="chip" id="monChip-results" hidden></span> <span class="muted">a full count closed or a cycle list finished: an item with the totals and the differences file</span></h3>
+        <div class="mon-job" data-job="results"></div>
+      </div>
+      <div class="foldsec" id="mon-plan" data-fold>
+        <h3>Daily crew plan <span class="chip" id="monChip-plan" hidden></span> <span class="muted">each person on a team today: their team, what they do, the aisles, and lunch</span></h3>
+        <div class="mon-job" data-job="plan"></div>
+      </div>
+      <div class="foldsec" id="mon-tasks" data-fold>
+        <h3>Bins to check <span class="chip" id="monChip-tasks" hidden></span> <span class="muted">items set to Ready become cycle count lists; the item goes to Sent, then Done</span></h3>
+        <div class="mon-job" data-job="tasks"></div>
+      </div>
+      <div class="foldsec" id="mon-floor" data-fold>
+        <h3>Fix list &amp; SOS <span class="chip" id="monChip-floor" hidden></span> <span class="muted">each SOS and each problem reported from the floor, with an owner; done on either side is done on both</span></h3>
+        <div class="mon-job" data-job="floor"></div>
+      </div>
+      <div class="foldsec" id="mon-missing" data-fold>
+        <h3>Missing pallets <span class="chip" id="monChip-missing" hidden></span> <span class="muted">the Not in Location list on a board: found or written off there is found or written off here</span></h3>
+        <div class="mon-job" data-job="missing"></div>
+      </div>
+      </div>
+    </div>
+
       </div>
 
       <div data-sub="backups" data-sub-label="Backups &amp; log">

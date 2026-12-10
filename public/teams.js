@@ -407,6 +407,13 @@
 
   /* ------------------------------------------------------------ render */
   function render() {
+    /* the crew list kept from a Monday board: say so, so a change goes in there and not here */
+    const mb = $('peopleMonday');
+    if (mb) {
+      const m = state.monday;
+      mb.classList.toggle('show', !!m);
+      mb.textContent = m ? `Kept in step with the Monday board "${m.board}"${m.every ? ` (synced ${m.every >= 60 ? `every ${m.every / 60 === 1 ? 'hour' : `${m.every / 60} hours`}` : `every ${m.every} minutes`})` : ''}: add, change and take people off there. A name, department or shift changed here goes back to the board's at the next sync.` : '';
+    }
     const assigned = new Set(state.teams.flatMap((t) => t.members.map((m) => m.badge)));
     /* the department filter: the list of departments comes from the crew itself */
     const depts = [...new Set(state.employees.map((e) => (e.dept || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));

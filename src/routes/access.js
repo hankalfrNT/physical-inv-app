@@ -141,7 +141,7 @@ export function routeNeed(p, method) {
   if (method === 'DELETE' && /^\/api\/admin\/sessions\/\d+$/.test(p)) return 'admin';
   if (w && /^\/api\/admin\/sessions\/\d+\/(master|master\/check|floor-bins|clock-schedule|trial|aisles\/block|aisles\/walk|aisles\/auto-block)$/.test(p)) return 'admin';
   if (w && /^\/api\/admin\/sessions\/\d+\/status$/.test(p)) return 'close';            // closing the count at the end of the day, and reopening it
-  if (/^\/api\/admin\/sessions\/\d+\/erp\//.test(p) || /^\/api\/admin\/(audit|backups)/.test(p)) return 'admin';
+  if (/^\/api\/admin\/sessions\/\d+\/erp\//.test(p) || /^\/api\/admin\/(audit|backups|monday)(\/|$)/.test(p)) return 'admin';
   // the functions
   if (/\/adjustments\/decide$/.test(p)) return 'approve';
   if (w && /\/messages(\/\d+)?$/.test(p)) return 'messages';

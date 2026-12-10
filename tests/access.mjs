@@ -43,6 +43,8 @@ check('Refused: Settings — making a count', await st('/api/admin/sessions', { 
 check('Refused: Settings — changing a count\'s options', await st(`/api/admin/sessions/${sess.id}/settings`, { method: 'POST', body: JSON.stringify({ guided: false }) }) === 403);
 check('Refused: Settings — the logo, the Teams channel, the SOS list', await st('/api/admin/logo', { method: 'POST', body: JSON.stringify({ onGuns: false }) }) === 403
   && await st('/api/admin/teams-webhook', { method: 'POST', body: '{}' }) === 403 && await st('/api/admin/sos-reasons', { method: 'POST', body: JSON.stringify({ reasons: [] }) }) === 403);
+check('Refused: Settings — the Monday.com boards, even to look', await st('/api/admin/monday') === 403 && await st('/api/admin/monday', { method: 'POST', body: '{}' }) === 403
+  && await st('/api/admin/monday/employees/sync?apply=1', { method: 'POST', body: '{}' }) === 403);
 check('Refused: Settings — a list upload', await st(`/api/admin/sessions/${sess.id}/master?kind=bins`, { method: 'POST', headers: { 'content-type': 'text/csv' }, body: 'Bin Location\nX\n' }) === 403);
 check('Allowed: reading the site settings the dashboard needs', await st('/api/admin/layouts') === 200 && await st('/api/admin/sessions') === 200);
 

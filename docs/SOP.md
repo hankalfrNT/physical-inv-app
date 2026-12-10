@@ -684,6 +684,32 @@ dashboard — and a card in the Teams channel if **Send it to the Teams channel 
 
 *The Teams channel it goes to, under Connections: the address is kept, never shown again in full.*
 
+### Step 8b2 — Monday.com boards (optional)
+
+If the office runs its day on Monday.com, the app keeps six boards in step with it. Each job is
+switched on by itself, under **Settings → Connections → Monday.com boards**.
+
+1. A Monday admin makes an **API token**: in Monday, click your picture → **Developers** → **My
+   access tokens** → **Show**, and copy it. Paste it in **API token** and press **Save and check**.
+   The card says which account and whose token it is. The token is never shown again in full.
+2. For each job you want, paste the address of its board (or its number), press **Load columns**,
+   and check the drop-downs. A column the board has not got can be made with **Add the missing
+   columns**. Tick **On** and **Save**.
+
+| Job | What it does |
+|---|---|
+| **Employees** | The board is the crew list. **Preview** shows who would be added, changed or taken off; **Apply now** does it, and it then syncs on the schedule chosen. The item's name is the person's name; the **Badge** column is their clock-in number. People are only taken off when *Also take off people removed from the board* is ticked, and only people the sync brought in — somebody typed in by hand is never removed. A board that comes back empty changes nothing. |
+| **Count results** | Each full count closed, and each cycle list finished, becomes an item: bins, accuracy, the number of differences and the value difference, with the differences file attached. |
+| **Daily crew plan** | At the hour chosen, while a full count is open, a group for the day with one item per person on a team: their team, position (their seat on the team sheet, else what the team code says), the team's aisles, and lunch (the break named *Lunch* on the count's hours). **Who is on it** shows it first; **Send today's plan** sends it now, replacing the day's group. |
+| **Bins to check** | An item set to **Ready** with bins in its **Bins** column becomes a cycle count list on the open cycle program. The item goes to **Sent to the floor**, and to **Done** once every bin from it is counted. With no cycle program open, the item is told so once and stays Ready. |
+| **Fix list & SOS** | Each SOS and each problem reported from the gun becomes an item, Open, with an owner if one is chosen. Closed in the app, it goes Done on the board with what was done; set Done on the board, it is closed here, with the newest update on the item as the note. |
+| **Missing pallets** | The Not in Location list on a board. A pallet scanned anywhere goes **Found**, with its bin. Set **Found** on the board (with the bin in *Found bin*) or **Written off**, and it is found or closed here. |
+
+Changes go out within a minute (an SOS within seconds); what is changed on a board comes back within
+five. If Monday is down, the job says so on the card and catches up when it is back. Only real counts
+are sent — never the Testing Suite's or a training count. The server running the app has to be able
+to reach *api.monday.com*.
+
 ### Step 8c — The Testing Suite: try the scanner on test data
 
 **Testing Suite** in the sidebar. The fastest way to show somebody the gun, or to try a setting before
@@ -2833,4 +2859,5 @@ Dates are read in either order — `2027-03-15` and `03/15/2027` both work.
 | `BACKUP_KEEP` | 14 | How many backups to keep |
 | `SITE_TIMEZONE` | `America/New_York` | Dates on reports and the date a cycle-count list is sent out under |
 | `PORT` / `HOST` | 3000 / 0.0.0.0 | Where the server listens |
+| `MONDAY_API_BASE` | `https://api.monday.com/v2` | Monday.com's API address. Only the tests change it |
 | `MAX_UPLOAD_MB` | 64 | Largest file an upload will accept |

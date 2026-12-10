@@ -1,5 +1,5 @@
 import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, suggestBins, undoEdit } from '../routes/cycles.js';
-import { accuracyBreakdown, accuracyTrend, binHistory, cycleSchedule, dropDraft, lastCounts, repeatBins, runSchedule, saveCycleSchedule, scheduleDraft, scheduledBins, sendWeekly, walkSheet, weeklySummary } from '../routes/cycle-more.js';
+import { accuracyBreakdown, accuracyTrend, binHistory, cycleSchedule, dropDraft, lastCounts, repeatBins, resultsCsv, runSchedule, saveCycleSchedule, scheduleDraft, scheduledBins, sendWeekly, walkSheet, weeklySummary } from '../routes/cycle-more.js';
 import { allowed } from '../routes/access.js';
 import { audit } from '../routes/admin-ops.js';
 import { db, getSession } from '../db.js';
@@ -138,14 +138,8 @@ export async function cycleRoutes(c) {
       for (const x of r.rows) if (x.difference) x.adjustment = st.get(x.pallet) || '';
     }
     if (!m[3]) return sendJson(req, res, 200, r);
-    const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Counted at'];
-    const out = r.rows.map((x) => ({ Bin: x.bin, Pallet: x.pallet, 'Counted qty': x.qty ?? '', Item: x.item, Description: x.description, UOM: x.uom,
-      'Report qty': x.expected ?? '', 'Report bin': x.expectedBin, Difference: x.difference ?? '', Note: x.note || '', 'Counted by': x.countedBy, 'Counted at': x.at || '' }));
-    // a bin on the list nobody has counted yet is in the file too, so the file is the whole list
-    const seen = new Set(r.rows.map((x) => x.bin));
-    for (const b of r.bins) if (!seen.has(b.bin)) out.push({ Bin: b.bin, Pallet: '', 'Counted qty': '', Note: b.status === 'done' ? 'Bin done with nothing recorded' : 'Not counted yet', 'Counted by': '', 'Counted at': '' });
-    const file = `cycle-count-${String(r.batch.name).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')}.csv`;
-    return sendCsv(req, res, file, toCsv(out, cols));
+    const { file, csv } = resultsCsv(m[1], m[2], r);
+    return sendCsv(req, res, file, csv);
   }
   // a list that is out already: its name, who it is for, bins on and off
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'POST') {

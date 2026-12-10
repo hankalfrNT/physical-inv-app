@@ -2,6 +2,7 @@ import { db, getSession } from '../db.js';
 import { localDate, localHour, addDays } from '../util/localtime.js';
 import { listResults, createList, suggestBins } from './cycles.js';
 import { noticeCard, postToTeams, teamsConfig } from '../util/teams.js';
+import { toCsv } from '../util/csv.js';
 
 /*
  * What a cycle program does over a year of lists.
@@ -76,6 +77,24 @@ export function listVerdicts(sessionId, batchId) {
   if (finished) db.prepare('UPDATE cycle_batches SET verdicts = ? WHERE id = ?').run(JSON.stringify({ sig, hasReport: res.hasReport, v: [...verdicts] }), bid);
   return { hasReport: res.hasReport, verdicts, finished, kept: false };
 }
+
+/**
+ * One list's results as a file: every bin on it, counted or not. The office
+ * downloads it from Results, and Monday gets the same file on the list's item.
+ */
+export function resultsCsv(sessionId, batchId, r = listResults(sessionId, batchId)) {
+  const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Counted at'];
+  const out = r.rows.map((x) => ({ Bin: x.bin, Pallet: x.pallet, 'Counted qty': x.qty ?? '', Item: x.item, Description: x.description, UOM: x.uom,
+    'Report qty': x.expected ?? '', 'Report bin': x.expectedBin, Difference: x.difference ?? '', Note: x.note || '', 'Counted by': x.countedBy, 'Counted at': x.at || '' }));
+  // a bin on the list nobody has counted yet is in the file too, so the file is the whole list
+  const seen = new Set(r.rows.map((x) => x.bin));
+  for (const b of r.bins) if (!seen.has(b.bin)) out.push({ Bin: b.bin, Pallet: '', 'Counted qty': '', Note: b.status === 'done' ? 'Bin done with nothing recorded' : 'Not counted yet', 'Counted by': '', 'Counted at': '' });
+  const file = `cycle-count-${String(r.batch.name).replace(/[^A-Za-z0-9-]+/g, '-').replace(/^-|-$/g, '')}.csv`;
+  return { file, csv: toCsv(out, cols) };
+}
+
+export const pctOf = (clean, done) => pct(clean, done);
+export { hasReportOn };
 
 const hasReportOn = (id) => db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(id).n > 0;
 const listsOf = (id, limit) => db.prepare(

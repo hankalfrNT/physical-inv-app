@@ -8,6 +8,7 @@ import { makeTicket, ticketCookie } from '../routes/pallet-proxy.js';
 import { palletSystem, probePalletSystem, savePalletSystem } from '../routes/pallet-system.js';
 import { toCsv } from '../util/csv.js';
 import { sendJson, sendCsv, readBody, readJson, httpError } from './respond.js';
+import { mondayNudge } from '../routes/monday.js';
 
 /*
  * The warehouse jobs that are not a count: Not in Location (the pallets the
@@ -24,11 +25,13 @@ export async function warehouseRoutes(c) {
   if (p === '/api/admin/missing' && method === 'POST') {
     const out = addMissing(await readJson(req));
     audit(actor, 'added a pallet to Not in Location', '', null);
+    mondayNudge();
     return sendJson(req, res, 200, out);
   }
   if (p === '/api/admin/missing/import' && method === 'POST') {
     const out = importMissing(await readBody(req), { label: url.searchParams.get('name') || '' });
     audit(actor, 'uploaded a Not in Location list', `${out.added} added, ${out.updated} updated (${out.batch})`);
+    mondayNudge();
     return sendJson(req, res, 200, out);
   }
   if (p === '/api/admin/missing.csv' && method === 'GET') {
@@ -44,12 +47,14 @@ export async function warehouseRoutes(c) {
     const body = await readJson(req);
     const r = foundByHand(m[1], { bin: body.bin, by: actor });
     audit(actor, 'marked a Not in Location pallet found', `${r.pallet_id}${r.found_bin ? ' in ' + r.found_bin : ''}`);
+    mondayNudge();
     return sendJson(req, res, 200, r);
   }
   if ((m = p.match(/^\/api\/admin\/missing\/(\d+)\/close$/)) && method === 'POST') {
     const body = await readJson(req);
     const r = closeMissing(m[1], { by: actor, outcome: body.outcome, reopen: !!body.reopen });
     audit(actor, body.reopen ? 'put a pallet back on Not in Location' : 'closed a Not in Location pallet', `${r.pallet_id}${r.outcome ? ': ' + r.outcome : ''}`);
+    mondayNudge();
     return sendJson(req, res, 200, r);
   }
   if ((m = p.match(/^\/api\/admin\/missing\/(\d+)$/)) && method === 'DELETE') {
@@ -98,7 +103,7 @@ export async function warehouseRoutes(c) {
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/moves\/(\d+)\/(done|skip)$/)) && method === 'POST') {
     const body = await readJson(req);
     const out = finishMove(m[1], m[2], { team: 'desk', deviceId: actor, actualBin: body.actualBin, status: m[3] === 'skip' ? 'skipped' : 'done', reason: body.reason });
-    if (!out.already && out.move.status === 'done') markFound(out.move.pallet_id, { bin: out.move.actual_bin, team: 'desk', device: actor, sessionId: m[1], how: 'moved', owner: (getSession(m[1]) || {}).practice_owner || null });
+    if (!out.already && out.move.status === 'done' && markFound(out.move.pallet_id, { bin: out.move.actual_bin, team: 'desk', device: actor, sessionId: m[1], how: 'moved', owner: (getSession(m[1]) || {}).practice_owner || null })) mondayNudge();
     audit(actor, m[3] === 'skip' ? 'skipped a move from the desk' : 'finished a move from the desk', `${out.move.pallet_id} ${out.move.from_bin} → ${out.move.actual_bin || out.move.to_bin}`, m[1]);
     return sendJson(req, res, 200, out);
   }

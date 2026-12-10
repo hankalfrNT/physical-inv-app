@@ -198,6 +198,18 @@
           ],
         },
         {
+          title: 'Connect the Monday.com boards (optional)',
+          do: 'Settings → Connections → Monday.com boards. Paste an API token (Monday: your picture → Developers → My access tokens) and press Save and check. Then for each job - Employees, Count results, Daily crew plan, Bins to check, Fix list & SOS, Missing pallets - paste its board address, press Load columns (or Add the missing columns), tick On and Save.',
+          where: S('/settings', 'erp', 'Settings → Connections'),
+          watch: [
+            { see: 'A job says "the last run did not go through"', means: 'Monday was down, the token was replaced, or a column was deleted on the board.', fix: 'Down: it catches up by itself. Token: paste the new one and Save and check. Column: Load columns again and pick it.' },
+            { see: 'Employees Preview wants to take somebody off', means: 'They were brought in from the board and are no longer on it.', fix: 'Nothing goes until Apply. Put them back on the board, or untick Also take off people removed from the board.' },
+          ],
+          ask: [
+            { q: 'Does Monday being down stop a count?', a: 'No. Nothing on the floor waits for Monday; what did not go out goes the next minute it can.' },
+          ],
+        },
+        {
           title: 'Set what Report a problem offers',
           do: 'Settings → Scanners → What the scanners offer → Report a problem. One box per kind of problem the gun offers, each with its reasons and what the counter must scan before it is sent: the bin (racking, a blocked bay), the pallet, the pallet or the bin (a leaning or tipped pallet whose own label is out of reach), or nothing (a light out). Add your own kinds and reasons, take any off, Save. Restore the shipped list puts the five shipped kinds back.',
           where: S('/settings', 'gun', 'Settings → Scanners'),

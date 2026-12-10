@@ -37,7 +37,7 @@ person's department and jacket, bibs and boot sizes, with the totals to order fr
 
 *Add employees: one at a time on the bottom row, or the whole list from a file above it.*
 
-1. **Clock in number** — the number on their badge. Required.
+1. **Clock in Number** — required.
 2. **Name** — required.
 3. **Department** — optional (*Warehouse*, *Production*, *Freezer*…); **Shift** — 1st or 2nd,
    optional. It shows as a chip on the person's card and a column in the list.
@@ -82,7 +82,7 @@ The columns are matched by name, in any order:
 
 | Column | Also read as |
 |---|---|
-| **Clock In Number** (required) | Badge, Employee ID, Emp ID, Employee number |
+| **Clock In Number** (required) | Employee ID, Emp ID, Employee number, Employee # |
 | Name | Employee name, Full name |
 | Department | Dept, Area |
 | Shift | Shift no — 1 or 2, however it is written (*1st*, *first*, *day*; *2nd*, *second*, *night*) |
@@ -97,7 +97,7 @@ The columns are matched by name, in any order:
   a wide boot keeps its **W**. A file with **no size columns leaves the sizes already entered**.
 - **⬇ Sample CSV** downloads a file in the right shape. **Export current list** downloads the
   crew list as it stands, sizes included.
-- **⬇ Badge labels (Avery 5960, Word)** prints a label for each active person: their name, their
+- **⬇ Clock in Number labels (Avery 5960, Word)** prints a label for each active person: their name, their
   clock-in number, and the number as a barcode the scanner's sign-on screen reads. Pick everyone or
   one shift, and 1, 2 or 3 of each person side by side (3, a full row, unless you pick fewer). It fits Avery 5960, 5160 and 8160 — print at
   **Actual size**, not "Fit to page".
@@ -188,7 +188,7 @@ Under **Settings → Logins & access**, a login's *May use* list has ticks for e
 | You see | What it means | What to do |
 |---|---|---|
 | Gun: *Not signed on — see a supervisor* (*E9999 is not on the crew list*) | That clock-in number is not on the crew list | **Add employee** with that number; they sign on again |
-| *E1043 is already Marcus Obi on the crew list* | The number is someone else's | **Edit** that person, or check the badge |
+| *E1043 is already Marcus Obi on the crew list* | The number is someone else's | **Edit** that person, or check the Clock in Number |
 | A size is not in the pick-list | It came in on an upload written another way (*L TALL*, *11W*) | It is kept and shown as written; pick a listed size to change it |
 | Sizes vanished after an upload | They did not — a file with no size columns leaves them alone. Check the file had sizes in the wrong column | Re-upload with *Jacket*, *Bibs*, *Boots* headings |
 | *Not on the crew list yet* on a team card | A name on the team sheet with no clock-in number on the list | Add them under Employees, then upload the team sheet again |

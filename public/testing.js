@@ -661,11 +661,11 @@
   /* ---- classroom training: the count for a class with real scanners (admins) ---- */
   function drawTraining(t) {
     const el = $('trainStatus');
-    if (!t.session) { el.textContent = `No training count yet. Set up makes one with ${t.wall.bins} racks, ${t.wall.pallets} pallet labels, ${t.wall.teams} teams and ${t.wall.trainees} badges on the wall.`; $('lnkTrainDash').hidden = true; return; }
+    if (!t.session) { el.textContent = `No training count yet. Set up makes one with ${t.wall.bins} racks, ${t.wall.pallets} pallet labels, ${t.wall.teams} teams and ${t.wall.trainees} Clock in Numbers on the wall.`; $('lnkTrainDash').hidden = true; return; }
     el.innerHTML = '';
     const b = document.createElement('b'); b.textContent = `#${t.session.id} ${t.session.name}`;
     el.append(b, document.createTextNode(` · ${t.session.trial ? 'a trial run on the scanners' : 'not marked as a trial'}${t.session.showOnGuns ? ', offered to the scanners' : ', hidden from the scanners'} · ${t.loaded.bins} bins, ${t.loaded.pallets} pallets, ${t.loaded.teams} teams, ${t.loaded.trainees} trainees · counted so far: ${t.counted.lines} lines in ${t.counted.bins} bins, ${t.counted.signons} sign-ons, ${t.counted.recounts} second counts open`));
-    if (t.cycle) el.append(document.createElement('br'), document.createTextNode(`Cycle count practice: #${t.cycle.id} ${t.cycle.name} · ${t.cycle.bins} bins on the list, ${t.cycle.done} done${t.cycle.lines ? `, ${t.cycle.lines} lines` : ''} — on the scanner tap Cycle count, then one badge.`));
+    if (t.cycle) el.append(document.createElement('br'), document.createTextNode(`Cycle count practice: #${t.cycle.id} ${t.cycle.name} · ${t.cycle.bins} bins on the list, ${t.cycle.done} done${t.cycle.lines ? `, ${t.cycle.lines} lines` : ''} — on the scanner tap Cycle count, then one Clock in Number.`));
     $('lnkTrainDash').hidden = false;
   }
   async function refreshTraining() {
@@ -716,7 +716,7 @@
     try { const t = await api.post(path, {}); drawTraining(t.session === undefined ? await api.json('/api/admin/training') : t); msg($('trainMsg'), 'ok', done(t)); }
     catch (err) { msg($('trainMsg'), 'err', err.message); }
   };
-  $('btnTrainSetup').onclick = () => trainAct('/api/admin/training', '', (t) => `Training count ready: #${t.session.id}. Print the wall, hang it, and sign a scanner on with a team card and badges from it.`);
+  $('btnTrainSetup').onclick = () => trainAct('/api/admin/training', '', (t) => `Training count ready: #${t.session.id}. Print the wall, hang it, and sign a scanner on with a team card and Clock in Numbers from it.`);
   $('btnTrainReset').onclick = () => trainAct('/api/admin/training/reset', 'Clear everything the class counted on the training count, and put the aisles back?', (t) => `Cleared: ${t.cleared.lines} lines, ${t.cleared.signons} sign-ons, ${t.cleared.secondCounts} second counts. Ready for the next class.`);
   $('btnTrainRemove').onclick = () => trainAct('/api/admin/training/remove', 'Remove the training count, its three teams and eight trainees? The wall labels no longer scan into anything until it is set up again.', () => 'The training count is gone.');
   const trainPrint = (path) => window.open(`${path}${path.includes('?') ? '&' : '?'}t=${encodeURIComponent(api.token)}`, '_blank');
@@ -1027,7 +1027,7 @@
     if (g.screen === 'scrSignon') {
       if (g.job && g.job !== 'full') return { key: 'full:pick', target: GUN(), step: 'Step 1 · sign on', pos: 'left', text: 'On the gun, tap <b>Full count</b> at the top of the sign-on screen.' };
       if (!g.team) return { key: 'team', target: $('teamVals').querySelector('.scan'), step: 'Step 1 · sign on', text: 'Click <b>99</b>. Every click on this sheet is a <b>scan</b> — it types into the gun as if you had pulled the trigger.' };
-      if (!g.crew.trim()) return { key: 'crew', target: $('crewVals').querySelector('.scan'), step: 'Step 1 · sign on', text: 'Now a clock-in number. Click <b>T1001</b> — that scans a badge in.' };
+      if (!g.crew.trim()) return { key: 'crew', target: $('crewVals').querySelector('.scan'), step: 'Step 1 · sign on', text: 'Now a clock-in number. Click <b>T1001</b> — that scans a Clock in Number in.' };
       return { key: 'start', target: $('gunFrame').closest('.gun'), step: 'Step 1 · sign on', text: 'Now on the gun itself: tap <b>Sign on &amp; load list</b>.', pos: 'left' };
     }
     if (g.screen === 'scrAssign') return { key: 'count', target: $('gunFrame').closest('.gun'), step: 'Step 2', text: 'This is the team\'s aisle. Tap <b>Start counting</b> on the gun.', pos: 'left' };

@@ -371,7 +371,7 @@ await page.evaluate(() => window.appApi.showSub('erp'));
 await page.waitForSelector('#mondayCard #mon-employees-board');
 await page.fill('#mon-employees-board', 'https://natures-touch-squad.monday.com/boards/1010');
 await page.click(`${sec} button:text("Load columns")`);
-await page.waitForFunction(() => document.querySelector('#mon-employees-col-shift option[value="color_shift"]'));
+await page.waitForFunction(() => [...document.querySelectorAll('#mon-employees-col-shift option')].some((o) => /\(status\)/.test(o.textContent)));
 const shiftOpts = await page.$$eval('#mon-employees-col-shift option', (o) => o.map((x) => x.textContent));
 check('The Shift drop-down offers a Shift kept as a status column, and has it chosen',
   shiftOpts.some((t) => /^Shift \(status\)/.test(t)) && await page.$eval('#mon-employees-col-shift', (s) => s.value) === 'color_shift', shiftOpts.join(' | '));

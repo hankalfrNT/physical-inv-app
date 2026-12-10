@@ -29,7 +29,7 @@ unless the office raises a second count. Count as if the auditor were behind you
    scanner.
 2. Tap **Cycle count** at the top. If it is not offered, no list has been sent out, or the office
    has the job switched off for count day; ask.
-3. **Scan your clock-in number** (type it and press Enter if the badge will not scan). Just
+3. **Scan your clock-in number** (type it and press Enter if the barcode will not scan). Just
    you: a cycle count is one person with a gun, no team number.
 4. **Sign on & load list**. The gun downloads the bin list once and then works with or without
    signal.

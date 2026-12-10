@@ -724,7 +724,7 @@
         { method: 'POST', headers: { 'content-type': 'text/csv' }, body: await fileToCsv(file) });
       msg($('uploadMsg'), stats.unknownEquipment.length ? 'warn' : 'ok',
         `Imported ${stats.imported} of ${stats.rows} rows from ${file.name}`,
-        (stats.skipped ? `${stats.skipped} row(s) had no badge. ` : '') +
+        (stats.skipped ? `${stats.skipped} row(s) had no Clock in Number. ` : '') +
         (stats.unknownEquipment.length ? `Equipment not recognized, so ignored: ${stats.unknownEquipment.join(', ')}. Add it under the level rules if it should count.` : ''));
       $('fFile').value = '';
       await refresh();
@@ -768,7 +768,7 @@
   };
   $('btnBadgeLabels').onclick = () => {
     const shift = $('fBadgeShift').value;
-    api.download(`/api/admin/people/export/badge-labels.docx?per=${$('fBadgePer').value}${shift ? '&shift=' + shift : ''}`, `badge-labels-avery-5960${shift ? '-shift-' + shift : ''}.docx`)
+    api.download(`/api/admin/people/export/badge-labels.docx?per=${$('fBadgePer').value}${shift ? '&shift=' + shift : ''}`, `clock-in-number-labels-avery-5960${shift ? '-shift-' + shift : ''}.docx`)
       .catch((err) => msg($('badgeMsg'), 'err', 'No labels', err.message));
   };
 

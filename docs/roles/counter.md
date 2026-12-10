@@ -103,7 +103,7 @@ it first. Count the bin fully: the gun moves on once every pallet expected there
 
 ## 8 — The other jobs: cycle count, Front2Back, Not in Location
 
-All three: your badge alone at sign-on.
+All three: your Clock in Number alone at sign-on.
 
 - **Cycle count**: **My list** → **Start counting the list**. Every pallet in each bin, then
   **Bin done — nothing more here**. Each bin you count is *the* count.
@@ -141,7 +141,7 @@ cradle.
 |---|---|---|
 | *Offline and no list cached for this session* | It has never downloaded this count | Into Wi-Fi once, sign on again |
 | *this scanner is no longer authorized* | Its link was reset | A supervisor opens its new link on it |
-| *Add at least one clock in number* | Sign on with no badge | Scan a badge |
+| *Add at least one clock in number* | Sign on with no Clock in Number | Scan a Clock in Number |
 | *Not signed on — see a supervisor* | Your clock-in number is not on the crew list | See a supervisor; they add you and you sign on again |
 | *Team N is counting aisle X* | Another team holds that racking | Wait, or ask |
 | *That bin was taken by another team* | Two teams reached one bin | Move on; the gun shows the next |

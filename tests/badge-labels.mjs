@@ -48,7 +48,7 @@ await post('/api/admin/people/employees', { badge: 'BL104', name: 'Left Already'
 let r = await fetch(`${BASE}/api/admin/people/export/badge-labels.docx?per=3&shift=1`, { headers: A });
 let body = Buffer.from(await r.arrayBuffer());
 let doc = await unzipText(body);
-check('Teams & crew: a Word file of badge labels', r.status === 200 && body.subarray(0, 2).toString() === 'PK' && /badge-labels-avery-5960-shift-1\.docx/.test(r.headers.get('content-disposition') || ''), `${r.status} ${r.headers.get('content-disposition')}`);
+check('Teams & crew: a Word file of badge labels', r.status === 200 && body.subarray(0, 2).toString() === 'PK' && /clock-in-number-labels-avery-5960-shift-1\.docx/.test(r.headers.get('content-disposition') || ''), `${r.status} ${r.headers.get('content-disposition')}`);
 check('…one shift: its active people only, three of each', (doc.match(/Ana Lima<\/w:t>/g) || []).length === 3 && (doc.match(/Cy Dunn<\/w:t>/g) || []).length === 3 && !/Ben Cole|Left Already/.test(doc));
 r = await fetch(`${BASE}/api/admin/people/export/badge-labels.docx?shift=2`, { headers: A });
 doc = await unzipText(Buffer.from(await r.arrayBuffer()));
@@ -85,7 +85,7 @@ await page.goto(`${BASE}/teams`);
 await signIn(page); await page.waitForTimeout(600);
 await page.selectOption('#fBadgeShift', '2'); await page.selectOption('#fBadgePer', '2');
 const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), page.click('#btnBadgeLabels')]);
-check('The button downloads the labels for the shift chosen', dl && dl.suggestedFilename() === 'badge-labels-avery-5960-shift-2.docx', dl ? dl.suggestedFilename() : 'no download');
+check('The button downloads the labels for the shift chosen', dl && dl.suggestedFilename() === 'clock-in-number-labels-avery-5960-shift-2.docx', dl ? dl.suggestedFilename() : 'no download');
 const [pop] = await Promise.all([page.waitForEvent('popup', { timeout: 10000 }).catch(() => null), page.click('#btnGearLabels')]);
 if (pop) await pop.waitForLoadState().catch(() => {});
 check('Gear box labels (4×6) opens the labels to print', pop && (await pop.$$('section.label')).length >= 2, pop ? pop.url().replace(/t=[^&]+/, 't=…') : 'no window');

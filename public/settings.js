@@ -2869,7 +2869,7 @@
   const monCols = {};       // job -> the board's columns, once loaded
   let monUsers = null;
   const MON_EXTRA = {
-    employees: 'The item name is the person\'s name. The Badge column is their clock-in number - a person without one is skipped.',
+    employees: 'The item name is the person\'s name. The Clock in Number column (or Employee #) is their number - a person without one is skipped, and anyone marked Termed is left out.',
     results: 'One item for each full count closed and each cycle list finished from now on, with the totals in its update and the differences file attached.',
     plan: 'A group for each day ("Crew plan 2026-12-10"), one item per person. Sent again the same day, the day\'s group is replaced.',
     tasks: 'Bins go in the Bins column, typed or pasted - spaces, commas or one a line. The item\'s name names the list.',

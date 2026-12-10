@@ -58,7 +58,7 @@ off here.
 than the floor. **Mark moved** when it is booked; **Skip** with a reason. The frame is the size
 of a Zebra's screen; **Full width** opens it out and the choice is kept on that computer.
 
-**On the gun** (*Front2Back* at sign-on, badge only):
+**On the gun** (*Front2Back* at sign-on, Clock in Number only):
 
 1. **Pick the aisle**; each shows how many pallets are waiting.
 2. The desk opens on the first pallet: the pallet, **from** and **to**, **‹ ›** through the
@@ -82,7 +82,7 @@ tied to a count; it carries over until a pallet turns up or is closed.
 - **Upload** a list (CSV or Excel: *Pallet, Item, Description, Qty, Lot, Last known location,
   Note*) or **Add** one by hand. A re-upload keeps what it already knew and updates the rest.
 - The app watches: **the moment any scanner scans one of these pallets**, on any count or
-  move, it is marked **found** with the bin, the team or badge, the scanner and the time, and
+  move, it is marked **found** with the bin, the team or Clock in Number, the scanner and the time, and
   the counter is told on the gun.
 - **Found in…** marks one found by hand; **Close** writes one off with what happened
   (written off, shipped, never existed); **Back on the list** reopens either.
@@ -96,7 +96,7 @@ it is and where it was last seen, **‹ ›** through the list, the pallet syste
 Type the bin and press **Found** when it turns up; **Close** writes one off. **Full width**
 opens the frame out.
 
-**On the gun** (*Not in Location* at sign-on, badge only), offered while the list has anything
+**On the gun** (*Not in Location* at sign-on, Clock in Number only), offered while the list has anything
 on it:
 
 1. **Pick the aisle** the pallets were last seen in; pallets with no known location are their
@@ -104,7 +104,7 @@ on it:
 2. The desk opens on the first pallet: the id, *last seen in* its bin, the description, item
    and quantity, **‹ ›** through the aisle, and the pallet system framed under it. Nothing is
    scanned in the app; the pallet is booked in that screen.
-3. Found it: tap **Found — next**. The office is told at once: badge, scanner, time; the bin it
+3. Found it: tap **Found — next**. The office is told at once: Clock in Number, scanner, time; the bin it
    is booked into is in the pallet system. **›** leaves one; **Aisles** goes back.
 4. A find with no signal is kept on the gun and sent with the next signal.
 
@@ -120,7 +120,7 @@ of bins is all a cycle count needs. Whenever bins need counting:
    themselves; a bin already waiting on another list is left there and the page says so. A
    second send the same day joins that day's list: one list a day. **Edit** on a list renames
    it, changes who it is for, and puts bins on or takes them off (a counted bin stays).
-2. Counters sign on to the gun with **Cycle count** and their badge alone, **Start counting
+2. Counters sign on to the gun with **Cycle count** and their Clock in Number alone, **Start counting
    the list**, and for each bin: scan the bin, scan every pallet in it with its quantity,
    **Next bin**. Any pallet ID is taken; the gun never shows what is expected there.
 3. **Still open** shows the bins sent out and not yet counted.

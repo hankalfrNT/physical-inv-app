@@ -173,7 +173,7 @@ clears for the next person.
 
 | Column | What goes in it | Needed |
 |---|---|---|
-| **Clock in number** | The number on their badge (also read as *badge*, *employee id*) | Yes |
+| **Clock in number** | Their Clock in Number (also read as *employee id*) | Yes |
 | **Name** | Their name | |
 | **Department** | Warehouse, Production … | |
 | **Shift** | 1 or 2 (*1st*, *first*, *day* and *2nd*, *second*, *night* all work) | |

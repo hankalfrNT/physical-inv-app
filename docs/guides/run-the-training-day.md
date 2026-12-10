@@ -26,7 +26,7 @@ only difference from count day is the name on it: **Training count — not real 
 |---|---|
 | The film, English and Spanish | `docs/training/scanner-training-full-en.mp4` and `-es.mp4`, 1080p, about ten minutes each |
 | The slide deck, English and Spanish | `docs/training/scanner-training-full-en.pptx` and `-es.pptx`, narration in the speaker notes |
-| The wall: 18 rack labels, 18 pallet labels, 3 team cards, 8 badges | **Testing Suite → Classroom training → 🖨 Print the wall** |
+| The wall: 18 rack labels, 18 pallet labels, 3 team cards, 8 Clock in Numbers | **Testing Suite → Classroom training → 🖨 Print the wall** |
 | The trainer's key | the last pages of the same print: every spot, what the report says, what hangs there, the lesson |
 | Pocket cards, four to a page | **🖨 Pocket cards · English** and **🖨 Tarjetas · Español** — one per person, laminated if you can. Paste the team numbers into the box above the buttons, one line per person, and each card gets that person's **team card** (QR and barcode) on the back |
 | On the scanner | **User guide → On the scanner**: one page for each thing that is different on a full count — two labels, no label, a rack label that will not scan, empty bins, a pallet not on the list and the rest. Print the booklet for the break room and the leads |
@@ -47,12 +47,12 @@ will do cycle counts, not for count day.
 1. **Testing Suite** in the sidebar, as an admin. Under **Classroom training** press **Set up
    the training count**. It makes the count — 18 bins in two short aisles, T01 and T02, with 17
    pallets on its inventory report — plus three training teams (S1-DS01, S1-DS02, S2-DS01) and
-   eight trainee badges (TRN-01 to TRN-08), and plans T01 for S1-DS01 and T02 for S1-DS02. It is
+   eight trainee Clock in Numbers (TRN-01 to TRN-08), and plans T01 for S1-DS01 and T02 for S1-DS02. It is
    a trial run: nothing on it ever reaches the ERP file, and the scanners see it as **Training
    count — not real stock**. It also makes **Training cycle count — not real stock**: the same
    wall, with a list of six bins for practising cycle counts (section 5a).
 2. **🖨 Print the wall (big labels)**. One label per page: rack labels first, then pallet labels,
-   then the team cards and badges, then the trainer's key. **🖨 Small labels** puts two to a page
+   then the team cards and Clock in Numbers, then the trainer's key. **🖨 Small labels** puts two to a page
    for a table-top version.
 3. **🖨 Pocket cards**, English and Spanish, one card per person. For the real teams, paste the
    team numbers into the box on the card first — one line per person, so a team of three is three
@@ -61,7 +61,7 @@ will do cycle counts, not for count day.
    on the back of their pocket card. Cut along the lines.
 4. Open the Dashboard with the training count picked at the top and check **Team plan** shows
    S1-DS01 counting T01 and S1-DS02 counting T02. Nothing else to set.
-5. Sign one scanner on yourself — team card S1-DS01, badge TRN-01 — and scan the first two spots
+5. Sign one scanner on yourself — team card S1-DS01, Clock in Number TRN-01 — and scan the first two spots
    of the wall, so you have seen it work on this network. Then **Reset for the next class** so
    the class starts clean.
 
@@ -91,7 +91,7 @@ each. Left to right:
 | T02A005 | TRN-2006 · 44 | TRN-2006 | Plain, and the place to press SOS once |
 | T02A006 | TRN-2007 · 36 | TRN-2007 | The last spot; Sign off, next trainee signs on |
 
-Level B of T01 hangs above level A. The team cards and badges go on a table by the door, where the
+Level B of T01 hangs above level A. The team cards and Clock in Numbers go on a table by the door, where the
 class signs on.
 
 ## 4 — The session, minute by minute
@@ -104,11 +104,11 @@ About two hours for a group of eight; split a bigger group into two wall session
 | 0:05 | The film, in the room's language, on the big screen | 10 min |
 | 0:15 | The deck, scanners in hand, trainer at the front. Stop on every *tip* box | 25 min |
 | 0:40 | Hand out the pocket cards. Read the five rules out loud | 5 min |
-| 0:45 | **The wall, team one**: S1-DS01 signs on with its card and three badges and counts T01. The rest of the class watches the Dashboard on the big screen | 25 min |
+| 0:45 | **The wall, team one**: S1-DS01 signs on with its card and three Clock in Numbers and counts T01. The rest of the class watches the Dashboard on the big screen | 25 min |
 | 1:10 | **The wall, team two**: S1-DS02 counts T02. Team one watches the second counts appear | 15 min |
 | 1:25 | The second counts: S2-DS01 signs on and walks the second counts raised by the two short counts | 10 min |
 | 1:35 | The office screen: the Pallet report with the class's own mistakes on it, in words. Then the quiz, ten questions, and its answers together | 15 min |
-| 1:45 | Questions; everybody signs on once with their own badge; sign off; scanners on the chargers | 15 min |
+| 1:45 | Questions; everybody signs on once with their own Clock in Number; sign off; scanners on the chargers | 15 min |
 | +0:20 | **Cycle counts**, for the people who will do them: one trainee at a time works the six-bin list (section 5a) | 20 min |
 
 Let a different person hold the scanner at every spot. The person scanning reads the top line of
@@ -119,7 +119,7 @@ the screen out loud before they do anything: that habit is most of the training.
 Stand beside the wall with the trainer's key. At each spot, say what the scanner will do before
 the trainee does it.
 
-**Sign on.** Team card S1-DS01 into *Team number*, then each badge. Each name shows. **Sign on &
+**Sign on.** Team card S1-DS01 into *Team number*, then each Clock in Number. Each name shows. **Sign on &
 load list**. The scanner says *Your aisle: T01, levels A–B*; **Start counting**. Point at **Next
 bin: T01A001** on the gun.
 
@@ -160,7 +160,7 @@ done; it is the place to press **SOS — I need help** and pick a reason: on the
 **Alerts** flashes, a supervisor presses **I am on it**, and the scanner says who has seen it.
 T02A006: **Sign off this scanner**.
 
-**The second counts.** S2-DS01 signs on with its card and two badges. **My aisle** shows **Start
+**The second counts.** S2-DS01 signs on with its card and two Clock in Numbers. **My aisle** shows **Start
 second counts**: the two short counts from the wall. At each, count everything in the spot — rack,
 pallet, quantity — and the gun moves to the next one by itself once the pallet is counted. The second count agrees with the label, so
 the office sees the first count was wrong.
@@ -174,7 +174,7 @@ it at the back, under *Cycle count practice*. Play the cycle-count film first
 (`scanner-training-cycle-en.mp4` or `-es.mp4`).
 
 **Sign on.** At the top of the sign-on screen tap **Cycle count**, and pick the training cycle
-count. There is no team card on a cycle count: the person is the team, so **one badge** only —
+count. There is no team card on a cycle count: the person is the team, so **one Clock in Number** only —
 TRN-07, say. **Sign on & load list**, then **Start counting the list**. The banner says
 *CYCLE COUNT · bin T01A002*.
 
@@ -216,7 +216,7 @@ department. As each person finishes the wall, tick their box. The app keeps who 
 when, and the summary at the top counts the trained by shift, so at the end of the day you can see
 who still needs a session.
 
-- **On the wall** fills in by itself when a person's own badge signs on to the training count, as a
+- **On the wall** fills in by itself when a person's own Clock in Number signs on to the training count, as a
   hint; the tick is still yours to give.
 - **Not yet trained only**, the shift box and the search narrow the list for a big crew.
 - **🖨 Print the roster** is the clipboard version, a sheet per shift with a box to tick and a line
@@ -228,11 +228,11 @@ who still needs a session.
 - **Reset for the next class** clears every count, sign-on, second count and alert on the training
   count and puts the aisles back at the start. The wall stays as it is. Press it between groups
   and at the end of the day.
-- **Remove the training count** takes the count, its teams and its trainee badges away. Do this
-  before count day, so the training teams are not on the Crew board and TRN badges cannot sign on.
+- **Remove the training count** takes the count, its teams and its trainee Clock in Numbers away. Do this
+  before count day, so the training teams are not on the Crew board and TRN Clock in Numbers cannot sign on.
 - **Set up the training count** again next time: everything comes back the same, so the printed
   wall is still right.
-- On count day the real teams sign on with **their** team cards and badges. The pocket card is
+- On count day the real teams sign on with **their** team cards and Clock in Numbers. The pocket card is
   the same.
 
 ## 9 — Checklist
@@ -240,7 +240,7 @@ who still needs a session.
 - ☐ Training count set up; **Team plan** shows T01 and T02 planned
 - ☐ The training cycle count shows six bins on its list (the Classroom training card says so)
 - ☐ Wall printed and hung in the key's order; TRN-1005 under T01A006, TRN-9999 beside TRN-1007
-- ☐ Team cards and badges on the sign-on table
+- ☐ Team cards and Clock in Numbers on the sign-on table
 - ☐ Pocket cards cut, in both languages
 - ☐ Film and deck open on the big screen in the room's language; Dashboard in a second tab
 - ☐ Scanners charged, on Wi-Fi, at the sign-on screen; one spot scanned yourself the day before

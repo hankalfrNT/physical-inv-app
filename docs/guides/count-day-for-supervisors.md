@@ -11,7 +11,7 @@ and the button that answers it. Keep the Dashboard open with the count picked at
 - **Dashboard**, the count picked at the top. **Team plan** shows each team's first aisle as
   *counting now* or *next*; **Crew board** (top right of the Dashboard) goes on the floor TV.
 - Every scanner charged, on the Wi-Fi, at the sign-on screen. Each crew has its **team card** and
-  their **badges**.
+  their **Clock in Numbers**.
 - Settings → Count rules → **Guided by the plan, bin by bin** is on, and **Show on the scanners**.
 
 ## While the teams count

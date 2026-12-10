@@ -30,10 +30,10 @@ export const JOBS = {
     label: 'Employees',
     /* only read from the board, never written: a Shift kept as a status or a drop-down reads as well as text */
     reads: true,
-    cols: { badge: ['Badge', 'text'], dept: ['Department', 'text'], shift: ['Shift', 'text'] },
+    cols: { badge: ['Clock in Number', 'text'], dept: ['Department', 'text'], shift: ['Shift', 'text'] },
     /* what a crew board already calls these columns: matched as well as the title above */
     aliases: {
-      badge: ['Employee #', 'Employee number', 'Employee no', 'Employee ID', 'Clock in number', 'Clock-in number', 'Clock #', 'Badge #', 'Badge number', 'Clock number'],
+      badge: ['Employee #', 'Badge', 'Employee number', 'Employee no', 'Employee ID', 'Clock in number', 'Clock-in number', 'Clock #', 'Badge #', 'Badge number', 'Clock number'],
       dept: ['Dept', 'Department name', 'Area'],
       shift: ['Shift #', 'Work shift'],
     },

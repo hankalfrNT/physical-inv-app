@@ -88,7 +88,7 @@ export const WALL = [
   { bin: 'T02A005', report: [['TRN-2006', 'pine', 44, 'L2506']], wall: ['TRN-2006'],
     lesson: 'Already counted by the mistake at T02A004 — and the place to press SOS once, so the class sees the office answer on the scanner.' },
   { bin: 'T02A006', report: [['TRN-2007', 'cherry', 36, 'L2507']], wall: ['TRN-2007'],
-    lesson: 'The last spot. Then Sign off this scanner, and the next trainee signs on with their own badge.' },
+    lesson: 'The last spot. Then Sign off this scanner, and the next trainee signs on with their own Clock in Number.' },
 ];
 export const TEAMS = [
   { name: 'S1-DS01', shift: '1', notes: 'Training · 1st shift · aisle T01' },
@@ -112,7 +112,7 @@ export const CYCLE_LIST = [
   { bin: 'T01A007', lesson: 'TRN-1007 and TRN-9999: count both. TRN-9999 is not on the stock list, and a cycle count takes it without asking — the office sees it afterwards. Then Next bin.' },
   { bin: 'T01B001', lesson: 'The torn label: Label will not scan → I can read it — let me type it → TRN-1010 on the scanner’s keys. Then Next bin.' },
   { bin: 'T02A004', lesson: 'Scan the rack of T02A005 first, by mistake: the scanner refuses it — this cycle count is for T02A004. Then scan T02A004, count both pallets and tap Next bin.' },
-  { bin: 'T02A006', lesson: 'The last bin on the list. Count it and tap Next bin: the list is empty. Sign off this scanner, and the next trainee signs on with their own badge.' },
+  { bin: 'T02A006', lesson: 'The last bin on the list. Count it and tap Next bin: the list is empty. Sign off this scanner, and the next trainee signs on with their own Clock in Number.' },
 ];
 /** The pallets of the report: a label the class scans may be hanging under another rack than the report says. */
 export const palletsOnReport = () => WALL.flatMap((b) => b.report.map(([id, item, qty, lot]) => ({ id, item, qty, lot, bin: b.bin })));
@@ -378,25 +378,25 @@ export function wallLabels({ size = 'big', part = 'all' } = {}) {
     ${WALL.map((b) => `<tr><td><b>${esc(b.bin)}</b></td><td>${b.report.length ? b.report.map(([id, item, qty]) => `${esc(id)} · ${esc(itemOf(item)[1])} · ${qty}`).join('<br>') : '<i>empty (OPEN)</i>'}</td><td>${b.wall.length ? b.wall.map(esc).join('<br>') : '<i>nothing</i>'}</td><td>${esc(b.lesson)}</td></tr>`).join('')}
     </table>
     <h2>Cycle count practice — on the same wall</h2>
-    <div class="sub">A second training count, <b>${esc(CYCLE_NAME)}</b>, has a list of ${CYCLE_LIST.length} bins on this wall. On the scanner: tap <b>Cycle count</b> at the top of the sign-on screen, pick it, scan <b>one badge</b> — on a cycle count the person is the team — then <b>Sign on &amp; load list</b> and <b>Start counting the list</b>. Each bin is counted as it stands, then <b>Bin done</b>.</div>
+    <div class="sub">A second training count, <b>${esc(CYCLE_NAME)}</b>, has a list of ${CYCLE_LIST.length} bins on this wall. On the scanner: tap <b>Cycle count</b> at the top of the sign-on screen, pick it, scan <b>one Clock in Number</b> — on a cycle count the person is the team — then <b>Sign on &amp; load list</b> and <b>Start counting the list</b>. Each bin is counted as it stands, then <b>Bin done</b>.</div>
     <table class="key cycle"><tr><th>#</th><th>Bin</th><th>On the wall</th><th>The lesson</th></tr>
     ${CYCLE_LIST.map((c, i) => { const w = WALL.find((b) => b.bin === c.bin); return `<tr><td>${i + 1}</td><td><b>${esc(c.bin)}</b></td><td>${w && w.wall.length ? w.wall.map(esc).join('<br>') : '<i>nothing</i>'}</td><td>${esc(c.lesson)}</td></tr>`; }).join('')}
     </table>
-    <h2>Teams and badges</h2>
-    <table class="key"><tr><th>Team</th><th>Shift</th><th>Plan</th><th>Badges</th></tr>
+    <h2>Teams and Clock in Numbers</h2>
+    <table class="key"><tr><th>Team</th><th>Shift</th><th>Plan</th><th>Clock in Numbers</th></tr>
     ${TEAMS.map((t) => `<tr><td><b>${esc(t.name)}</b></td><td>${t.shift === '1' ? '1st' : '2nd'}</td><td>${esc(t.name === 'S1-DS01' ? 'T01, levels A–B' : t.name === 'S1-DS02' ? 'T02, level A' : 'T01 then T02, after the day teams')}</td><td>${TRAINEES.filter((x) => x[2] === t.name).map(([b, n]) => `${esc(b)} ${esc(n)}`).join('<br>')}</td></tr>`).join('')}
     </table>
     <div class="sub" style="margin-top:8px">Every code is Code 128, as the racking is. Scan from arm's length on the big labels. The scanners see the count as a <b>trial run</b>; Testing Suite → Classroom training → <b>Reset for the next class</b> clears it.</div>`;
   const section = (title, cards) => cards.length ? `<h2>${esc(title)}</h2><div class="grid">${cards.join('')}</div>` : '';
   const parts = {
-    all: section('Rack labels', rackCards) + `<div class="page"></div>` + section('Pallet labels', palletCards) + `<div class="page"></div>` + section('Team cards', teamCards) + section('Badges', badgeCards) + `<div class="page"></div>` + key,
-    racks: section('Rack labels', rackCards), pallets: section('Pallet labels', palletCards), teams: section('Team cards', teamCards) + section('Badges', badgeCards), key,
+    all: section('Rack labels', rackCards) + `<div class="page"></div>` + section('Pallet labels', palletCards) + `<div class="page"></div>` + section('Team cards', teamCards) + section('Clock in Numbers', badgeCards) + `<div class="page"></div>` + key,
+    racks: section('Rack labels', rackCards), pallets: section('Pallet labels', palletCards), teams: section('Team cards', teamCards) + section('Clock in Numbers', badgeCards), key,
   };
   const total = rackCards.length + palletCards.length + teamCards.length + badgeCards.length;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Training wall — labels</title><style>${STYLE}</style></head>
 <body class="${big ? 'big' : 'small'}">
 <h1>Training wall — the warehouse on paper</h1>
-<div class="sub">${rackCards.length} rack labels · ${palletCards.length} pallet labels · ${teamCards.length} team cards · ${badgeCards.length} badges · ${total} codes · printed ${esc(localDate())} · ${big ? 'big: one per page, scan from arm\'s length' : 'small: two per page, for a desk'}</div>
+<div class="sub">${rackCards.length} rack labels · ${palletCards.length} pallet labels · ${teamCards.length} team cards · ${badgeCards.length} Clock in Numbers · ${total} codes · printed ${esc(localDate())} · ${big ? 'big: one per page, scan from arm\'s length' : 'small: two per page, for a desk'}</div>
 <button class="noprint" onclick="window.print()">Print</button>
 ${parts[part] || parts.all}
 </body></html>`;
@@ -406,14 +406,14 @@ ${parts[part] || parts.all}
 const CARD = {
   en: {
     title: 'The scanner, on one card', steps: ['Scan the RACK label', 'Scan the PALLET label', 'Count. Type the QUANTITY', 'A comment if one fits — or wait'],
-    signon: 'Sign on: scan the team card, then every badge, then Sign on & load list.',
+    signon: 'Sign on: scan the team card, then every Clock in Number, then Sign on & load list.',
     rules: ['Count what is really there — never the report.', 'Every pallet in the spot, every spot in your aisle.', 'Nothing in the spot: Bin is EMPTY.', 'Wrong entry: Back. Wrong line saved: History → Void.', 'Finished the aisle? Tell your supervisor.'],
     buttons: [['Bin is EMPTY', 'nothing in the spot'], ['This pallet has more than one label', 'one skid, two labels'], ['Label will not scan', 'type it, or count it with no label'], ['Report a problem', 'damage, a blocked spot'], ['SOS — I need help', 'now, not later'], ['Start second counts', 'spots to count again'], ['Sign off this scanner', 'break or end of shift']],
     offline: 'OFFLINE at the top? Keep counting. Lines send themselves when the signal is back.',
   },
   es: {
     title: 'El escáner, en una tarjeta', steps: ['Escanea la etiqueta del RACK', 'Escanea la etiqueta de la TARIMA', 'Cuenta. Escribe la CANTIDAD', 'Un comentario si aplica — o espera'],
-    signon: 'Entrar: escanea la tarjeta del equipo, luego cada gafete, luego Entrar y cargar lista.',
+    signon: 'Entrar: escanea la tarjeta del equipo, luego cada número de reloj, luego Entrar y cargar lista.',
     rules: ['Cuenta lo que de verdad hay — nunca el reporte.', 'Cada tarima del lugar, cada lugar de tu pasillo.', 'Nada en el lugar: Ubicación VACÍA.', 'Entrada mal: Atrás. Línea guardada mal: Historial → Anular.', '¿Terminaste el pasillo? Avisa a tu supervisor.'],
     buttons: [['Ubicación VACÍA', 'nada en el lugar'], ['Esta tarima tiene más de una etiqueta', 'una tarima, dos etiquetas'], ['La etiqueta no escanea', 'escríbela, o cuéntala sin etiqueta'], ['Reportar un problema', 'daño, un lugar bloqueado'], ['SOS — necesito ayuda', 'ahora, no después'], ['Empezar segundos conteos', 'lugares para volver a contar'], ['Salir de este escáner', 'descanso o fin de turno']],
     offline: '¿SIN CONEXIÓN arriba? Sigue contando. Las líneas se envían solas cuando vuelve la señal.',
@@ -708,7 +708,7 @@ export function wallDocx({ part = 'all' } = {}) {
     ]));
     d.table(rows.map((r, i) => r.map((t) => [d.paragraphXml([{ text: t, size: i ? 18 : 18, bold: !i }], { after: 0 })])), { widths: [1300, 2600, 2400, W - 6300], border: 'single', borderColor: 'BBBBBB', cellMargin: 80, headerShade: 'E8EEF6' });
     d.paragraph([{ text: 'Cycle count practice — on the same wall', bold: true, size: 28 }], { before: 300, after: 80, keepNext: true });
-    d.paragraph([{ text: `A second training count, ${CYCLE_NAME}, has a list of ${CYCLE_LIST.length} bins on this wall. On the scanner: tap Cycle count at the top of the sign-on screen, pick it, scan one badge (on a cycle count the person is the team), then Sign on & load list and Start counting the list. Each bin is counted as it stands, then Bin done.`, size: 19 }], { after: 120 });
+    d.paragraph([{ text: `A second training count, ${CYCLE_NAME}, has a list of ${CYCLE_LIST.length} bins on this wall. On the scanner: tap Cycle count at the top of the sign-on screen, pick it, scan one Clock in Number (on a cycle count the person is the team), then Sign on & load list and Start counting the list. Each bin is counted as it stands, then Bin done.`, size: 19 }], { after: 120 });
     const crows = [['#', 'Bin', 'On the wall', 'The lesson']].concat(CYCLE_LIST.map((c, i) => { const w = WALL.find((b) => b.bin === c.bin); return [String(i + 1), c.bin, w && w.wall.length ? w.wall.join(', ') : 'nothing', c.lesson]; }));
     d.table(crows.map((r, i) => r.map((t) => [d.paragraphXml([{ text: t, size: 18, bold: !i }], { after: 0 })])), { widths: [500, 1300, 2200, W - 4000], border: 'single', borderColor: 'BBBBBB', cellMargin: 80, headerShade: 'E8EEF6' });
   }
@@ -747,7 +747,7 @@ export function rosterDocx() {
  */
 const SKILLS = {
   en: [
-    ['Signs on', 'Team card into Team number, then their badge — or one badge alone on a cycle count'],
+    ['Signs on', 'Team card into Team number, then their Clock in Number — or one alone on a cycle count'],
     ['Follows Next bin', 'Scans the rack label of the spot in front of them, every time'],
     ['Rack · pallet · quantity', 'Types the cases that are really there, not what the label says'],
     ['Several pallets in a spot', 'Counts every one before moving on'],
@@ -763,7 +763,7 @@ const SKILLS = {
     ['Finishing', 'Tells the supervisor; Sign off this scanner; scanner on the charger'],
   ],
   es: [
-    ['Entra', 'Tarjeta del equipo en Número de equipo, luego su gafete — o un solo gafete en un conteo cíclico'],
+    ['Entra', 'Tarjeta del equipo en Número de equipo, luego su número de reloj — o uno solo en un conteo cíclico'],
     ['Sigue Siguiente ubicación', 'Escanea la etiqueta del rack del lugar que tiene enfrente, cada vez'],
     ['Rack · tarima · cantidad', 'Escribe las cajas que de verdad hay, no lo que dice la etiqueta'],
     ['Varias tarimas en un lugar', 'Cuenta cada una antes de seguir'],
@@ -780,9 +780,9 @@ const SKILLS = {
   ],
 };
 const CHECK_WORDS = {
-  en: { title: 'Scanner check-off', name: 'Name', badge: 'Clock-in number', team: 'Team', date: 'Date', skill: 'Can do it on the wall', ok: 'Done', trainer: 'Trainer', sign: 'Signature',
+  en: { title: 'Scanner check-off', name: 'Name', badge: 'Clock in Number', team: 'Team', date: 'Date', skill: 'Can do it on the wall', ok: 'Done', trainer: 'Trainer', sign: 'Signature',
     note: 'The trainer ticks each one as the person does it on the training wall, on a real scanner. All ticked: trained — tick them on the Training roster too.' },
-  es: { title: 'Revisión del escáner', name: 'Nombre', badge: 'Número de gafete', team: 'Equipo', date: 'Fecha', skill: 'Lo hace en la pared', ok: 'Hecho', trainer: 'Entrenador', sign: 'Firma',
+  es: { title: 'Revisión del escáner', name: 'Nombre', badge: 'Número de reloj', team: 'Equipo', date: 'Fecha', skill: 'Lo hace en la pared', ok: 'Hecho', trainer: 'Entrenador', sign: 'Firma',
     note: 'El entrenador marca cada una cuando la persona la hace en la pared de entrenamiento, con un escáner real. Todas marcadas: entrenado — márcalo también en la lista de entrenamiento.' },
 };
 
@@ -916,7 +916,7 @@ const WORDS = [
   ['Quantity', 'Cantidad', 'The cases that are really there. Typed on the keys, never scanned.'],
   ['Aisle · level · position', 'Pasillo · nivel · posición', 'F01A003: aisle F01, level A, position 003.'],
   ['Team card · Team number', 'Tarjeta del equipo · Número de equipo', 'Scanned into Team number at sign-on.'],
-  ['Badge · Clock In Numbers', 'Gafete · Números de gafete', 'Everyone on the crew scans theirs.'],
+  ['Clock in Number', 'Número de reloj', 'Everyone on the crew scans theirs.'],
   ['Sign on & load list', 'Entrar y cargar la lista', 'Starts the count on this scanner.'],
   ['My aisle', 'Mi pasillo', 'Your aisle and levels, and second counts when there are some.'],
   ['Next bin', 'Siguiente ubicación', 'Where to go next. Follow it.'],

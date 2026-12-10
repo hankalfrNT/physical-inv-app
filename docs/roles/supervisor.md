@@ -87,11 +87,11 @@ Small sites give one person both. What to keep separate:
 ## 5 — Between counts
 
 - **Cycle counts**: send out a list of bins to count blind, see what is still open and what
-  each list found; counters sign on with a badge alone. One program for the year.
+  each list found; counters sign on with a Clock in Number alone. One program for the year.
 - **Front bins**: the front-placed list after a count, the move list built from it, the
   move desk (and the gun's Front2Back, with the pallet system framed on both).
 - **Not in Location**: the ERP's lost pallets; any scan anywhere finds them; close the rest.
-- **Teams & crew**: leavers off the crew, new badges on, equipment rules current.
+- **Teams & crew**: leavers off the crew, new Clock in Numbers on, equipment rules current.
 - **Testing Suite**: twenty minutes with every new starter, and with everyone before a
   wall-to-wall. *What to practice* sets up the cycle count, a move and a Not in Location run.
 

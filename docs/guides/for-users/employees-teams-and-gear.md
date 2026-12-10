@@ -35,7 +35,7 @@ You see the tabs your login has.
 
 *Add employees: one at a time on the bottom row, or the whole list from a file above it.*
 
-1. **Clock in number** (from their badge) and **Name** — both needed.
+1. **Clock in Number** and **Name** — both needed.
 2. **Department**, the **Equipment** they are certified on, and **Jacket**, **Bibs**, **Boots** —
    all optional, and can be added later.
 3. **Add employee**, or Enter in the Name box. The form clears for the next person.
@@ -76,7 +76,7 @@ them **Jacket**, **Bibs**, **Boots**. **⬇ Sample CSV** downloads one in the ri
 - Sizes are read however they are written — *xx-large* is **2XL**, *10 1/2* is **10.5**. A file
   without size columns leaves the sizes already there.
 - **Export current list** downloads the list as it stands.
-- **⬇ Badge labels (Avery 5960, Word)** prints each person's name, clock-in number and its barcode
+- **⬇ Clock in Number labels (Avery 5960, Word)** prints each person's name, clock-in number and its barcode
   for the scanner's sign-on — everyone or one shift, 1 to 3 of each side by side. Print at
   **Actual size**.
 - **🖨 Gear box labels (4×6)** prints one 4×6 label a person for their gear box: name, number, shift,
@@ -134,7 +134,7 @@ columns.
 | You see | What it means | What to do |
 |---|---|---|
 | Gun: *Not signed on — see a supervisor* (*E9999 is not on the crew list*) | That clock-in number is not on the list | **Add employee** with it; they sign on again |
-| *E1043 is already Marcus Obi on the crew list* | The number is someone else's | **Edit** that person, or check the badge |
+| *E1043 is already Marcus Obi on the crew list* | The number is someone else's | **Edit** that person, or check the Clock in Number |
 | *Not on the crew list yet* on a team card | A name on the team sheet with no clock-in number on the list | Add them under Employees, then upload the team sheet again |
 | A size reads oddly (*L TALL*, *11W*) | It came in on a file written that way | It is kept as written; pick a size to change it |
 | A tab is missing | Your login does not have it | Ask an admin |

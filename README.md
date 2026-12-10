@@ -132,8 +132,8 @@ sign-in covers all of them.
 | **Cycle counts** (`/cycle`) | Lists (fill the box from the bins not counted in N days or the ones that differed last time; **Send again** on any list) · Still open · Results (with *Send the differences again*, and the **Accuracy** of each list as a chart) · Program & data |
 | **Teams & crew** (`/teams`) | Teams · Employees · Gear sizes · Equipment rules |
 | **Settings** (`/settings`) | Count rules (the **Get ready** list, this count, how it runs, its hours, the stopped-scanning alert) · Lists & racking · Scanners (for every count) · Connections (ERP file, pallet system, Teams channel, Monday.com boards) · Backups & log · Logins & access · Site |
-| **Front bins** (`/front`) | Pallets to move back · Move desk · Front-placed bins. The gun has the same desk: Front2Back at sign-on with a badge alone, pick the aisle, the pallet and its two bins, the pallet system framed under them (plain, or through this app so its sign-in sticks), Moved — next |
-| **Not in Location** (`/missing`) | the list, and a find desk; on the gun, Not in Location at sign-on with a badge alone, the aisle it was last seen in, the pallet system framed under the strip, Found — next |
+| **Front bins** (`/front`) | Pallets to move back · Move desk · Front-placed bins. The gun has the same desk: Front2Back at sign-on with a Clock in Number alone, pick the aisle, the pallet and its two bins, the pallet system framed under them (plain, or through this app so its sign-in sticks), Moved — next |
+| **Not in Location** (`/missing`) | the list, and a find desk; on the gun, Not in Location at sign-on with a Clock in Number alone, the aisle it was last seen in, the pallet system framed under the strip, Found — next |
 | **Testing Suite** (`/testing`) | the real scanner on a practice count of your own; for an admin, **Every login's practice** at the foot of the page (who practiced, what they tried, export or delete one person's lot — `/practice` lands there). *Practice* picks the job and the page follows it — the full count, its second counts (another crew's aisle that comes back to the gun, and one to raise by hand), a cycle count, Front2Back, Not in Location — offering only what the login may do for real and saying why the rest is missing |
 | **Settings → Scanners → What the scanners offer** | one section, one Save: the jobs on the sign-on screen (tick the full count alone on count day), comments (ask / required / the wait / the one-tap reasons), the override reasons, the SOS list |
 | **Settings → Site → What is switched on** | hide the parts of the app nobody needs yet, for every login and the scanners: *Full counts and second counts only* leaves the count, its second counts, the alerts and the Testing Suite; *Everything on* brings the rest back; or tick by part — Full Counts too, for a site that only cycle counts (one kind of count always stays on). Hidden, not forbidden — roles still apply, nothing is deleted, a bookmark to a hidden page says so |
@@ -176,7 +176,7 @@ list and the inventory report are optional. Details under *Cycle counting* below
 
 A separate page for the roster, on the same sign-in.
 
-**Upload the crew list** (CSV or Excel): `Badge` (required), `Name`, `Department`,
+**Upload the crew list** (CSV or Excel): `Clock in Number` (required), `Name`, `Department`,
 `Equipment`. Equipment can be a list — `Scissor lift; High reach` — and common spellings
 (*forklift*, *reach truck*, *pallet jack*, *walkie*) are understood; anything unrecognised
 is reported rather than silently dropped. Optional `Jacket`, `Bibs` and `Boots` columns carry gear sizes.
@@ -361,7 +361,7 @@ share an aisle on different levels. Hovering a cell names the aisle, the face, t
 position numbers and levels in it, and lists which bins are counted and which are still
 open. With no drawing chosen it lays aisles out schematically. Pick a **Map drawing**
 in the session settings and it draws the same cells over the actual rack layout, in
-the positions the racking really has, with team badges on the aisles they're in.
+the positions the racking really has, with team tags on the aisles they're in.
 
 A drawing is a pair of files in `public/layouts/`: `<name>.png` (the floor plan) and
 `<name>.json` (the pixel box of every aisle on it, keyed by aisle number, plus the
@@ -536,7 +536,7 @@ appears when both are running) — pick the one you want, enter the team number,
 each **clock in number** (Enter after each), tap **Sign on & load list**.
 
 The clock in numbers are checked against the crew list, and the assignment screen says what it found:
-who signed on, what they have between them and how high it reaches. It calls out a badge
+who signed on, what they have between them and how high it reaches. It calls out a Clock in Number
 that is not on the crew list, anybody rostered to a different team today, and — in red —
 a crew that cannot reach the levels of their work — the aisle they were given — naming the
 machine they are short of. This is a full count's banner: a cycle count, one person with a

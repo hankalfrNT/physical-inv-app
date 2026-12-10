@@ -617,7 +617,7 @@
     $('fSession').hidden = hideBox;
     $('sessionLabel').hidden = hideBox;
     $('employeeLabel').textContent = solo ? 'Your clock-in number — scan it, then Enter' : 'Clock In Numbers — scan them, then Enter';
-    $('employeeHint').textContent = solo ? 'Just you. Scan your badge and sign on.' : 'Everyone on the crew — tap a number to remove it.';
+    $('employeeHint').textContent = solo ? 'Just you. Scan your Clock in Number and sign on.' : 'Everyone on the crew — tap a number to remove it.';
 
     const shown = state.mode === 'move' ? state.sessions.filter((s) => s.movesOpen > 0)
       : state.mode === 'missing' ? state.sessions                       // any open count: the find is site-wide

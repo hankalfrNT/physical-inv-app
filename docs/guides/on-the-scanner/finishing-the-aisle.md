@@ -20,7 +20,7 @@ The scanner tells you when every bin in your aisle has a count. Your supervisor 
 2. Tell your supervisor. There is no button for this on the scanner: they mark the aisle done on the Team plan.
 3. Your next aisle shows on **My aisle**. Tap **Refresh** if it has not appeared yet.
 4. Break or end of shift: tap **Sign off this scanner** on My aisle. If lines are still waiting to send, it asks first.
-5. Put the scanner on its charger. The next crew signs on with their own team card and badges.
+5. Put the scanner on its charger. The next crew signs on with their own team card and Clock in Numbers.
 
 ## What the office sees
 

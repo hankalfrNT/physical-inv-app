@@ -348,7 +348,7 @@
           ],
           ask: [
             { q: 'Can a counter sign on alone?', a: 'Yes. One clock-in number is a team of one.' },
-            { q: 'What if the clock-in badge will not scan?', a: 'Type the number and press Enter.' },
+            { q: 'What if the Clock in Number will not scan?', a: 'Type the number and press Enter.' },
           ],
         },
         {
@@ -692,7 +692,7 @@
         },
         {
           title: 'Let the scanners find them: Not in Location on the gun',
-          do: 'Any scan of a listed pallet, on any count or move, marks it found with the bin, the team and the time. There is also a job: Not in Location at sign-on with a badge alone, pick the aisle it was last seen in, and the gun shows the pallet, last seen in, what it is, and the pallet system under it; Found — next tells the office. The page has the same find desk at the bottom. Close the ones found another way.',
+          do: 'Any scan of a listed pallet, on any count or move, marks it found with the bin, the team and the time. There is also a job: Not in Location at sign-on with a Clock in Number alone, pick the aisle it was last seen in, and the gun shows the pallet, last seen in, what it is, and the pallet system under it; Found — next tells the office. The page has the same find desk at the bottom. Close the ones found another way.',
           where: S('/missing', '', 'Not in Location'),
           watch: [
             { see: 'Gun: "Count it here as normal; the office is told where it turned up."', means: 'The counter scanned a pallet from this list.', fix: 'Nothing: that is the system working.' },

@@ -12,14 +12,14 @@ same lesson, slowly, on the real scanner app.
 | `scanner-training-full-en.pptx` | The full count's slide deck, in English: how the day goes, the seven parts, Do · Don't, the wall, the five rules, the buttons on one page; the narration in the speaker notes |
 | `scanner-training-full-es.pptx` | The same deck in Spanish |
 | `shots/<job>/<lang>/` | The scanner at every step, and the labels being scanned — the pictures the decks use |
-| **Testing Suite → Classroom training** | In the app, for admins: the training count, the printed wall (rack labels, pallet labels, team cards, badges, the trainer's key) and the pocket cards in English and Spanish — see below |
+| **Testing Suite → Classroom training** | In the app, for admins: the training count, the printed wall (rack labels, pallet labels, team cards, Clock in Numbers, the trainer's key) and the pocket cards in English and Spanish — see below |
 | [`../guides/run-the-training-day.md`](../guides/run-the-training-day.md) | The trainer's run sheet: the day before, the session minute by minute, every spot on the wall and its lesson, what the office screen shows, reset between classes ([PDF](../guides/run-the-training-day.pdf)) |
 
 **The wall.** *Testing Suite → Classroom training → Set up the training count* makes a real count
 on a warehouse that fits on a wall: 18 bins in two short aisles (T01, T02), 17 pallets on its
-inventory report, three training teams and eight trainee badges, planned and ready, named
+inventory report, three training teams and eight trainee Clock in Numbers, planned and ready, named
 *Training count — not real stock* and kept off the ERP file. *🖨 Print the wall* prints every rack
-label, pallet label, team card and badge as a barcode a real MC9300 reads, with the lessons planted
+label, pallet label, team card and Clock in Number as a barcode a real MC9300 reads, with the lessons planted
 among them — two pallets in one spot, an empty spot, a short count, a pallet in the wrong spot, a
 pallet on no report, one skid wearing two labels, a torn label — and the trainer's key at the back.
 *🖨 Pocket cards* print the steps, the sign-on, the offline rule and the five rules four to a page,
@@ -60,13 +60,13 @@ whoever runs the training.
 Front2Back and Not in Location films come later.
 
 **How the full-count lesson goes.** Seven parts: the scanner and your language; signing on with the team's QR
-card and each badge; counting a pallet in the site's order — the rack label, the pallet label, the quantity, a comment;
+card and each Clock in Number; counting a pallet in the site's order — the rack label, the pallet label, the quantity, a comment;
 when a spot is different — several pallets, an empty spot; labels — two on one pallet, one that will
 not scan, a pallet not on the list; help and fixes — a wrong line, a message from the office, no
 Wi-Fi, reporting a problem, SOS; second counts, handing the aisle back and signing off. It ends with
 five rules and the buttons on one page.
 
-**The cycle-count lesson** is six parts: the scanner and your language; signing on with your badge
+**The cycle-count lesson** is six parts: the scanner and your language; signing on with your Clock in Number
 alone and the list of bins for today; counting a bin — the rack, the pallet, the quantity, Bin done,
 with the wrong bin refused, several pallets in one bin, and an empty bin; labels — one that will not
 scan, a pallet not on the list; help and fixes; what is left on the list, and signing off.

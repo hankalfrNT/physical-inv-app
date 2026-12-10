@@ -698,7 +698,7 @@ switched on by itself, under **Settings → Connections → Monday.com boards**.
 
 | Job | What it does |
 |---|---|
-| **Employees** | The board is the crew list. **Preview** shows who would be added, changed or taken off; **Apply now** does it, and it then syncs on the schedule chosen. The item's name is the person's name; the **Badge** column is their clock-in number. People are only taken off when *Also take off people removed from the board* is ticked, and only people the sync brought in — somebody typed in by hand is never removed. A board that comes back empty changes nothing. |
+| **Employees** | The board is the crew list. **Preview** shows who would be added, changed or taken off; **Apply now** does it, and it then syncs on the schedule chosen. The item's name is the person's name; the **Clock in Number** column (or **Employee #**) is their number. People are only taken off when *Also take off people removed from the board* is ticked, and only people the sync brought in — somebody typed in by hand is never removed. A board that comes back empty changes nothing. |
 | **Count results** | Each full count closed, and each cycle list finished, becomes an item: bins, accuracy, the number of differences and the value difference, with the differences file attached. |
 | **Daily crew plan** | At the hour chosen, while a full count is open, a group for the day with one item per person on a team: their team, position (their seat on the team sheet, else what the team code says), the team's aisles, and lunch (the break named *Lunch* on the count's hours). **Who is on it** shows it first; **Send today's plan** sends it now, replacing the day's group. |
 | **Bins to check** | An item set to **Ready** with bins in its **Bins** column becomes a cycle count list on the open cycle program. The item goes to **Sent to the floor**, and to **Done** once every bin from it is counted. With no cycle program open, the item is told so once and stays Ready. |
@@ -819,9 +819,9 @@ never reach the real Not in Location page or a scanner on the floor. **Start ove
 
 **Classroom training.** Under the practice gun, admins have a **Classroom training** card: **Set
 up the training count** makes a real count on a warehouse that fits on a wall — 18 bins in two
-short aisles, 17 pallets on its report, three training teams and eight trainee badges — named
+short aisles, 17 pallets on its report, three training teams and eight trainee Clock in Numbers — named
 *Training count — not real stock* and kept off the ERP file. **🖨 Print the wall** prints every
-rack label, pallet label, team card and badge as a barcode a real scanner reads, with a torn label,
+rack label, pallet label, team card and Clock in Number as a barcode a real scanner reads, with a torn label,
 a two-label skid, a pallet in the wrong spot and one on no report planted among them, and the
 trainer's key at the back. **🖨 Pocket cards** print the steps and the five rules four to a page,
 in English and Spanish, with each person's team card on the back when the team numbers are pasted
@@ -1697,7 +1697,7 @@ was last seen, **‹ ›** to step through, and the pallet system framed under i
 press **Found**, or **Close** it. The guns have the same desk: **Not in Location** at sign-on with
 a clock-in number alone, **pick the aisle** the pallets were last seen in (pallets with no known
 location are their own group), and the gun shows the pallet, *last seen in* its bin, what it is,
-and the pallet system under it. **Found — next** ticks one off and tells the office — badge,
+and the pallet system under it. **Found — next** ticks one off and tells the office — Clock in Number,
 scanner, time; **›** leaves one; **Aisles** goes back to the list. Nothing is scanned in the app;
 the pallet system under the strip is where the pallet is booked.
 
@@ -2831,7 +2831,7 @@ sheet is ignored.
 
 | What | Accepted column names |
 |---|---|
-| Clock in number (required) | clock in number, badge, badge id, employee id, emp id, employee number, id |
+| Clock in number (required) | clock in number, employee id, emp id, employee number, id |
 | Name | name, employee name, full name, employee |
 | Department | dept, department, area |
 | Shift | shift, shift no, shift number — 1 or 2, however it is written (*1st*, *first*, *day*; *2nd*, *second*, *night*) |

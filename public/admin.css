@@ -1261,7 +1261,7 @@ td.acc-poor { color: var(--err); font-weight: 700; }
 .app .mon-cols > div { min-width: 0; }
 .app .mon-cols select { width: 100%; }
 /* the maker's mark: a small pill, so it never reads as part of what is under it */
-.built-by { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 999px; padding: 2px 10px; opacity: .6; }
+.built-by { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 999px; padding: 2px 10px; }
 /* the panels carry their own edges: the rules that used to divide them only doubled them */
 .app .card > hr { border: 0; margin: 6px 0; }
 .app :is([data-sub], #scrMain) > .card.folded > h2 { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }

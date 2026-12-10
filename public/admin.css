@@ -1207,64 +1207,67 @@ td.acc-poor { color: var(--err); font-weight: 700; }
 }
 .ok-text { color: var(--ok, #2e9e5b); font-weight: 600; }
 
-/* ====================================================== Settings, cleaned up
+/* ====================================================== Office pages, cleaned up (Settings first, then every page)
    A settings page is read more than it is used: room between the parts, one
    width that a line of text is comfortable at, explanations quiet and folded
    to two lines (nav.js foldHints), sub-sections as panels of their own, and the
    one-time set-up steps a panel that opens on a click. */
-.settings-page #scrMain { max-width: 1180px; }
-.settings-page .scope { border-radius: 14px; }
-.settings-page .pane-intro { font-size: 14.5px; color: var(--text-dim); margin: 6px 2px 18px; }
-.settings-page [data-sub] > .card { padding: 22px 26px; margin-bottom: 20px; border-radius: 14px; }
-.settings-page [data-sub] > .card.folded { padding-top: 16px; padding-bottom: 16px; margin-bottom: 12px; }
-.settings-page [data-sub] > .card > h2 { font-size: 17px; padding-bottom: 14px; margin-bottom: 16px; }
-.settings-page [data-sub] > .card > h2 > .muted { font-size: 13.5px; margin-top: 2px; }
-.settings-page .card .hint, .settings-page .opt-desc { color: var(--muted); max-width: 95ch; }
-.settings-page .card .hint b, .settings-page .opt-desc b { color: var(--text-dim); font-weight: 600; }
-.settings-page .hint-more { margin-bottom: 6px; }
-.settings-page .card h3 { font-size: 14.5px; font-weight: 650; margin: 26px 0 10px; }
-.settings-page .card .inline { margin-top: 12px; gap: 12px; }
-.settings-page .card .toolbar { margin-top: 16px; }
-.settings-page .card table { margin-top: 12px; }
+
+.app .scope { border-radius: 14px; }
+.app .pane-intro { font-size: 14.5px; color: var(--text-dim); margin: 6px 2px 18px; }
+.app :is([data-sub], #scrMain) > .card { padding: 22px 26px; margin-bottom: 20px; border-radius: 14px; }
+.app :is([data-sub], #scrMain) > .card.folded { padding-top: 16px; padding-bottom: 16px; margin-bottom: 12px; }
+.app :is([data-sub], #scrMain) > .card > h2 { font-size: 17px; padding-bottom: 14px; margin-bottom: 16px; }
+.app :is([data-sub], #scrMain) > .card > h2 > .muted { font-size: 13.5px; margin-top: 2px; }
+.app .card .hint, .app .opt-desc { color: var(--muted); max-width: 95ch; }
+.app .card .hint b, .app .opt-desc b { color: var(--text-dim); font-weight: 600; }
+.app .hint-more { margin-bottom: 6px; }
+.app .card h3 { font-size: 14.5px; font-weight: 650; margin: 26px 0 10px; }
+.app .card .inline { margin-top: 12px; gap: 12px; }
+.app .card .toolbar { margin-top: 16px; }
+.app .card table { margin-top: 12px; }
 /* a sub-section of a card is a panel: its heading on the panel, its settings inside */
-.settings-page .foldsec {
+.app .foldsec {
   border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px 18px; margin: 12px 0 0;
   background: rgba(255,255,255,.018);
 }
-.settings-page .foldsec > h3 { margin: 0 0 8px; }
-.settings-page .foldsec.folded { padding-top: 11px; padding-bottom: 11px; }
-.settings-page .foldsec.folded:hover { border-color: var(--line); background: rgba(255,255,255,.03); }
-.settings-page .card.folded:hover { border-color: #33405a; }
+.app .foldsec > h3 { margin: 0 0 8px; }
+.app .foldsec.folded { padding-top: 11px; padding-bottom: 11px; }
+.app .foldsec.folded:hover { border-color: var(--line); background: rgba(255,255,255,.03); }
+.app .card.folded:hover { border-color: #33405a; }
 /* the settings of a count, in columns: each option its own row, label first */
-.settings-page .opt { padding: 12px 0; }
-.settings-page .opt + .opt { border-top: 1px solid var(--line-soft); }
-.settings-page .opt label.cb { font-weight: 600; }
+.app .opt { padding: 12px 0; }
+.app .opt + .opt { border-top: 1px solid var(--line-soft); }
+.app .opt label.cb { font-weight: 600; }
 /* one-time set-up steps: a panel that opens on a click */
-.settings-page details.hint {
+.app details.hint {
   border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2);
   padding: 0 16px; margin-top: 16px; color: var(--text-dim);
 }
-.settings-page details.hint > summary {
+.app details.hint > summary {
   cursor: pointer; list-style: none; padding: 12px 0; font-weight: 600; color: var(--text); font-size: 13.5px;
   display: flex; align-items: center; gap: 8px;
 }
-.settings-page details.hint > summary::-webkit-details-marker { display: none; }
-.settings-page details.hint > summary::before { content: "▸"; color: var(--muted); transition: transform .15s ease; display: inline-block; }
-.settings-page details.hint[open] > summary::before { transform: rotate(90deg); }
-.settings-page details.hint[open] { padding-bottom: 14px; }
-.settings-page details.hint ol, .settings-page details.hint ul { padding-left: 20px; margin: 4px 0 10px; }
-.settings-page details.hint li { margin: 5px 0; }
+.app details.hint > summary::-webkit-details-marker { display: none; }
+.app details.hint > summary::before { content: "▸"; color: var(--muted); transition: transform .15s ease; display: inline-block; }
+.app details.hint[open] > summary::before { transform: rotate(90deg); }
+.app details.hint[open] { padding-bottom: 14px; }
+.app details.hint ol, .app details.hint ul { padding-left: 20px; margin: 4px 0 10px; }
+.app details.hint li { margin: 5px 0; }
 /* feedback boxes and status lines sit apart from the controls above them */
-.settings-page .feedback.show { margin-top: 14px; border-radius: 10px; }
+.app .feedback.show { margin-top: 14px; border-radius: 10px; }
 /* Monday.com: each job a panel, its columns in a tidy grid */
-.settings-page .mon-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.settings-page .mon-cols > div { min-width: 0; }
-.settings-page .mon-cols select { width: 100%; }
+.app .mon-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.app .mon-cols > div { min-width: 0; }
+.app .mon-cols select { width: 100%; }
 /* the maker's mark: a small pill, so it never reads as part of what is under it */
 .built-by { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 999px; padding: 2px 10px; opacity: .6; }
 /* the panels carry their own edges: the rules that used to divide them only doubled them */
-.settings-page .card > hr { border: 0; margin: 6px 0; }
-.settings-page [data-sub] > .card.folded > h2 { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
-.settings-page .hint + .hint-more, .settings-page .opt-desc + .hint-more { margin-top: 0; }
-.settings-page details.hint { max-width: none; }
-.settings-page .card h3 .muted { font-weight: 400; font-size: 13px; }
+.app .card > hr { border: 0; margin: 6px 0; }
+.app :is([data-sub], #scrMain) > .card.folded > h2 { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+.app .hint + .hint-more, .app .opt-desc + .hint-more { margin-top: 0; }
+.app details.hint { max-width: none; }
+.app .card h3 .muted { font-weight: 400; font-size: 13px; }
+.app .hint-more { display: block; width: fit-content; }
+/* a heading that opens a panel or a column sits at its top, not a section's distance below it */
+.app .card h3:first-child { margin-top: 0; }

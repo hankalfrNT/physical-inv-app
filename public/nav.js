@@ -968,6 +968,9 @@
       if (el.textContent.replace(/\s+/g, ' ').trim().length < 180) continue;
       /* on a sub-tab not showing yet it has no height to measure: left for when the tab opens */
       if (!el.offsetParent) continue;
+      /* a note in a row of controls or a grid cell is a caption: clipping it there leaves More stranded beside it */
+      const ps = getComputedStyle(el.parentElement);
+      if ((ps.display.includes('flex') && !ps.flexDirection.startsWith('column')) || ps.display.includes('grid')) continue;
       el.dataset.fold = '1';
       el.classList.add('clipped');
       if (el.scrollHeight <= el.clientHeight + 2) { el.classList.remove('clipped'); continue; }   // short enough after all

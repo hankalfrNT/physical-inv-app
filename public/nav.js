@@ -963,19 +963,21 @@
      it: every card is a tool first and a manual second. Only still text is
      folded - never a hint with controls in it, nor one a page rewrites by id. */
   api.foldHints = function foldHints(root = document) {
-    for (const el of root.querySelectorAll('.card .hint')) {
+    for (const el of root.querySelectorAll('.card .hint, .card .opt-desc')) {
       if (el.dataset.fold || el.id || el.closest('.inline, .feedback, #modePane, .check, details, .modes') || el.querySelector('input, select, button, textarea, table')) continue;
       if (el.textContent.replace(/\s+/g, ' ').trim().length < 180) continue;
+      /* on a sub-tab not showing yet it has no height to measure: left for when the tab opens */
+      if (!el.offsetParent) continue;
       el.dataset.fold = '1';
-      el.classList.add('folded');
-      if (el.scrollHeight <= el.clientHeight + 2) { el.classList.remove('folded'); continue; }   // short enough after all
+      el.classList.add('clipped');
+      if (el.scrollHeight <= el.clientHeight + 2) { el.classList.remove('clipped'); continue; }   // short enough after all
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'hint-more';
       more.textContent = 'More ▾';
       more.setAttribute('aria-expanded', 'false');
       more.onclick = () => {
-        const open = el.classList.toggle('folded') === false;
+        const open = el.classList.toggle('clipped') === false;
         more.textContent = open ? 'Less ▴' : 'More ▾';
         more.setAttribute('aria-expanded', String(open));
       };
@@ -999,6 +1001,7 @@
     const btn = el.querySelector(':scope > .foldhead .foldbtn');
     if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.title = open ? 'Fold this away' : 'Open this'; }
     if (remember) { try { localStorage.setItem(foldKey(el), open ? '1' : '0'); } catch { /* private window */ } }
+    if (open && api.foldHints) setTimeout(() => api.foldHints(el), 0);   // its long explanations fold once it has a height
   }
   api.foldCards = function foldCards(root = document) {
     let on = !navigator.webdriver;
@@ -1180,6 +1183,7 @@
     try { sessionStorage.setItem(subKey, name); } catch { /* private window */ }
     if (location.hash.replace('#', '') !== name) history.replaceState(null, '', '#' + name);
     document.dispatchEvent(new CustomEvent('subshow', { detail: name }));
+    setTimeout(() => api.foldHints(), 0);   // the explanations on the tab just shown fold now they can be measured
   };
 
   /** A count beside a sub-tab: how many second counts are open, and so on. */

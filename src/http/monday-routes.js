@@ -1,5 +1,5 @@
 import { audit } from '../routes/admin-ops.js';
-import { JOBS, mondayConfig, mondayPublic, saveMondayConfig, stampAccount, whoAmI, boardInfo, ensureColumns, autoMap, listUsers, boardIdOf } from '../util/monday.js';
+import { JOBS, mondayConfig, mondayPublic, saveMondayConfig, stampAccount, whoAmI, boardInfo, ensureColumns, autoMap, pickFilled, listUsers, boardIdOf } from '../util/monday.js';
 import { syncEmployees, pushPlan, pullTasks, testResult, crewDay, mondayTick, resetMondayClock } from '../routes/monday.js';
 import { db } from '../db.js';
 import { sendJson, readJson, httpError } from './respond.js';
@@ -61,7 +61,7 @@ export async function mondayRoutes(c) {
     const out = { board: { id: r.board.id, name: r.board.name, columns: r.board.columns, groups: r.board.groups } };
     if (JOBS[job]) {
       const cur = mondayConfig().jobs[job];
-      out.cols = autoMap(job, r.board.columns, cur.boardId === id ? cur.cols : {});
+      out.cols = await pickFilled(job, id, r.board.columns, autoMap(job, r.board.columns, cur.boardId === id ? cur.cols : {}));
       saveMondayConfig({ jobs: { [job]: { boardId: id, boardName: r.board.name, cols: out.cols, colNames: names(r.board.columns) } } });
       out.settings = mondayPublic();
     }

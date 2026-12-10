@@ -69,6 +69,11 @@ function done(name, r, extra = {}) {
  * who has since come off the board is taken off. Somebody typed in by hand and
  * never on the board is never touched.
  */
+/* someone who has left: in a Terminated group, or a status such as Termed or Inactive */
+const GONE = /^(term(ed|inated)?|inactive|left|quit|fired|resigned|former|no longer here)$/i;
+const gone = (it) => /terminat|inactive|former|left the company|no longer/i.test(it.groupTitle || '')
+  || Object.values(it.text).some((v) => GONE.test(String(v || '').trim()));
+
 export async function syncEmployees({ apply = false, actor = 'Monday' } = {}) {
   const cfg = mondayConfig().jobs.employees;
   if (!cfg.boardId) return { ok: false, why: 'choose the crew board first' };
@@ -82,12 +87,16 @@ export async function syncEmployees({ apply = false, actor = 'Monday' } = {}) {
   for (const it of got.items) {
     const badge = norm(it.text[cfg.cols.badge]);
     const name = String(it.name || '').trim();
+    if (gone(it)) { skipped.push({ name, badge, why: 'not active on the board' }); continue; }
     if (!badge) { skipped.push({ name, why: 'no clock-in number' }); continue; }
     if (seen.has(badge)) { skipped.push({ name, badge, why: 'the same number is on the board twice' }); continue; }
     seen.add(badge);
     const row = { badge, name };
-    if (cfg.cols.dept) row.dept = String(it.text[cfg.cols.dept] || '').trim();
-    if (cfg.cols.shift) row.shift = cleanShift(it.text[cfg.cols.shift]);
+    /* an empty cell on the board leaves what the app has: it never wipes a department or a shift */
+    const dept = cfg.cols.dept ? String(it.text[cfg.cols.dept] || '').trim() : '';
+    const shift = cfg.cols.shift ? cleanShift(it.text[cfg.cols.shift]) : '';
+    if (dept) row.dept = dept;
+    if (shift) row.shift = shift;
     const e = have.get(badge);
     if (!e) { add.push(row); continue; }
     const diff = {};

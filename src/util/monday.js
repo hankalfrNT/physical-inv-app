@@ -29,6 +29,12 @@ export const JOBS = {
   employees: {
     label: 'Employees',
     cols: { badge: ['Badge', 'text'], dept: ['Department', 'text'], shift: ['Shift', 'text'] },
+    /* what a crew board already calls these columns: matched as well as the title above */
+    aliases: {
+      badge: ['Employee #', 'Employee number', 'Employee no', 'Employee ID', 'Clock in number', 'Clock-in number', 'Clock #', 'Badge #', 'Badge number', 'Clock number'],
+      dept: ['Dept', 'Department name', 'Area'],
+      shift: ['Shift #', 'Work shift'],
+    },
   },
   results: {
     label: 'Count results',
@@ -342,7 +348,8 @@ export function autoMap(job, columns, current = {}) {
   for (const [role, [title, type]] of Object.entries(JOBS[job].cols)) {
     const kept = current[role] && columns.find((c) => c.id === current[role]);
     if (kept) { out[role] = kept.id; continue; }
-    const byTitle = columns.find((c) => c.title.trim().toLowerCase() === title.toLowerCase())
+    const titles = [title, ...((JOBS[job].aliases || {})[role] || [])].map((t) => t.toLowerCase());
+    const byTitle = titles.map((t) => columns.find((c) => c.title.trim().toLowerCase() === t)).find(Boolean)
       || (type === 'status' ? columns.find((c) => c.type === 'status') : null)
       || (type === 'people' ? columns.find((c) => c.type === 'people') : null)
       || (type === 'file' ? columns.find((c) => c.type === 'file') : null);
@@ -352,6 +359,33 @@ export function autoMap(job, columns, current = {}) {
 }
 
 /** Make the columns a job uses that the board has not got, and map them. */
+/** Every column a role could be: its title and the names boards already use for it. */
+export function candidates(job, role, columns) {
+  const [title] = JOBS[job].cols[role];
+  const titles = [title, ...((JOBS[job].aliases || {})[role] || [])].map((t) => t.toLowerCase());
+  return columns.filter((c) => titles.includes(c.title.trim().toLowerCase()));
+}
+
+/**
+ * A board can carry two columns that both look like the clock-in number - say an
+ * "Employee #" the office fills in and an empty "Badge" made later. Read the board
+ * and take the one that is filled in, so the sync never matches on an empty column.
+ */
+export async function pickFilled(job, boardId, columns, cols) {
+  const roles = Object.keys(JOBS[job].cols).filter((role) => candidates(job, role, columns).length > 1);
+  if (!roles.length) return cols;
+  const got = await boardItems(boardId, { max: 2000 });
+  if (!got.ok || !got.items.length) return cols;
+  const filled = (id) => got.items.filter((it) => String(it.text[id] || '').trim()).length;
+  const out = { ...cols };
+  for (const role of roles) {
+    const now = out[role] ? filled(out[role]) : 0;
+    const best = candidates(job, role, columns).map((c) => [c.id, filled(c.id)]).sort((a, b) => b[1] - a[1])[0];
+    if (best && best[1] > now) out[role] = best[0];
+  }
+  return out;
+}
+
 export async function ensureColumns(job, boardId, current = {}) {
   const info = await boardInfo(boardId);
   if (!info.ok) return info;

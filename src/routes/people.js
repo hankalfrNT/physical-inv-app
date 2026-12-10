@@ -691,7 +691,8 @@ export function applyCrewWorkbook(body = {}, opts = {}) {
 
 /* 1 or 2 - however it was written: "1st", "first", "day", "2nd", "second", "night" */
 export const cleanShift = (v) => {
-  const t = String(v ?? '').trim().toLowerCase();
+  /* the first word is the shift: "1st Shift (6-2)", "Day shift", "2" */
+  const t = (String(v ?? '').trim().toLowerCase().match(/^[a-z0-9]+/) || [''])[0];
   if (/^(1|1st|first|day|days|morning|am|a)$/.test(t)) return '1';
   if (/^(2|2nd|second|night|nights|evening|afternoon|pm|b)$/.test(t)) return '2';
   return '';

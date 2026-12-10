@@ -343,6 +343,31 @@ await page.waitForSelector('#peopleMonday.show', { state: 'attached' });
 check('The Employees card says the list is kept on Monday', /Warehouse crew/.test(await page.textContent('#peopleMonday')));
 await browser.close();
 
+/* ---------------- a crew board laid out like a real one ----------------
+   The clock-in number is in "Employee #"; an empty "Badge" and "Department"
+   were added later; the shift is a status such as "1st Shift (6-2)"; people
+   who left sit in a Terminated group marked Termed, with no number. */
+const real = board(1010, 'Warehouse Employees', [['text_emp', 'Employee #', 'text'], ['status', 'Status', 'status'], ['color_shift', 'Shift', 'status'],
+  ['text_badge2', 'Badge', 'text'], ['text_dept2', 'Department', 'text']]);
+real.groups.push({ id: 'g_active', title: 'Active Employees' }, { id: 'g_gone', title: 'Terminated' });
+const realRow = (name, group, cv) => { const it = addRow(real, name, cv); it.group = group; return it; };
+realRow('OPEN', 'topics', { color_shift: '1st Shift (6-2)' });
+realRow('Ana Ruiz', 'g_active', { text_emp: 'E100', status: 'Active', color_shift: '1st Shift (6-2)' });
+realRow('Dee Park', 'g_active', { text_emp: '999146', status: 'Active', color_shift: '2nd Shift (2-10)' });
+realRow('Lee Gone', 'g_gone', { text_emp: '999001', status: 'Termed', color_shift: '2nd Shift (2-10)' });
+realRow('Old Hand', 'g_gone', { text_emp: '', status: 'Termed' });
+const before = (await get('/api/admin/people')).employees.find((e) => e.badge === 'E100');
+const link = await get('/api/admin/monday/boards/' + encodeURIComponent('https://natures-touch-squad.monday.com/boards/1010') + '?job=employees');
+check('A board link with a team address is read, and the clock-in number is matched to the filled-in "Employee #", not the empty "Badge"',
+  link.board.name === 'Warehouse Employees' && link.cols.badge === 'text_emp' && link.cols.shift === 'color_shift', JSON.stringify(link.cols));
+pv = await j(await post('/api/admin/monday/employees/sync'));
+check('Preview: the active person is added with their shift read from "2nd Shift (2-10)"',
+  pv.add.length === 1 && pv.add[0].badge === '999146' && pv.add[0].shift === '2', JSON.stringify(pv.add));
+check('Someone marked Termed or in the Terminated group is left out, and says why',
+  !pv.add.some((r) => r.name === 'Lee Gone') && pv.skipped.some((r) => r.name === 'Lee Gone' && /not active/.test(r.why)), JSON.stringify(pv.skipped));
+check('An empty Department on the board does not wipe the one the app has',
+  !pv.change.some((c) => c.badge === 'E100' && 'dept' in c.to) && before && before.dept, JSON.stringify(pv.change));
+
 mock.close();
 const failed = results.filter((x) => !x).length;
 console.log(`\n${results.length - failed}/${results.length} passed`);

@@ -145,7 +145,7 @@ export async function cycleRoutes(c) {
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'POST') {
     const body = await readJson(req);
     const r = editList(m[1], m[2], body);
-    audit(actor, 'changed a cycle count list', `${r.batch.name}: ${[r.added ? `${r.added} bins on` : '', r.removed ? `${r.removed} off` : '', body.name != null ? 'renamed' : '', body.team != null ? `for ${String(body.team).trim().toUpperCase() || 'anyone'}` : ''].filter(Boolean).join(', ') || 'no change'}`, m[1]);
+    audit(actor, 'changed a cycle count list', `${r.batch.name}: ${[r.added ? `${r.added} bins on` : '', r.removed ? `${r.removed} off` : '', r.removedCounted && r.removedCounted.length ? `${r.removedCounted.length} of them counted (${r.voidedLines} lines voided: ${r.removedCounted.slice(0, 10).join(', ')})` : '', body.name != null ? 'renamed' : '', body.team != null ? `for ${String(body.team).trim().toUpperCase() || 'anyone'}` : ''].filter(Boolean).join(', ') || 'no change'}`, m[1]);
     return sendJson(req, res, 200, r);
   }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)$/)) && method === 'DELETE') {

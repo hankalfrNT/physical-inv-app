@@ -1166,7 +1166,7 @@ details.fold[hidden] { display: none; }
 .bin-chip button:hover { color: var(--err-text, #e5484d); }
 .bin-chip.new { border-color: var(--accent); }
 .bin-chip.gone { opacity: .45; text-decoration: line-through; }
-.bin-chip.done { padding-right: 9px; border-style: dashed; }
+.bin-chip.done { border-style: dashed; }
 .bin-chip.more { font-family: inherit; font-weight: 500; color: var(--muted); padding-right: 9px; }
 .bin-chip.flash { animation: binflash .6s ease; }
 @keyframes binflash { from { background: var(--accent); } }

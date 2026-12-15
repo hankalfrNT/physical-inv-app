@@ -344,11 +344,15 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   const taking = out.filter((x) => onList.has(x) && onList.get(x) !== 'done');
   const toAdd = readBins(Array.isArray(add) ? { bins: add } : { text: String(add || '') }).bins;
   const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done' AND batch_id != ?").all(id, bid).map((r) => r.bin));
-  const already = toAdd.filter((x) => onList.has(x) && !taking.includes(x));
+  const already = toAdd.filter((x) => onList.has(x) && !taking.includes(x) && !counted.includes(x));
   const skipped = toAdd.filter((x) => !onList.has(x) && waiting.has(x));
   const picked = toAdd.filter((x) => !onList.has(x) && !waiting.has(x));
-  if (onList.size - taking.length + picked.length > 5000) throw Object.assign(new Error('a list takes 5,000 bins at most'), { status: 400 });
-  if (onList.size - taking.length + picked.length === 0) throw Object.assign(new Error('that would leave the list empty - remove the list instead'), { status: 400 });
+  /* a counted bin taken off: its tasks on this list, and the lines counted on them */
+  const doneRows = counted.length
+    ? db.prepare(`SELECT * FROM recounts WHERE batch_id = ? AND status = 'done' AND bin IN (${counted.map(() => '?').join(',')})`).all(bid, ...counted)
+    : [];
+  if (onList.size - taking.length - counted.length + picked.length > 5000) throw Object.assign(new Error('a list takes 5,000 bins at most'), { status: 400 });
+  if (onList.size - taking.length - counted.length + picked.length === 0) throw Object.assign(new Error('that would leave the list empty - remove the list instead'), { status: 400 });
 
   const newName = name != null ? String(name).trim().slice(0, 80) : null;
   const newTeam = team != null ? (String(team).trim() ? norm(team) : null) : undefined;
@@ -357,14 +361,37 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   const before = {
     at: now(), name: b.name, scope: b.scope,
     open: db.prepare("SELECT bin, team, for_team, status FROM recounts WHERE batch_id = ? AND status != 'done' ORDER BY id").all(bid),
+    counted: [],
   };
   let added = [];
+  let voidedLines = 0;
+  const approvedHit = new Set();     // pallets on those bins whose adjustment was approved already
   db.exec('BEGIN');
   try {
     db.prepare('UPDATE cycle_batches SET undo = ? WHERE id = ?').run(JSON.stringify(before), bid);
     if (taking.length) {
       const del = db.prepare("DELETE FROM recounts WHERE batch_id = ? AND bin = ? AND status != 'done'");
       for (const x of taking) del.run(bid, x);
+    }
+    /* Counted bins off: their lines are voided - kept in the record, out of the
+       list's results, its accuracy and the adjustments - and the task goes.
+       What was voided is noted so Undo can put exactly that back. */
+    if (doneRows.length) {
+      const lineIds = db.prepare('SELECT id FROM counts WHERE session_id = ? AND recount_id = ? AND voided = 0');
+      const voidLine = db.prepare('UPDATE counts SET voided = 1 WHERE id = ?');
+      const delTask = db.prepare('DELETE FROM recounts WHERE id = ?');
+      for (const row of doneRows) {
+        const ids = lineIds.all(id, row.id).map((r) => r.id);
+        for (const lid of ids) {
+          const pal = db.prepare('SELECT pallet_id FROM counts WHERE id = ?').get(lid)?.pallet_id;
+          if (pal && db.prepare("SELECT 1 FROM adjustments WHERE session_id = ? AND pallet_id = ? AND status = 'approved'").get(id, pal)) approvedHit.add(pal);
+        }
+        for (const lid of ids) voidLine.run(lid);
+        voidedLines += ids.length;
+        before.counted.push({ row, lines: ids });
+        delTask.run(row.id);
+      }
+      db.prepare('UPDATE cycle_batches SET undo = ?, verdicts = NULL WHERE id = ?').run(JSON.stringify(before), bid);
     }
     if (newName) db.prepare('UPDATE cycle_batches SET name = ? WHERE id = ?').run(newName, bid);
     // who it is for: the bins nobody has started on yet
@@ -378,7 +405,7 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
     throw err;
   }
   if (added.length) bumpMasterVersion(id);
-  return { batch: getBatch(id, bid), added: picked.length, removed: taking.length, kept: counted, skipped, already, newBins: added.length };
+  return { batch: getBatch(id, bid), added: picked.length, removed: taking.length + counted.length, removedCounted: counted, voidedLines, approvedHit: [...approvedHit], kept: [], skipped, already, newBins: added.length };
 }
 
 /**
@@ -415,10 +442,23 @@ export function undoEdit(sessionId, batchId) {
       if (elsewhere.has(bin)) { notBack.push(bin); continue; }
       ins.run(id, bin, `on the list ${snap.name}`, r.for_team || null, r.for_team || null, bid, now()); back++;
     }
+    // counted bins taken off by the edit: the task back as it was, its lines back in
+    for (const c of snap.counted || []) {
+      if (onNow.has(c.row.bin) || elsewhere.has(c.row.bin)) { notBack.push(c.row.bin); continue; }
+      const cols = Object.keys(c.row);
+      const taken = db.prepare('SELECT 1 FROM recounts WHERE id = ?').get(c.row.id);
+      const row = taken ? Object.fromEntries(Object.entries(c.row).filter(([k]) => k !== 'id')) : c.row;
+      const names = taken ? cols.filter((k) => k !== 'id') : cols;
+      const info = db.prepare(`INSERT INTO recounts (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...names.map((k) => row[k]));
+      const rid = taken ? Number(info.lastInsertRowid) : c.row.id;
+      const unvoid = db.prepare('UPDATE counts SET voided = 0, recount_id = ? WHERE id = ? AND session_id = ?');
+      for (const lid of c.lines) unvoid.run(rid, lid, id);
+      back++;
+    }
     // who the waiting bins were for
     const setFor = db.prepare("UPDATE recounts SET team = ?, for_team = ? WHERE batch_id = ? AND bin = ? AND status = 'open'");
     for (const [bin, r] of was) setFor.run(r.status === 'open' ? (r.for_team || null) : r.team, r.for_team || null, bid, bin);
-    db.prepare('UPDATE cycle_batches SET name = ?, scope = ?, undo = NULL WHERE id = ?').run(snap.name, snap.scope, bid);
+    db.prepare('UPDATE cycle_batches SET name = ?, scope = ?, undo = NULL, verdicts = NULL WHERE id = ?').run(snap.name, snap.scope, bid);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

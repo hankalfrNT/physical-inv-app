@@ -2571,8 +2571,9 @@ the office sends out a **list of bins** and somebody counts them, blind.
 8. **Change a list that is out:** **Edit** on the list opens it under the table. Rename it,
    change **For** (the bins nobody has started on go to that person; blank, anyone), put bins
    on with the same box (type or scan, **Enter**) and take them off with ✕ — struck through
-   until **Save changes**. A bin already counted shows ✓ and stays on: its count is kept. The
-   scanners have the change at their next refresh.
+   until **Save changes**. A bin already counted shows ✓ and can come off too (Save asks first):
+   its count lines are voided — kept in the record, out of that list's results, its accuracy and
+   the adjustments. The scanners have the change at their next refresh.
    A list can come off the scanners altogether: **Remove** on the Lists tab, or **Clear rest**
    once some of it is counted. Counts already recorded are kept.
 9. **The next list, filled for you.** Above *Send to the scanners*, **Fill the box from** puts bins in
@@ -2590,8 +2591,9 @@ the office sends out a **list of bins** and somebody counts them, blind.
     with the program's overall figure above it. Under the chart, **By aisle** and **By counter**,
     worst first: where the misses gather, and whose counts match least.
 12. **Undo edit.** A list changed with *Edit* has **Undo edit** beside it: its name, who it was
-    for and its bins go back to how they were before the last change. A bin counted since stays
-    counted. One step back, not a history.
+    for and its bins go back to how they were before the last change — a counted bin taken off
+    comes back done, its counts back in the results. A bin counted since stays counted. One step
+    back, not a history.
 13. **Print** on a list still being counted opens a **walk sheet**: its bins in the order the gun
     walks them, with lines to write pallet and quantity on, for a bin where the gun has no
     signal or a counter without one.

@@ -391,7 +391,7 @@ list is left there and the page says so; a repeated bin is counted once.
 **One list a day.** Bins sent out on a day that already has a list join it, so Results has
 one list per day (lists sent the same day before this rule are folded together once, at
 start-up). *Send again* is always a list of its own. **Edit** on a list that is out renames
-it, changes who it is for, and puts bins on or takes them off; a bin already counted stays.
+it, changes who it is for, and puts bins on or takes them off; a bin already counted can come off too — its counts are voided out of that list's results, and Undo puts them back.
 **Undo edit** puts the last edit back.
 
 **Every day, by itself.** *Program & data → The daily list* picks the bins on the days and hour

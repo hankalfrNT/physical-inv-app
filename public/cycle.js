@@ -184,16 +184,18 @@
     const e = editing;
     const all = [...e.bins.map((x) => ({ ...x, added: false })), ...e.add.map((bin) => ({ bin, status: 'new', added: true }))];
     for (const x of all.slice(0, CHIP_MAX)) {
-      if (x.status === 'done') { box.appendChild(chip('✓ ' + x.bin, { cls: 'done', title: 'Counted — it stays on the list' })); continue; }
       if (x.added) { box.appendChild(chip(x.bin, { cls: 'new', title: 'New on the list', onAction: () => { e.add = e.add.filter((y) => y !== x.bin); renderEditChips(); } })); continue; }
       const gone = e.remove.has(x.bin);
-      box.appendChild(chip(x.bin, { cls: gone ? 'gone' : '', title: x.status === 'taken' ? 'Being counted right now' : 'Waiting to be counted',
+      const done = x.status === 'done';
+      box.appendChild(chip(done ? '✓ ' + x.bin : x.bin, { cls: [done ? 'done' : '', gone ? 'gone' : ''].filter(Boolean).join(' '),
+        title: done ? 'Counted — taking it off takes its counts out of this list\'s results' : x.status === 'taken' ? 'Being counted right now' : 'Waiting to be counted',
         action: gone ? '↺' : '✕', onAction: () => { if (gone) e.remove.delete(x.bin); else e.remove.add(x.bin); renderEditChips(); } }));
     }
     moreChip(box, all.length);
     const done = e.bins.filter((x) => x.status === 'done').length;
     const left = e.bins.length - e.remove.size + e.add.length;
-    $('editCountHint').textContent = `${left} bin${left === 1 ? '' : 's'}${done ? ` · ${done} counted` : ''}${e.add.length ? ` · ${e.add.length} to add` : ''}${e.remove.size ? ` · ${e.remove.size} to take off` : ''}`;
+    const doneOff = e.bins.filter((x) => x.status === 'done' && e.remove.has(x.bin)).length;
+    $('editCountHint').textContent = `${left} bin${left === 1 ? '' : 's'}${done ? ` · ${done} counted` : ''}${e.add.length ? ` · ${e.add.length} to add` : ''}${e.remove.size ? ` · ${e.remove.size} to take off` : ''}${doneOff ? ` (${doneOff} counted)` : ''}`;
   }
   wireEntry($('fEditAdd'), $('btnEditAdd'), (bins) => {
     const e = editing;
@@ -222,12 +224,16 @@
     if (e.add.length) body.add = e.add;
     if (e.remove.size) body.remove = [...e.remove];
     if (!Object.keys(body).length) return msg($('editMsg'), 'warn', 'Nothing changed');
+    const doneOff = e.bins.filter((x) => x.status === 'done' && e.remove.has(x.bin)).map((x) => x.bin);
+    if (doneOff.length && !confirm(`Take ${doneOff.length} counted bin${doneOff.length === 1 ? '' : 's'} off (${doneOff.slice(0, 6).join(', ')}${doneOff.length > 6 ? '…' : ''})? `
+      + 'Their counts come out of this list\'s results, its accuracy and the adjustments. Undo puts them back.')) return;
     $('btnEditSave').disabled = true;
     try {
       const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/batches/${e.b.id}`, body);
       const notes = [
         r.skipped.length ? `${r.skipped.length} already waiting on another list, left there (${r.skipped.slice(0, 8).join(', ')})` : '',
-        r.kept.length ? `${r.kept.length} counted already, so kept` : '',
+        r.removedCounted && r.removedCounted.length ? `${r.removedCounted.length} counted bin${r.removedCounted.length === 1 ? '' : 's'} taken off — ${r.voidedLines} line${r.voidedLines === 1 ? '' : 's'} out of the results` : '',
+        r.approvedHit && r.approvedHit.length ? `${r.approvedHit.length} of those pallets had an approved adjustment — check Inventory Control → Adjustments` : '',
       ].filter(Boolean);
       editing = null; $('listEdit').hidden = true;
       msg($('cycleMsg'), 'ok', `Saved “${r.batch.name}”: ${r.batch.bins} bin${r.batch.bins === 1 ? '' : 's'}${r.added ? `, ${r.added} put on` : ''}${r.removed ? `, ${r.removed} taken off` : ''}.`,

@@ -603,7 +603,7 @@
             { see: '"Added … to today\'s list"', means: 'A list had already gone out today; these bins joined it.', fix: 'Nothing to do — the day\'s counting and its results are one list.' },
           ],
           ask: [
-            { q: 'Can I change a list after it has gone out?', a: 'Yes: Edit on the list. Rename it, change For, put bins on (type or scan, Enter) or take them off (✕), then Save changes. A bin already counted stays on, with its count. Undo edit puts the last change back.' },
+            { q: 'Can I change a list after it has gone out?', a: 'Yes: Edit on the list. Rename it, change For, put bins on (type or scan, Enter) or take them off (✕), then Save changes. A bin already counted (✓) can come off too: its counts leave that list\'s results, accuracy and adjustments (the lines are voided, not deleted). Undo edit puts the last change back, counts and all.' },
             { q: 'Can I have it on paper?', a: 'Print on a list still being counted: a walk sheet with its bins in walk order and lines to write on.' },
           ],
         },

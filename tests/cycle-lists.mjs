@@ -58,11 +58,10 @@ await fetch(`${BASE}/api/sessions/${cyc.id}/recounts/${t1.id}/take`, { method: '
 await fetch(`${BASE}/api/sessions/${cyc.id}/counts`, { method: 'POST', headers: devH,
   body: JSON.stringify([{ clientId: 'cl-1', team: 'E9002', deviceId: 'LIST-GUN', employees: ['E9002'], palletId: 'P1', qty: 5, location: 'C01A001', recountId: t1.id }]) });
 await fetch(`${BASE}/api/sessions/${cyc.id}/recounts/${t1.id}/done`, { method: 'POST', headers: devH, body: JSON.stringify({ team: 'E9002' }) });
-let ed = await post(`${L}/batches/${first.batch.id}`, { remove: ['C01A001', 'C01A002'], add: 'c04a001, C04A002' });
+let ed = await post(`${L}/batches/${first.batch.id}`, { remove: ['C01A002'], add: 'c04a001, C04A002' });
 let edJ = await j(ed);
 check('Edit: bins put on and taken off a list that is out', ed.status === 200 && edJ.added === 2 && edJ.removed === 1 && edJ.batch.bins === 4,
   JSON.stringify({ status: ed.status, added: edJ.added, removed: edJ.removed, bins: edJ.batch && edJ.batch.bins }));
-check('…a counted bin stays on, and says so', edJ.kept && edJ.kept.join() === 'C01A001', JSON.stringify(edJ.kept));
 check('…and a new bin joins the bin list', (await get(`${L}/batches`)).bins >= 6);
 ed = await post(`${L}/batches/${first.batch.id}`, { name: 'Freezer, week 49', team: 'e9003' });
 edJ = await j(ed);
@@ -72,6 +71,25 @@ check('Edit: a list cannot be emptied - remove it instead',
   (await post(`${L}/batches/${other.batch.id}`, { remove: ['C03A001'] })).status === 400);
 check('Edit: a bin waiting on another list stays there, and is said so',
   (await j(await post(`${L}/batches/${first.batch.id}`, { add: ['C03A001'] }))).skipped.join() === 'C03A001');
+
+/* ---------------- a counted bin taken off: out of the results, and back with Undo ---------------- */
+const resOf = () => get(`${L}/batches/${first.batch.id}/results`);
+let lr = await resOf();
+check('Before: the counted bin and its pallet are in the results', lr.rows.some((r) => r.bin === 'C01A001' && r.pallet === 'P1') && lr.bins.some((b) => b.bin === 'C01A001' && b.status === 'done'));
+const binsBefore = lr.summary.bins;
+ed = await post(`${L}/batches/${first.batch.id}`, { remove: ['C01A001'] });
+edJ = await j(ed);
+check('Edit: a counted bin comes off too, and says how many lines went with it',
+  ed.status === 200 && edJ.removedCounted.join() === 'C01A001' && edJ.voidedLines === 1 && edJ.removed === 1, JSON.stringify({ s: ed.status, c: edJ.removedCounted, v: edJ.voidedLines }));
+lr = await resOf();
+check('…it is gone from the results: its bin, its pallet, the totals',
+  !lr.rows.some((r) => r.bin === 'C01A001') && !lr.bins.some((b) => b.bin === 'C01A001') && lr.summary.bins === binsBefore - 1 && lr.summary.pallets === 0, JSON.stringify(lr.summary));
+check('…and the log says its lines were voided, not lost', (await get('/api/admin/audit?limit=10')).some((r) => r.action === 'changed a cycle count list' && /1 lines voided: C01A001/.test(r.detail)));
+const un = await post(`${L}/batches/${first.batch.id}/undo`);
+lr = await resOf();
+check('Undo: the counted bin is back, done, with its pallet in the results',
+  un.status === 200 && lr.bins.some((b) => b.bin === 'C01A001' && b.status === 'done') && lr.rows.some((r) => r.bin === 'C01A001' && r.pallet === 'P1' && r.qty === 5) && lr.summary.bins === binsBefore,
+  JSON.stringify({ s: un.status, bins: lr.bins.map((b) => b.bin + ':' + b.status) }));
 
 /* ---------------- send-again keeps its own list ---------------- */
 const again = await j(await post(`${L}/batches/${first.batch.id}/again`, { only: 'all' }).catch(() => null));

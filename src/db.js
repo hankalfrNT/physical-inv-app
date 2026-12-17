@@ -369,6 +369,9 @@ CREATE INDEX IF NOT EXISTS idx_locations_aisle ON locations(session_id, aisle);
 // Columns added after the first schema.
 const hasCol = (t, c) => db.prepare(`PRAGMA table_info('${t}')`).all().some((x) => x.name === c);
 if (!hasCol('sessions', 'layout')) db.exec('ALTER TABLE sessions ADD COLUMN layout TEXT');
+/* One send from the office can reach several counts: its rows share a batch. */
+if (!hasCol('messages', 'batch')) db.exec('ALTER TABLE messages ADD COLUMN batch TEXT');
+db.exec('CREATE INDEX IF NOT EXISTS idx_messages_batch ON messages(batch)');
 if (!hasCol('locations', 'level')) db.exec('ALTER TABLE locations ADD COLUMN level TEXT');
 if (!hasCol('counts', 'empty_bin')) db.exec('ALTER TABLE counts ADD COLUMN empty_bin INTEGER NOT NULL DEFAULT 0');
 if (!hasCol('devices', 'token_hash')) {
@@ -634,6 +637,13 @@ export function listSessions(status) {
      -- a practice count goes last so no page ever opens on it by default
      ORDER BY s.status = 'closed', s.practice, s.id DESC`;
   return status ? db.prepare(sql).all(status) : db.prepare(sql).all();
+}
+
+/* A count that is real work: not the Testing Suite's, a sandbox, or a training count. */
+export function realSession(s) {
+  if (!s || s.practice || s.practice_owner || s.sandbox) return false;
+  const skip = ['trainingSession', 'trainingCycle'].map((k) => Number((db.prepare('SELECT value FROM settings WHERE key = ?').get(k) || {}).value) || 0);
+  return !skip.includes(Number(s.id));
 }
 
 export const getSession = (id) => db.prepare('SELECT * FROM sessions WHERE id = ?').get(Number(id));

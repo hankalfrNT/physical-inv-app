@@ -1859,8 +1859,11 @@ light), so three dashboards left open on a big count do not keep rebuilding the 
 *Dashboard &rarr; Map, with an aisle picked: 240 of 618 bins, level by level, and which team holds that racking block.*
 
 - **Team plan** — who is where, queue the next aisles, hand an aisle back. It also holds
-  **Message the floor**: type a line, pick one team or all of them, tick **Urgent** if it
-  cannot wait. The table underneath shows who has read each one — *2 of 3* means a
+  **Message the floor**: type a line, pick who it is for, tick **Urgent** if it
+  cannot wait. **Every scanner** reaches every gun on every open count — the full count
+  and the cycle count alike — so cycle counters hear it too. Or pick one team (listed under
+  its count) or one cycle counter by name. Each send is one row in the table, however many
+  counts it reached. The table underneath shows who has read each one — *2 of 3* means a
   scanner has not seen it yet, so do not assume. **Take it down** removes a message from
   the handhelds without losing what was said.
 
@@ -1965,7 +1968,7 @@ to the count and say who wrote them and when; each has **Edit** and **Delete**, 
 the board** takes them all down.
 
 Use the notes for anything the floor reads walking past. To reach the **scanners** instead —
-one team, or all of them, with a read receipt — use **Message the floor** under Alerts
+one team, one cycle counter, or every scanner on every open count, with a read receipt — use **Message the floor** under Alerts
 (step 16).
 
 ![](images/office-board.png)

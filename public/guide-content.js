@@ -376,11 +376,12 @@
           ],
         },
         {
-          title: 'Message a team',
-          do: 'Team plan → Message. It shows on the gun between pallets with a Got it button; Read by says which scanners tapped it. A scanner that is offline gets it on its next sync.',
+          title: 'Message a team, a cycle counter or the whole floor',
+          do: 'Alerts & messages → Message the floor. Every scanner reaches every gun on every open count, cycle counts included; or pick one team, or one cycle counter by name. It shows on the gun between pallets with a Got it button; Read by says which scanners tapped it. A scanner that is offline gets it on its next sync.',
           where: S('/admin', 'teams', 'Dashboard → Team plan'),
           watch: [
             { see: 'A team says they never got a message', means: 'Their gun has not synced since.', fix: 'Look at Read by. An offline gun gets it on its next sync.' },
+            { see: 'A cycle counter is not in the To list', means: 'Nobody is signed on to the cycle count with that clock-in number.', fix: 'Send to Every scanner, or have them sign on first.' },
           ],
           ask: [],
         },

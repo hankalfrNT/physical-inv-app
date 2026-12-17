@@ -108,4 +108,5 @@ minutes on it before your first morning.
 | A scan does nothing | The scanner is not sending ENTER | Tell the office: DataWedge needs setting on that gun |
 | Gun: *Bin done — nothing more here* did not move on | Something in the bin is still waiting | Finish the pallet on screen first |
 | Gun: *That is a very large quantity* | Out of the ordinary | Type it again if it is right |
+| A message from the office appears on the gun | The office sent it to every scanner, or to you by name | Read it and tap **Got it** — the office sees that you read it |
 | You do not know what a message means | — | Paste it into **User guide → Ask the guide** |

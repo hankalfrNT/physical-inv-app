@@ -1,4 +1,4 @@
-import { db, norm, getSession } from '../db.js';
+import { db, norm, getSession, realSession } from '../db.js';
 import { localDate, localHour } from '../util/localtime.js';
 import { toCsv } from '../util/csv.js';
 import { audit } from './admin-ops.js';
@@ -47,13 +47,6 @@ function setLink(kind, ref, patch) {
               ON CONFLICT(kind, ref) DO UPDATE SET board_id = excluded.board_id, item_id = excluded.item_id, state = excluded.state,
               info = excluded.info, tries = excluded.tries, updated_at = excluded.updated_at`)
     .run(kind, String(ref), String(row.board_id), row.item_id, row.state, row.info, row.tries, row.updated_at);
-}
-
-/* A count that is real work: not the Testing Suite's, a sandbox, or a training count. */
-function realSession(s) {
-  if (!s || s.practice || s.practice_owner || s.sandbox) return false;
-  const skip = ['trainingSession', 'trainingCycle'].map((k) => Number((db.prepare('SELECT value FROM settings WHERE key = ?').get(k) || {}).value) || 0);
-  return !skip.includes(Number(s.id));
 }
 
 function done(name, r, extra = {}) {

@@ -110,6 +110,7 @@ function tabOf(p, method) {
     if (/^cycle\//.test(rest)) return w ? 'cycle.setup' : 'cycle.today';
     if (/^moves(\.csv|\/|$)/.test(rest)) return /\/(done|skip)$/.test(rest) ? 'front.desk' : 'front.moves';
   }
+  if (/^\/api\/admin\/floor-messages(\/|$)/.test(p)) return 'dashboard.alerts';
   if (p.startsWith('/api/admin/front/')) {
     const sub = p.slice('/api/admin/front/'.length);
     if (sub === 'bins') return 'front.bins';
@@ -144,7 +145,7 @@ export function routeNeed(p, method) {
   if (/^\/api\/admin\/sessions\/\d+\/erp\//.test(p) || /^\/api\/admin\/(audit|backups|monday)(\/|$)/.test(p)) return 'admin';
   // the functions
   if (/\/adjustments\/decide$/.test(p)) return 'approve';
-  if (w && /\/messages(\/\d+)?$/.test(p)) return 'messages';
+  if (w && (/\/messages(\/\d+)?$/.test(p) || /^\/api\/admin\/floor-messages(\/[\w-]+)?$/.test(p))) return 'messages';
   if (/\/alerts\/\d+\/(seen|close)$/.test(p) || (w && /\/clocks\/\d+$/.test(p)) || (w && /\/sessions\/\d+\/signoff$/.test(p))) return 'alerts';
   if ((w && /\/assignments(\/|$)/.test(p)) || (w && /\/sessions\/\d+\/plan$/.test(p)) || (w && /\/recounts(\/|$)/.test(p)) || /\/aisles\/apply-layout$/.test(p) || (w && /\/notes?(\/\d+)?$/.test(p))) return 'assign';
   // the pages' own data

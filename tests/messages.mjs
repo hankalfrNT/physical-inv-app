@@ -136,6 +136,58 @@ if (shown) {
 }
 await gun.close();
 
+/* ========== every scanner, whichever count it is on ==========
+   A cycle counter is signed on to the cycle count, not the full count the
+   Dashboard is showing. "Message the floor" must reach them all the same. */
+const F = '/api/admin/floor-messages';
+await fetch(`${BASE}/api/admin/people/employees`, { method: 'POST', headers: A, body: JSON.stringify({ badge: 'E9001', name: 'Rosa Cycle', equipment: [] }) });
+const cyc = await j(await fetch(`${BASE}/api/admin/sessions`, { method: 'POST', headers: A, body: JSON.stringify({ name: 'Year cycle msgs', mode: 'cycle' }) }));
+await fetch(`${BASE}/api/admin/sessions/${cyc.id}/cycle/lists`, { method: 'POST', headers: A, body: JSON.stringify({ text: 'F01A001 F01A003', name: 'Freezer' }) });
+const cg = await mkDevice('MSG-CYC');
+await fetch(`${BASE}/api/sessions/${cyc.id}/signon`, { method: 'POST', headers: cg.H, body: JSON.stringify({ deviceId: cg.name, team: 'E9001', employees: ['E9001'] }) });
+const gunSees = async (sid, team, dev) => (await j(await fetch(`${BASE}/api/sessions/${sid}/messages?team=${team}`, { headers: dev.H }))).messages;
+
+const floor = await j(await fetch(`${BASE}${F}?session=${sess.id}`, { headers: A }));
+const fc = floor.to.find((c) => c.sessionId === sess.id), cc = floor.to.find((c) => c.sessionId === cyc.id);
+check('Floor: the To list has the full count with its teams', fc && fc.mode === 'full' && fc.teams.some((t) => t.label === 'Team 1'), JSON.stringify(fc && fc.teams.map((t) => t.label)));
+check('Floor: …and the cycle count with its counter by name', cc && cc.mode === 'cycle' && cc.teams.some((t) => t.label === 'Rosa Cycle (E9001)'), JSON.stringify(cc && cc.teams));
+
+const ev = await j(await fetch(BASE + F, { method: 'POST', headers: A, body: JSON.stringify({ to: '', body: 'Fire drill at two', session: sess.id }) }));
+check('Floor: every scanner reaches both counts', ev.reached.some((r) => r.sessionId === sess.id) && ev.reached.some((r) => r.sessionId === cyc.id), JSON.stringify(ev.reached));
+check('Floor: the full-count gun has it', (await gunSees(sess.id, '2', two)).some((m) => m.body === 'Fire drill at two'));
+const onCyc = await gunSees(cyc.id, 'E9001', cg);
+check('Floor: the cycle-count gun has it too', onCyc.some((m) => m.body === 'Fire drill at two'));
+const evRow = () => fetch(`${BASE}${F}?session=${sess.id}`, { headers: A }).then(j).then((d) => d.messages.find((m) => m.key === ev.batch));
+let row = await evRow();
+check('Floor: it is listed once, as every scanner', row && row.audience === 'every scanner' && row.sent_to === 3, JSON.stringify(row && [row.audience, row.sent_to]));
+await fetch(`${BASE}/api/sessions/${cyc.id}/messages/${onCyc.find((m) => m.body === 'Fire drill at two').id}/ack`, { method: 'POST', headers: cg.H, body: JSON.stringify({ deviceId: cg.name, team: 'E9001' }) });
+row = await evRow();
+check('Floor: a read on the cycle count counts toward the one message', row.acks === 1 && /MSG-CYC/.test(row.ack_devices), JSON.stringify([row.acks, row.ack_devices]));
+
+const solo = await j(await fetch(BASE + F, { method: 'POST', headers: A, body: JSON.stringify({ to: `${cyc.id}:E9001`, body: 'Rosa, call the office', session: sess.id }) }));
+check('Floor: one cycle counter can be messaged alone', solo.reached.length === 1 && solo.audience === 'Rosa Cycle (E9001) · Year cycle msgs', solo.audience);
+check('Floor: …and only that gun has it', (await gunSees(cyc.id, 'E9001', cg)).some((m) => m.body === 'Rosa, call the office')
+  && !(await gunSees(sess.id, '2', two)).some((m) => m.body === 'Rosa, call the office'));
+check('Floor: a scanner not on an open count is refused', (await fetch(BASE + F, { method: 'POST', headers: A, body: JSON.stringify({ to: '999999:1', body: 'x' }) })).status === 400);
+
+await fetch(`${BASE}${F}/${ev.batch}`, { method: 'DELETE', headers: A });
+check('Floor: taking it down clears it on every count',
+  !(await gunSees(sess.id, '2', two)).some((m) => m.body === 'Fire drill at two') && !(await gunSees(cyc.id, 'E9001', cg)).some((m) => m.body === 'Fire drill at two'));
+check('Floor: and the list shows it taken down', !!(await evRow()).cleared_at);
+
+// a practice count is the Testing Suite's own: not reached unless it is the one being watched
+const pr = await j(await fetch(`${BASE}/api/admin/practice`, { method: 'POST', headers: A, body: '{}' }));
+const prId = pr.session && pr.session.id;
+if (prId) {
+  const ev2 = await j(await fetch(BASE + F, { method: 'POST', headers: A, body: JSON.stringify({ to: '', body: 'Real floor only', session: sess.id }) }));
+  check('Floor: a practice count is not reached from a real Dashboard', !ev2.reached.some((r) => r.sessionId === prId));
+  const ev3 = await j(await fetch(BASE + F, { method: 'POST', headers: A, body: JSON.stringify({ to: '', body: 'Practice too', session: prId }) }));
+  check('Floor: …but is when it is the count on the Dashboard', ev3.reached.some((r) => r.sessionId === prId));
+  await fetch(`${BASE}${F}/${ev2.batch}`, { method: 'DELETE', headers: A });
+  await fetch(`${BASE}${F}/${ev3.batch}`, { method: 'DELETE', headers: A });
+} else check('Floor: a practice count was made to check against', false, JSON.stringify(pr).slice(0, 120));
+await fetch(`${BASE}${F}/${solo.batch}`, { method: 'DELETE', headers: A });
+
 /* ================= from the dashboard ================= */
 const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
 page.on('pageerror', (e) => errors.push(e.message));
@@ -144,10 +196,11 @@ await page.fill('#fPassword', 'changeme'); await page.click('#btnLogin');
 await page.waitForSelector('#scrMain.active'); await expandSubTabs(page); await page.waitForTimeout(1800);
 await pickSession(page, sess.id);
 await page.waitForTimeout(1200);
-check('Dashboard: the teams signed on are offered to send to',
-  (await page.$$eval('#fMsgTeam option', (o) => o.map((x) => x.textContent))).join('|') === 'Every team|Team 1|Team 2',
-  (await page.$$eval('#fMsgTeam option', (o) => o.map((x) => x.textContent))).join('|'));
-await page.selectOption('#fMsgTeam', '2');
+const opts = await page.$$eval('#fMsgTeam option', (o) => o.map((x) => x.textContent + '@' + (x.parentElement.label || '')));
+check('Dashboard: every scanner first, then the teams signed on under their count',
+  /^Every scanner \(\d+\)@$/.test(opts[0]) && opts.includes('Team 1@radio silence · FULL') && opts.includes('Team 2@radio silence · FULL'), opts.join('|'));
+check('Dashboard: …and the cycle counter by name, under the cycle count', opts.includes('Rosa Cycle (E9001)@Year cycle msgs · CYCLE'), opts.join('|'));
+await page.selectOption('#fMsgTeam', `${sess.id}:2`);
 await page.fill('#fMsgBody', 'Start F02 when you are done');
 await page.click('#btnSendMsg');
 await page.waitForTimeout(1200);

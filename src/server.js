@@ -12,7 +12,7 @@ import { clockSchedule, saveClockSchedule, scheduleWords } from './routes/clock-
 import { boardData } from './routes/board.js';
 import { crewBoard, crewBoardConfig, saveCrewBoardConfig } from './routes/crew-board.js';
 import { countClock } from './routes/count-clock.js';
-import { sendMessage, listMessages, messagesFor, ackMessage, clearMessage } from './routes/messages.js';
+import { sendMessage, listMessages, messagesFor, ackMessage, clearMessage, floorScanners, sendFloorMessage, listFloorMessages, clearFloorMessage } from './routes/messages.js';
 import { listAdjustments, adjustmentView, decideAdjustments, adjustmentReasons, saveAdjustmentReasons } from './routes/adjustments.js';
 import { setupState } from './routes/setup.js';
 import { searchAll } from './routes/search.js';
@@ -2015,7 +2015,25 @@ async function handleAdmin(req, res, url, m) {
     return sendJson(req, res, 200, out);
   }
 
-  // --- messages to the floor
+  // --- messages to the floor: every scanner on every open count, cycle counts too
+  if (p === '/api/admin/floor-messages' && method === 'GET') {
+    const cur = Number(url.searchParams.get('session')) || 0;
+    return sendJson(req, res, 200, { messages: listFloorMessages(cur), to: floorScanners(cur) });
+  }
+  if (p === '/api/admin/floor-messages' && method === 'POST') {
+    const body = await readJson(req);
+    const cur = Number(body.session) || 0;
+    const sent = sendFloorMessage({ to: body.to || '', body: body.body, urgent: body.urgent, sentBy: actor, currentId: cur });
+    const where = sent.reached.map((r) => r.session).join(', ');
+    audit(actor, 'sent a message to the floor', `${sent.audience} (${where}): ${sent.body}`, cur || sent.reached[0].sessionId);
+    return sendJson(req, res, 200, sent);
+  }
+  if ((m = p.match(/^\/api\/admin\/floor-messages\/([\w-]+)$/)) && method === 'DELETE') {
+    const out = clearFloorMessage(m[1]);
+    audit(actor, 'took a message off the scanners', `message ${m[1]}`, null);
+    return sendJson(req, res, 200, out);
+  }
+  // --- messages to the floor, one count (kept for older pages and scripts)
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/messages$/)) && method === 'GET') {
     return sendJson(req, res, 200, { messages: listMessages(m[1]) });
   }

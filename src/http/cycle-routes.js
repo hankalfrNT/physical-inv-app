@@ -95,6 +95,7 @@ export async function cycleRoutes(c) {
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/lists$/)) && method === 'POST') {
     const body = await readJson(req);
     const made = createList(m[1], body);
+    if (made.preview) return sendJson(req, res, 200, made);       // a look before it goes out: nothing written
     audit(actor, made.merged ? 'added bins to the day\'s cycle count list' : 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);
     return sendJson(req, res, 200, made);
   }
@@ -212,7 +213,8 @@ export async function cycleRoutes(c) {
         ORDER BY b.due_date, r.bin LIMIT 500`).all(Number(m[1]));
     // the office sees what the bin held last time; the gun never does
     const last = lastCounts(m[1], rows.map((r) => r.bin));
-    for (const r of rows) r.last = last.get(r.bin) || null;
+    const teamNo = teamOfBadge(m[1]);
+    for (const r of rows) { r.last = last.get(r.bin) || null; r.teamNo = teamNo[r.team] || ''; }
     return sendJson(req, res, 200, rows);
   }
 

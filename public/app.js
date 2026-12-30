@@ -823,7 +823,11 @@
 
   async function signon() {
     clearFeedback($('signonMsg'));
-    goFullScreen().catch(() => {});       // on the tap itself, before anything is awaited: the browser only allows it then
+    // on the tap itself, before anything is awaited: the browser only allows it then.
+    // The count picked carries the site's setting; on a first sign-on nothing else does
+    let picked = null;
+    try { picked = JSON.parse($('fSession').selectedOptions[0]?.dataset.session || 'null'); } catch { /* none yet */ }
+    goFullScreen(picked?.layout_cfg || layoutCfg()).catch(() => {});
     if (state.sysGoTo) { feedback($('signonMsg'), 'warn', `The scanners are counting on ${state.sysGoTo}`, `Tap ${state.sysGoTo} above, or wait: the gun goes there by itself.`); return; }
     if (norm($('fEmployee').value)) addEmployee();
     const solo = state.mode === 'cycle' || state.mode === 'move' || state.mode === 'missing';
@@ -862,7 +866,7 @@
       await metaSet('team', team);
       await metaSet('employees', state.employees);
 
-      await goFullScreen();
+      await goFullScreen(session.layout_cfg || layoutCfg());
       await lockPortrait();
       await keepAwake();
       state.team = team;
@@ -1336,9 +1340,13 @@
    * any browser. Both are site settings, and neither is fatal if the device
    * says no - the app just carries on in a window.
    */
-  async function goFullScreen() {
+  async function goFullScreen(cfg = layoutCfg()) {
     // on unless the site switched it off; the browser says so once, briefly
-    if (layoutCfg().fullScreen === false || EMBEDDED || standalone()) return;
+    /* Only an app already opened full screen has nothing to ask for. Installed
+       from a site the browser opens "standalone" or "minimal-ui" - a status bar,
+       or a browser bar, still over the screen - it asks like a browser tab does. */
+    if (cfg.fullScreen === false || EMBEDDED) return;
+    if (window.matchMedia('(display-mode: fullscreen)').matches) return;
     if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { /* the device decides */ }
   }

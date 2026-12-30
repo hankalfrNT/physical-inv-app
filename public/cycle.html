@@ -60,8 +60,8 @@
     <div class="card upload-guide" id="guideCard">
       <h2>How to upload and assign a list <span class="muted">one list per team, each on its own gun</span></h2>
       <ol class="guide-steps">
-        <li><b>Make one list per team.</b> A CSV or Excel file with a <b>Bin</b> column — start from the <a href="#" id="btnSampleXlsx2">sample (Excel)</a> — or the bin codes typed, scanned or pasted below. Give each team different bins.</li>
-        <li><b>Choose the file</b> under <i>…or a file</i> (or put the bins in the <b>Bins</b> box).</li>
+        <li><b>Make one list per team.</b> A CSV or Excel file with a <b>Bin</b> column — start from the <a href="#" id="btnSampleXlsx2">sample (Excel)</a> — or the bin codes typed, scanned or pasted under <b>1 Type or scan</b>. Give each team different bins.</li>
+        <li><b>Choose the file</b> under <b>2 Upload a file</b> and press <b>⬆ Upload to review</b>: the bins land in <b>The list</b> with a check of what will happen. Nothing goes out yet.</li>
         <li><b>Name it</b> after the team, e.g. <i>Team 1 — Freezer</i>.</li>
         <li><b>For:</b> type the clock-in number of the one person who signs in on that team's gun. Only that gun is offered these bins.</li>
         <li><b>Send to the scanners.</b> Then do the next team's list the same way.</li>
@@ -83,46 +83,64 @@
         </div>
       </div>
       <div class="hint">
-        The bins to count, blind. Type or scan a bin and press <b>Enter</b> — it joins the list and the box is ready
-        for the next. Paste a whole list at once, or choose a file with a <b>Bin</b> column. <span id="mergeNote">Everything sent out on the
+        The bins to count, blind. Put them on the list one of three ways — each fills <b>The list</b> below, where you
+        check them before <b>Send to the scanners</b>. <span id="mergeNote">Everything sent out on the
         same day goes on that day's one list.</span> Counters go to each bin in turn, scan it, then scan every pallet in it with its quantity.
         A bin the program has not seen before is added to its bin list by itself.
       </div>
-      <div class="inline" style="margin-top:12px;align-items:flex-start">
-        <div style="flex:2 1 320px">
-          <label for="fBinAdd">Bins</label>
+      <div class="src-grid">
+        <section class="src-col" id="srcType">
+          <h3><span class="src-n">1</span> Type or scan</h3>
+          <div class="muted">A bin at a time: type or scan it, then <b>Enter</b>. Paste a whole column at once.</div>
+          <label for="fBinAdd">Bin</label>
           <div class="bin-entry">
             <input id="fBinAdd" placeholder="Type or scan a bin, then Enter" autocomplete="off" spellcheck="false">
             <button class="fit" id="btnBinAdd">Add</button>
           </div>
-          <div class="bin-chips" id="binChips"></div>
-          <div class="muted" id="listCountHint" style="margin-top:4px">No bins yet</div>
-          <details class="bin-text" id="binTextWrap">
-            <summary>See or edit them as text</summary>
-            <textarea id="fListBins" rows="6" placeholder="F01A001&#10;F01A002&#10;F02B014" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace"></textarea>
-          </details>
-        </div>
-        <div style="flex:1 1 240px">
-          <label for="fListFile">…or a file (CSV or Excel)</label>
+        </section>
+        <section class="src-col" id="srcFile">
+          <h3><span class="src-n">2</span> Upload a file</h3>
+          <div class="muted">CSV or Excel, one column headed <b>Bin</b>, a bin a row — a thousand bins or more is fine.</div>
+          <label for="fListFile">File</label>
           <input type="file" id="fListFile" accept=".csv,.tsv,.txt,.xlsx,.xlsm">
-          <div class="muted" style="margin-top:4px">One column headed <b>Bin</b>, a bin a row. <a href="#" id="btnSampleXlsx">⬇ Download a sample (Excel)</a></div>
-          <label for="fListName" style="margin-top:10px">Name <span class="muted">optional</span></label>
-          <input id="fListName" placeholder="e.g. Freezer F01 recheck">
-          <label for="fListFor" style="margin-top:10px" title="Leave blank and anyone signed on to the cycle count can take these bins. A clock-in number keeps them for that person.">For <span class="muted">optional</span></label>
-          <input id="fListFor" placeholder="anyone — or a clock-in number">
-          <label class="cb" style="margin-top:10px"><input type="checkbox" id="fListKeepOrder"> Walk them in the order given <span class="muted">(otherwise in bin order)</span></label>
-        </div>
-      </div>
-      <div class="inline fillfrom" style="margin-top:12px">
-        <div class="auto"><label for="fFillBy">Fill the box from</label>
+          <button class="fit" id="btnUploadReview" style="margin-top:8px" disabled title="Choose a file first">⬆ Upload to review</button>
+          <div class="muted" style="margin-top:6px"><a href="#" id="btnSampleXlsx">⬇ Download a sample (Excel)</a></div>
+        </section>
+        <section class="src-col fillfrom" id="srcFill">
+          <h3><span class="src-n">3</span> Fill the box from</h3>
+          <div class="muted">Let the program pick: bins not counted lately, or the ones that differed.</div>
+          <label for="fFillBy">Which bins</label>
           <select id="fFillBy">
             <option value="stale">Bins not counted in…</option>
             <option value="differ">Bins that differed last time</option>
-          </select></div>
-        <div class="auto" id="fillDaysWrap"><label for="fFillDays">Days</label><input id="fFillDays" type="number" min="0" value="30" style="width:90px"></div>
-        <div class="auto"><label for="fFillAisle">Aisle <span class="muted">optional</span></label><input id="fFillAisle" placeholder="any" style="width:110px"></div>
-        <div class="auto"><label for="fFillLimit">How many</label><input id="fFillLimit" type="number" min="1" max="5000" value="50" style="width:90px"></div>
-        <div class="auto"><button class="ghost" id="btnFill">Fill</button></div>
+          </select>
+          <div class="inline" style="margin-top:8px">
+            <div class="auto" id="fillDaysWrap"><label for="fFillDays">Days</label><input id="fFillDays" type="number" min="0" value="30" style="width:80px"></div>
+            <div class="auto"><label for="fFillAisle">Aisle <span class="muted">optional</span></label><input id="fFillAisle" placeholder="any" style="width:90px"></div>
+            <div class="auto"><label for="fFillLimit">How many</label><input id="fFillLimit" type="number" min="1" max="10000" value="50" style="width:90px"></div>
+          </div>
+          <button class="ghost fit" id="btnFill" style="margin-top:8px">Fill</button>
+        </section>
+      </div>
+
+      <div class="list-box">
+        <h3>The list <span class="muted" id="listCountHint">No bins yet</span></h3>
+        <div class="bin-chips" id="binChips"></div>
+        <details class="bin-text" id="binTextWrap">
+          <summary>See or edit them as text</summary>
+          <textarea id="fListBins" rows="6" placeholder="F01A001&#10;F01A002&#10;F02B014" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace"></textarea>
+        </details>
+        <div class="inline" style="margin-top:10px;align-items:flex-end">
+          <div><label for="fListName">Name <span class="muted">optional</span></label><input id="fListName" placeholder="e.g. Team 1 — Freezer"></div>
+          <div><label for="fListFor" title="Leave blank and anyone signed on to the cycle count can take these bins. A clock-in number keeps them for that person.">For <span class="muted">optional</span></label>
+            <input id="fListFor" placeholder="anyone — or a clock-in number"></div>
+          <div class="auto"><label class="cb"><input type="checkbox" id="fListKeepOrder"> Walk them in the order given <span class="muted">(otherwise in bin order)</span></label></div>
+        </div>
+      </div>
+      <div class="review-box" id="reviewBox" hidden>
+        <h3>Check before it goes out <span class="muted" id="reviewFile"></span></h3>
+        <ul id="reviewLines"></ul>
+        <div class="muted">The bins are in <b>The list</b> above: ✕ takes one off, a scan adds one. Nothing has gone to the scanners yet.</div>
       </div>
       <div class="inline" style="margin-top:12px">
         <div class="auto"><button class="primary" id="btnSendList">Send to the scanners</button></div>
@@ -204,6 +222,7 @@
       <h2>Results <span class="muted" id="resultsSub"></span></h2>
       <div class="inline">
         <div><label for="fResultsList">List</label><select id="fResultsList"></select></div>
+        <div class="auto"><label for="fResultsTeam">Team</label><select id="fResultsTeam"><option value="">All teams</option></select></div>
         <div class="auto"><button id="btnResultsCsv">Download CSV</button></div>
         <div class="auto"><button id="btnAgainDiffer" title="A new list of the bins on this one that did not match the report, and any nobody got to">Send the differences again</button></div>
         <div class="auto"><label for="fHistBin">A bin's history</label><input id="fHistBin" placeholder="any bin, then Enter" autocomplete="off" style="width:150px"></div>

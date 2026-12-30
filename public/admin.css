@@ -1180,6 +1180,21 @@ details.bin-text summary { cursor: pointer; color: var(--muted); font-size: 13px
 .cteam h3 { display: flex; align-items: center; margin: 0 0 4px; }
 .cteam .bin-chip, .cteam .cteam-add { font-family: inherit; letter-spacing: normal; }
 .cteam .cteam-use { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.src-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.src-col { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); display: flex; flex-direction: column; }
+.src-col h3 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.src-col > .muted { margin-bottom: 8px; }
+.src-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #4aa3ff); color: #fff; font-size: 12px; font-weight: 700; }
+.list-box { margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.list-box h3 { margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; }
+.list-box h3 .muted { font-weight: 400; font-size: 13px; }
+@media (max-width: 980px) { .src-grid { grid-template-columns: 1fr; } }
+.review-box { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.review-box h3 { margin: 0 0 6px; }
+.review-box ul { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; }
+.review-box li.ok::marker { color: var(--ok, #3fb950); }
+.review-box li.warn { color: var(--warn, #d29922); }
+.review-box li.err { color: var(--danger, #f85149); }
 .upload-guide .guide-steps { margin: 6px 0 12px; padding-left: 22px; display: grid; gap: 6px; line-height: 1.5; }
 .upload-guide .guide-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
 .upload-guide .guide-switch input { margin-top: 3px; }

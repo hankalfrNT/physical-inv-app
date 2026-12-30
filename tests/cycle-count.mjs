@@ -153,7 +153,7 @@ check('Results: a pallet the report puts in a counted bin, not found there, is l
   by('PLT01001B').bin === 'F01B001' && by('PLT01001B').difference === -96 && /not found/.test(by('PLT01001B').note), JSON.stringify(by('PLT01001B')));
 check('Results: a pallet found elsewhere on the list is not also listed as not found in its own bin', res.rows.filter((r) => r.pallet === 'PLT01002A').length === 1);
 const csv = await (await fetch(`${BASE}/api/admin/sessions/${sess.id}/cycle/batches/${listId}/results.csv`, { headers: A })).text();
-check('Results: the CSV has the report columns', /^Bin,Pallet,Counted qty,Item,Description,UOM,Report qty,Report bin,Difference,Note,Counted by,Counted at/.test(csv) && /PLT01001B/.test(csv), csv.split('\n')[0]);
+check('Results: the CSV has the report columns', /^Bin,Pallet,Counted qty,Item,Description,UOM,Report qty,Report bin,Difference,Note,Counted by,Team,Counted at/.test(csv) && /PLT01001B/.test(csv), csv.split('\n')[0]);
 const csv2 = await (await fetch(`${BASE}/api/admin/sessions/${sess.id}/cycle/batches/${file.batch.id}/results.csv`, { headers: A })).text();
 check('Results: a list not yet counted still downloads, every bin on it marked Not counted yet', (csv2.match(/Not counted yet/g) || []).length === 2, csv2.split('\n').slice(0, 3).join(' / '));
 

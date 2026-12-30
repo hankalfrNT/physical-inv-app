@@ -83,9 +83,9 @@ export function listVerdicts(sessionId, batchId) {
  * downloads it from Results, and Monday gets the same file on the list's item.
  */
 export function resultsCsv(sessionId, batchId, r = listResults(sessionId, batchId)) {
-  const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Counted at'];
+  const cols = ['Bin', 'Pallet', 'Counted qty', ...(r.hasReport ? ['Item', 'Description', 'UOM', 'Report qty', 'Report bin', 'Difference'] : []), 'Note', 'Counted by', 'Team', 'Counted at'];
   const out = r.rows.map((x) => ({ Bin: x.bin, Pallet: x.pallet, 'Counted qty': x.qty ?? '', Item: x.item, Description: x.description, UOM: x.uom,
-    'Report qty': x.expected ?? '', 'Report bin': x.expectedBin, Difference: x.difference ?? '', Note: x.note || '', 'Counted by': x.countedBy, 'Counted at': x.at || '' }));
+    'Report qty': x.expected ?? '', 'Report bin': x.expectedBin, Difference: x.difference ?? '', Note: x.note || '', 'Counted by': x.countedBy, Team: x.team || '', 'Counted at': x.at || '' }));
   // a bin on the list nobody has counted yet is in the file too, so the file is the whole list
   const seen = new Set(r.rows.map((x) => x.bin));
   for (const b of r.bins) if (!seen.has(b.bin)) out.push({ Bin: b.bin, Pallet: '', 'Counted qty': '', Note: b.status === 'done' ? 'Bin done with nothing recorded' : 'Not counted yet', 'Counted by': '', 'Counted at': '' });

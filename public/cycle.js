@@ -80,7 +80,7 @@
         const bar = document.createElement('div'); bar.className = 'bar';
         const i = document.createElement('i'); i.style.width = (b.bins ? Math.round((b.done / b.bins) * 100) : 0) + '%';
         bar.appendChild(i); td.appendChild(bar); tr.appendChild(td);
-        tr.append(cell(b.teams || '—'));
+        tr.append(cell(b.teams ? b.teams.split(',').map((x) => (teamOf[x] ? `${x} · Team ${teamOf[x]}` : x)).join(', ') : '—'));
         const tdAct = document.createElement('td');
         tdAct.style.whiteSpace = 'nowrap';
         const res = document.createElement('button');
@@ -152,7 +152,7 @@
     const open = await apiJson(`/api/admin/sessions/${sessionId}/cycle/open`);
     $('openSub').textContent = open.length ? `${open.length} waiting to be counted` : 'nothing outstanding';
     table($('openTable'),
-      [{ label: 'Bin' }, { label: 'Aisle' }, { label: 'Level' }, { label: 'List' }, { label: 'Sent' }, { label: 'For / taken by' }, { label: 'Status' }, { label: 'Last counted' }],
+      [{ label: 'Bin' }, { label: 'Aisle' }, { label: 'Level' }, { label: 'List' }, { label: 'Sent' }, { label: 'For / taken by' }, { label: 'Team' }, { label: 'Status' }, { label: 'Last counted' }],
       open.slice(0, 500),
       (r) => {
         const tr = document.createElement('tr');
@@ -162,7 +162,7 @@
         if (l && l.matched === false) last.classList.add('diff-neg');
         if (l) last.title = `Counted by ${l.by || '—'}`;
         tr.append(binCell(r.bin), cell(r.aisle || '—'), cell(r.level || '—'), cell(r.batch || '—'), cell(r.due_date || '—'),
-          cell(r.team || 'anyone'), cell(r.status === 'taken' ? 'being counted' : 'waiting'), last);
+          cell(r.team || 'anyone'), cell(r.teamNo ? `Team ${r.teamNo}` : '—'), cell(r.status === 'taken' ? 'being counted' : 'waiting'), last);
         return tr;
       }, 'Every bin that was sent out has been counted.');
     await loadResults();
@@ -723,9 +723,16 @@
     }
     const cols = [{ label: 'Bin' }, { label: 'Pallet' }, { label: 'Counted', num: true },
       ...(r.hasReport ? [{ label: 'Item' }, { label: 'Report qty', num: true }, { label: 'Report bin' }, { label: 'Difference', num: true }] : []),
-      { label: 'Note' }, ...(adj.on ? [{ label: 'Adjustment' }] : []), { label: 'Counted by' }, { label: 'When' }];
+      { label: 'Note' }, ...(adj.on ? [{ label: 'Adjustment' }] : []), { label: 'Counted by' }, { label: 'Team' }, { label: 'When' }];
     const when = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
-    table($('resultsTable'), cols, r.rows, (x) => {
+    // the team picker: every team that counted on this list; it narrows the rows, not the totals
+    const tSel = $('fResultsTeam');
+    const keepTeam = tSel.value;
+    const teamsHere = [...new Set(r.rows.map((x) => x.team).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+    tSel.innerHTML = '<option value="">All teams</option>' + teamsHere.map((t) => `<option value="${String(t).replace(/"/g, '&quot;')}">Team ${String(t).replace(/</g, '&lt;')}</option>`).join('');
+    tSel.value = teamsHere.includes(keepTeam) ? keepTeam : '';
+    const shown = tSel.value ? r.rows.filter((x) => x.team === tSel.value) : r.rows;
+    table($('resultsTable'), cols, shown, (x) => {
       const tr = document.createElement('tr');
       tr.append(binCell(x.bin), cell(x.pallet), cell(x.qty == null ? '—' : x.qty, 'num'));
       if (r.hasReport) {
@@ -740,7 +747,7 @@
         if (x.adjustment) td.appendChild(Object.assign(document.createElement('span'), { className: 'tag ' + ({ approved: 'ok', rejected: 'off', auto: 'auto', pending: 'open' }[x.adjustment] || ''), textContent: x.adjustment }));
         tr.appendChild(td);
       }
-      tr.append(cell(x.countedBy || '—'), cell(when(x.at)));
+      tr.append(cell(x.countedBy || '—'), cell(x.team ? `Team ${x.team}` : '—'), cell(when(x.at)));
       return tr;
     }, 'Nothing counted on this list yet.');
   }
@@ -872,11 +879,59 @@
     if (!file) { fileBins = null; countHint(); return; }
     try { fileBins = { name: file.name, csv: await fileToCsv(file) }; countHint(); }
     catch (err) { fileBins = null; $('fListFile').value = ''; msg($('cycleMsg'), 'err', 'Could not read that file', err.message); }
+    syncUploadBtn();
   };
+  const syncUploadBtn = () => { $('btnUploadReview').disabled = !fileBins; $('btnUploadReview').title = fileBins ? `Load ${fileBins.name} to check it before it goes out` : 'Choose a file first'; };
+
+  /* Upload to review: the file's bins into the box, and what sending them would do -
+     nothing goes to the scanners until Send. A thousand bins or more at once is fine. */
+  const fmt = (n) => Number(n).toLocaleString();
+  const some = (list, n = 20) => list.slice(0, n).join(', ') + (list.length > n ? ` …and ${fmt(list.length - n)} more` : '');
+  function hideReview() { $('reviewBox').hidden = true; $('reviewLines').innerHTML = ''; }
+  async function reviewNow(fromFile) {
+    const body = { name: $('fListName').value, team: $('fListFor').value.trim(), keepOrder: $('fListKeepOrder').checked, preview: true };
+    if (fromFile) body.csv = fromFile.csv; else body.text = $('fListBins').value;
+    const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/lists`, body);
+    const lines = [];
+    const add = (text, cls = '') => lines.push([text, cls]);
+    add(`${fmt(r.bins.length)} bin${r.bins.length === 1 ? '' : 's'} to send${body.keepOrder ? ', walked in the order given' : ', walked in bin order'}.`, r.bins.length ? 'ok' : 'err');
+    if (r.newBins.length) add(`${fmt(r.newBins.length)} new to the program — they join its bin list (${some(r.newBins, 10)}).`);
+    if (r.skipped.length) add(`${fmt(r.skipped.length)} already waiting on another list — left off: ${some(r.skipped)}.`, 'warn');
+    if (r.already.length) add(`${fmt(r.already.length)} on today's list already — left off: ${some(r.already)}.`, 'warn');
+    if (r.repeats) add(`${fmt(r.repeats)} listed twice — counted once.`);
+    if (!r.forBadge) add('For is blank: anyone signed on to the cycle count can take these bins. Put a clock-in number in For to give them to one team.', 'warn');
+    else if (!r.forKnown) add(`For ${r.forBadge} is not on the crew list — check the clock-in number.`, 'err');
+    else add(`For ${r.forName ? `${r.forName} (${r.forBadge})` : r.forBadge}${r.forTeam ? ` · Team ${r.forTeam}` : ' — not on a team (Cycle counts → Teams)'}.`, 'ok');
+    add(r.joins ? `Joins today's list “${r.joins}”.` : 'Goes out as its own list.');
+    $('reviewLines').innerHTML = '';
+    for (const [t, cls] of lines) { const li = document.createElement('li'); li.textContent = t; if (cls) li.className = cls; $('reviewLines').appendChild(li); }
+    $('reviewFile').textContent = fromFile ? `from ${fromFile.name}` : '';
+    $('reviewBox').hidden = false;
+    return r;
+  }
+  $('btnUploadReview').onclick = async () => {
+    if (!needSession($('cycleMsg')) || !fileBins) return;
+    const f = fileBins;
+    $('btnUploadReview').disabled = true;
+    try {
+      const r = await reviewNow(f);
+      // the reviewed bins are what gets sent: into the box, the file let go
+      $('fListBins').value = r.bins.join('\n');
+      $('fListFile').value = ''; fileBins = null;
+      if (!$('fListName').value.trim()) $('fListName').value = f.name.replace(/\.(xlsx|xlsm|xls|csv|tsv|txt)$/i, '');
+      countHint();
+      msg($('cycleMsg'), r.bins.length ? 'ok' : 'warn', r.bins.length ? `${fmt(r.bins.length)} bins loaded from ${f.name} — check them, then Send to the scanners.` : `Nothing to send from ${f.name}`,
+        r.bins.length ? '' : 'Every bin in it is already waiting on a list.');
+      $('reviewBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) { msg($('cycleMsg'), 'err', 'Could not review that file', err.message); }
+    finally { syncUploadBtn(); }
+  };
+  // a change to For, after a review, is checked again
+  $('fListFor').addEventListener('change', () => { if (!$('reviewBox').hidden && typedBins().length) reviewNow(null).catch(() => {}); });
   $('btnClearList').onclick = () => {
     $('fListBins').value = ''; $('fListFile').value = ''; fileBins = null;
     $('fListName').value = ''; $('fListFor').value = ''; $('fListKeepOrder').checked = false;
-    countHint(); clearMsg($('cycleMsg'));
+    countHint(); clearMsg($('cycleMsg')); hideReview(); syncUploadBtn();
   };
   $('btnSendList').onclick = async () => {
     if (!needSession($('cycleMsg'))) return;
@@ -896,7 +951,7 @@
           ? `Added ${r.created} bin${r.created === 1 ? '' : 's'} to today's list “${r.batch.name}” — ${r.batch.bins} on it now${body.team ? `; these for ${body.team.toUpperCase()}` : ''}.`
           : `Sent “${r.batch.name}”: ${r.created} bin${r.created === 1 ? '' : 's'} to count${body.team ? ` for ${body.team.toUpperCase()}` : ''}.`,
         (notes.length ? notes.join(' · ') + '. ' : '') + 'They are on the scanners now — a counter sees them at sign-on, or after Refresh.');
-      $('fListBins').value = ''; $('fListFile').value = ''; fileBins = null; $('fListName').value = ''; countHint();
+      $('fListBins').value = ''; $('fListFile').value = ''; fileBins = null; $('fListName').value = ''; countHint(); hideReview(); syncUploadBtn();
       await refresh();
     } catch (err) { msg($('cycleMsg'), 'err', 'Not sent', err.message); }
     finally { $('btnSendList').disabled = false; }
@@ -918,6 +973,7 @@
 
   $('fSessionPick').onchange = (e) => { sessionId = Number(e.target.value) || null; loadSessions(); };
   $('fResultsList').onchange = () => loadResults().catch((err) => msg($('resultsMsg'), 'err', err.message));
+  $('fResultsTeam').onchange = () => loadResults().catch((err) => msg($('resultsMsg'), 'err', err.message));
   $('btnResultsCsv').onclick = () => {
     const id = $('fResultsList').value;
     if (!sessionId || !id) return msg($('resultsMsg'), 'err', 'No list to download');

@@ -114,6 +114,81 @@ await page.reload(); await page.waitForSelector('#scrMain.active'); await page.w
 await page.selectOption('#fSessionPick', String(fresh.id)).catch(() => {}); await page.waitForTimeout(800);
 await page.evaluate(() => window.appApi.showSub('today')); await page.waitForTimeout(500);
 check('Page: on Lists, For shows the team too', /CT02 · Team 4/.test(clean(await page.textContent('#batchTable'))), clean(await page.textContent('#batchTable')).slice(0, 160));
+
+/* ---------------- team numbers on Still open and Results ---------------- */
+const F = `/api/admin/sessions/${fresh.id}/cycle`;
+await post(`${F}/lists`, { text: 'R09A002', team: 'CT02' });
+const gd = await j(await post('/api/admin/devices', { name: 'CTEAM-01' }));
+const gt = (await j(await fetch(`${BASE}/api/devices/${gd.uid}`, { method: 'POST' }))).token;
+const G = { ...hdr, authorization: 'Device ' + gt };
+await post(`/api/sessions/${fresh.id}/signon`, { deviceId: 'CTEAM-01', team: 'CT02', employees: ['CT02'] }, G);
+const mine = (await get(`/api/sessions/${fresh.id}/recounts?team=CT02`, G)).tasks;
+const r1 = mine.find((t) => t.bin === 'R09A001');
+await post(`/api/sessions/${fresh.id}/recounts/${r1.id}/take`, { team: 'CT02' }, G);
+await post(`/api/sessions/${fresh.id}/counts`, [{ clientId: 'ct-1', palletId: 'PT-1', qty: 12, location: 'R09A001', team: 'CT02', employees: ['CT02'], deviceId: 'CTEAM-01', recountId: r1.id, pass: 1, scannedAt: new Date().toISOString() }], G);
+await post(`/api/sessions/${fresh.id}/recounts/${r1.id}/done`, { team: 'CT02' }, G);
+const openRows = await get(`${F}/open`);
+check('Still open: each bin carries its team number', openRows.find((r) => r.bin === 'R09A002')?.teamNo === '4', JSON.stringify(openRows.map((r) => [r.bin, r.teamNo])));
+const bid = (await get(`${F}/batches`)).batches[0].id;
+const res = await get(`${F}/batches/${bid}/results`);
+check('Results: each line carries the counter\'s team number', res.rows.find((x) => x.bin === 'R09A001')?.team === '4', JSON.stringify(res.rows.map((x) => [x.bin, x.team])));
+const csvText = await fetch(`${BASE}${F}/batches/${bid}/results.csv`, { headers: A }).then((r) => r.text());
+check('Results CSV: a Team column', /Counted by,Team,Counted at/.test(csvText.split('\n')[0]) && /,4,/.test(csvText), csvText.split('\n').slice(0, 2).join(' / '));
+await page.reload(); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(1500);
+await page.selectOption('#fSessionPick', String(fresh.id)).catch(() => {}); await page.waitForTimeout(800);
+await page.evaluate(() => window.appApi.showSub('open')); await page.waitForTimeout(500);
+const openHead = await page.$$eval('#openTable th', (t) => t.map((x) => x.textContent.trim()));
+check('Page: Still open has a Team column, showing the team', openHead.some((h) => /^Team/i.test(h)) && /Team 4/.test(clean(await page.textContent('#openTable'))), openHead.join('|'));
+await page.evaluate(() => window.appApi.showSub('results')); await page.waitForTimeout(400);
+await page.selectOption('#fResultsList', String(bid)); await page.waitForTimeout(900);
+check('Page: Results shows the team beside who counted', /Ben Cole \(CT02\)\s*Team 4/.test(clean(await page.textContent('#resultsTable'))), clean(await page.textContent('#resultsTable')).slice(0, 200));
+check('Page: …and a Team picker with the teams that counted', (await page.$$eval('#fResultsTeam option', (o) => o.map((x) => x.textContent))).join('|') === 'All teams|Team 4');
+check('Page: Lists, Counted by shows the team', (await page.evaluate(() => window.appApi.showSub('today')), /CT02 · Team 4/.test(clean(await page.textContent('#batchTable')))));
+
+/* ---------------- upload to review, a thousand bins and more ---------------- */
+await post(`${F}/separate`, { on: true });
+const before = (await get(`${F}/batches`)).batches.length;
+const pv = await j(await post(`${F}/lists`, { text: 'R09A002 R10A001 R10A002', team: 'CT02', preview: true }));
+check('Preview: says what would happen and writes nothing', pv.preview && pv.bins.join() === 'R10A001,R10A002' && pv.skipped.join() === 'R09A002' && pv.newBins.length === 2
+  && pv.forTeam === '4' && pv.forName === 'Ben Cole' && (await get(`${F}/batches`)).batches.length === before, JSON.stringify({ bins: pv.bins, skipped: pv.skipped, forTeam: pv.forTeam }));
+const big = [];
+for (let a = 1; a <= 30; a++) for (let p = 1; p <= 50; p++) big.push(`Z${String(a).padStart(2, '0')}A${String(p).padStart(3, '0')}`);
+const xlsxPath = `${S}screenshots/cycle-1500-bins.xlsx`;
+await page.reload(); await page.waitForSelector('#scrMain.active'); await page.waitForTimeout(1200);
+await page.selectOption('#fSessionPick', String(fresh.id)).catch(() => {}); await page.waitForTimeout(800);
+await page.evaluate(() => window.appApi.showSub('today')); await page.waitForTimeout(300);
+const b64 = await page.evaluate(async (bins) => {
+  if (!window.XLSX) await new Promise((res) => { const sc = document.createElement('script'); sc.src = '/vendor/xlsx.full.min.js'; sc.onload = res; document.head.appendChild(sc); });
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet([['Bin'], ...bins.map((b) => [b])]), 'Bins');
+  return window.XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
+}, [...big, 'R09A002']);
+(await import('node:fs')).writeFileSync(xlsxPath, Buffer.from(b64, 'base64'));
+const cols = await page.$$eval('.src-grid .src-col', (c) => c.map((x) => ({ h: x.querySelector('h3').textContent.replace(/\s+/g, ' ').trim(), top: Math.round(x.getBoundingClientRect().top), left: Math.round(x.getBoundingClientRect().left) })));
+check('Page: three ways in, side by side, each with its heading', cols.length === 3 && cols.map((c) => c.h).join('|') === '1 Type or scan|2 Upload a file|3 Fill the box from'
+  && new Set(cols.map((c) => c.top)).size === 1 && cols[0].left < cols[1].left && cols[1].left < cols[2].left, JSON.stringify(cols));
+check('Page: …each with its own controls', !!(await page.$('#srcType #fBinAdd')) && !!(await page.$('#srcFile #fListFile')) && !!(await page.$('#srcFile #btnUploadReview')) && !!(await page.$('#srcFill #btnFill')));
+await page.screenshot({ path: `${S}screenshots/cycle-three-ways.png` });
+check('Page: Upload to review waits for a file', await page.isDisabled('#btnUploadReview'));
+await page.setInputFiles('#fListFile', xlsxPath); await page.waitForTimeout(1000);
+await page.fill('#fListFor', 'CT02');
+await page.click('#btnUploadReview'); await page.waitForTimeout(2000);
+const review = clean(await page.textContent('#reviewBox'));
+check('Page: the review says how many, what is left off, and for whom', await page.isVisible('#reviewBox') && /1,500 bins to send/.test(review) && /R09A002/.test(review) && /Ben Cole \(CT02\) · Team 4/.test(review) && /own list/.test(review), review.slice(0, 300));
+check('Page: the bins are in the box to check: 400 shown, the rest counted', (await page.$$eval('#binChips .bin-chip', (c) => c.length)) === 401 && /\+1,100 more/.test(clean(await page.textContent('#binChips'))));
+check('Page: …and nothing has gone out yet', (await get(`${F}/batches`)).batches.length === before);
+await page.screenshot({ path: `${S}screenshots/cycle-upload-review.png` });
+const t0 = Date.now();
+await page.click('#btnSendList'); await page.waitForFunction(() => /Sent “/.test(document.getElementById('cycleMsg').textContent), null, { timeout: 30000 });
+const took = Date.now() - t0;
+const lists = (await get(`${F}/batches`)).batches;
+const bigList = lists.find((x) => x.bins === 1500);
+check('Send: the reviewed 1,500 go out as one list, quickly', lists.length === before + 1 && bigList && took < 15000, `${took} ms · ${lists.map((x) => x.bins).join(',')}`);
+check('…the review is put away', await page.isHidden('#reviewBox'));
+check('…and the team\'s gun is offered all 1,500 (plus its other bin)', (await get(`/api/sessions/${fresh.id}/recounts?team=CT02`, G)).tasks.length === 1501);
+const huge = Array.from({ length: 10001 }, (_, i) => `Y${String(i).padStart(6, '0')}`).join(' ');
+const tooBig = await post(`${F}/lists`, { text: huge });
+check('More than 10,000 bins in one list is refused, saying so', tooBig.status === 400 && /10,000/.test((await j(tooBig)).error || ''));
 await browser.close();
 
 console.log('\nerrors:', errors.length ? errors : 'none');

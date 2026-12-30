@@ -946,7 +946,10 @@ own stylesheet, so it cannot drift from reality.
   tap and again when **Count** is pressed, so the browser bar is not over the counting screen.
   The browser says so once with a short notice carrying the site's address. **Installing the
   app** on the handheld (step 8) does the same with no notice at all, and is still the one to
-  prefer. Untick it for a site that would rather keep the browser bar.
+  prefer. An installed app that still opens with a status bar or a browser bar showing
+  asks for the whole screen too. Untick it for a site that would rather keep the browser bar.
+  If a site's scanners stay out of full screen, check this box first: each site's database
+  keeps its own setting.
 - **Keep the screen awake** — holds the display on while a team is counting, instead of
   it sleeping between bays.
 - **Buzz on a good or bad scan** — useful with ear defenders.
@@ -2541,6 +2544,16 @@ the office sends out a **list of bins** and somebody counts them, blind.
    **One list a day:** bins sent out on a day that already has a list join that day's list —
    the page says *Added … to today's list* — so the day's counting and its results are in one
    place. A name given then names the day's list, if it had none of its own.
+   **Three ways in, side by side:** *1 Type or scan* (a bin at a time, or paste a column),
+   *2 Upload a file* and *3 Fill the box from* (bins not counted lately, or that differed). Each
+   fills **The list** underneath, with its Name, For and Send. For a file, press
+   **⬆ Upload to review**: its bins land in The list with a check — how many, which are new to
+   the program, which are already waiting on another list and will be left off, who **For** is
+   and their team, and whether it goes out as its own list. Nothing goes out until **Send to the
+   scanners**. A list takes up to 10,000 bins, so a whole zone at once is fine.
+   **Teams on Still open and Results:** both have a **Team** column — the team of the clock-in
+   number the bin is for, or that counted it — and Results has a **Team** picker to show one
+   team's counts; its CSV has the Team column too.
    **A file to start from:** *⬇ Download a sample (Excel)*, beside the file picker, is a sheet
    headed **Bin** with example bins and a *How to* sheet; replace the bins with yours and keep the
    heading. Only the first sheet's Bin column is read.

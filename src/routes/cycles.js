@@ -5,6 +5,10 @@ import { parseBinCode } from '../util/bincode.js';
 import { parseCsv } from '../util/csv.js';
 import { differedBins } from './cycle-more.js';
 import { openSignons } from './idle.js';
+import { teamOfBadge } from './cycle-teams.js';
+
+/* the most bins one list takes - a whole zone's worth uploaded at once */
+export const MAX_LIST_BINS = 10000;
 
 /*
  * Cycle counting.
@@ -279,7 +283,7 @@ export function createList(sessionId, opts = {}) {
 
   const { bins, repeats } = readBins(opts);
   if (!bins.length) throw Object.assign(new Error('no bins in that list - type or paste the bin codes, or choose a file with a bin column'), { status: 400 });
-  if (bins.length > 5000) throw Object.assign(new Error(`that is ${bins.length.toLocaleString()} bins - a list takes 5,000 at most`), { status: 400 });
+  if (bins.length > MAX_LIST_BINS) throw Object.assign(new Error(`that is ${bins.length.toLocaleString()} bins - a list takes ${MAX_LIST_BINS.toLocaleString()} at most; split the file in two`), { status: 400 });
 
   const due = String(opts.due || today()).slice(0, 10);
   // one list a day - unless the program keeps each upload as its own list (one per team)
@@ -290,6 +294,17 @@ export function createList(sessionId, opts = {}) {
   const already = bins.filter((b) => onDay.has(b));                 // on today's list already - counted or not
   const skipped = bins.filter((b) => !onDay.has(b) && waiting.has(b));
   let picked = bins.filter((b) => !onDay.has(b) && !waiting.has(b));
+  if (opts.preview) {
+    const forBadge = opts.team ? norm(opts.team) : '';
+    const sorted = opts.keepOrder ? picked : [...picked].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    return {
+      preview: true, bins: sorted, newBins: sorted.filter((b) => !known.has(b)), skipped, already, repeats,
+      joins: day ? day.name : null, separate: !!s.cycle_separate,
+      forBadge, forKnown: !forBadge || !!db.prepare('SELECT 1 FROM employees WHERE badge = ?').get(forBadge),
+      forName: forBadge ? ((db.prepare('SELECT name FROM employees WHERE badge = ?').get(forBadge) || {}).name || '') : '',
+      forTeam: forBadge ? (teamOfBadge(id)[forBadge] || '') : '',
+    };
+  }
   if (!picked.length) {
     if (already.length && !skipped.length) throw Object.assign(new Error(`every bin on that list is on today's list already (${already.slice(0, 5).join(', ')}${already.length > 5 ? ' …' : ''})`), { status: 409 });
     throw Object.assign(new Error(`every bin on that list is already waiting to be counted on another list (${[...already, ...skipped].slice(0, 5).join(', ')}${already.length + skipped.length > 5 ? ' …' : ''})`), { status: 409 });
@@ -353,7 +368,7 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   const doneRows = counted.length
     ? db.prepare(`SELECT * FROM recounts WHERE batch_id = ? AND status = 'done' AND bin IN (${counted.map(() => '?').join(',')})`).all(bid, ...counted)
     : [];
-  if (onList.size - taking.length - counted.length + picked.length > 5000) throw Object.assign(new Error('a list takes 5,000 bins at most'), { status: 400 });
+  if (onList.size - taking.length - counted.length + picked.length > MAX_LIST_BINS) throw Object.assign(new Error(`a list takes ${MAX_LIST_BINS.toLocaleString()} bins at most`), { status: 400 });
   if (onList.size - taking.length - counted.length + picked.length === 0) throw Object.assign(new Error('that would leave the list empty - remove the list instead'), { status: 400 });
 
   const newName = name != null ? String(name).trim().slice(0, 80) : null;
@@ -618,6 +633,7 @@ export function listResults(sessionId, batchId) {
   const hasReport = db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(id).n > 0;
   const names = new Map(db.prepare('SELECT badge, name FROM employees').all().map((e) => [e.badge, e.name]));
   const who = (team) => (names.has(team) ? `${names.get(team)} (${team})` : team || '');
+  const teamNo = teamOfBadge(id);
   const tasks = db.prepare(
     `SELECT r.id, r.bin, r.status, r.team, r.done_by_team, r.done_at, l.aisle, l.level
        FROM recounts r LEFT JOIN locations l ON l.session_id = r.session_id AND l.code = r.bin
@@ -634,7 +650,7 @@ export function listResults(sessionId, batchId) {
   const countedIn = new Map();     // bin -> pallets counted there
   for (const l of lines) {
     if (!countedIn.has(l.bin)) countedIn.set(l.bin, new Set());
-    const row = { bin: l.bin, pallet: l.empty_bin ? 'EMPTY' : l.pallet_id, qty: l.empty_bin ? 0 : Number(l.qty), countedBy: who(l.team), at: l.scanned_at };
+    const row = { bin: l.bin, pallet: l.empty_bin ? 'EMPTY' : l.pallet_id, qty: l.empty_bin ? 0 : Number(l.qty), countedBy: who(l.team), badge: l.team || '', team: teamNo[l.team] || '', at: l.scanned_at };
     if (l.empty_bin) { row.note = 'Bin empty'; rows.push(row); continue; }
     countedIn.get(l.bin).add(l.pallet_id);
     if (hasReport) {

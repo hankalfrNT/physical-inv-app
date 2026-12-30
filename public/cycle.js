@@ -39,7 +39,8 @@
     }
     const has = sessions.length > 0;
     $('noSessions').hidden = has;
-    for (const id of ['dataCard', 'listCard', 'batchCard', 'openCard', 'resultsCard', 'scheduleCard']) $(id).hidden = !has;
+    for (const id of ['dataCard', 'listCard', 'batchCard', 'openCard', 'resultsCard', 'scheduleCard', 'teamsCard']) $(id).hidden = !has;
+    if (!has) $('teamCards').innerHTML = '';
     if (!has) { sessionId = null; sel.innerHTML = '<option value="">No cycle-count program yet</option>'; return; }
     sessionId = sessions.some((s) => s.id === prior) ? prior : sessions[0].id;
     sel.value = String(sessionId);
@@ -55,6 +56,8 @@
     batches = data.batches;
     $('clockChip').textContent = `${data.siteTimezone} · ${data.siteDate}`;
     $('cycleSub').textContent = batches.length ? `${batches.length} sent out` : 'none sent out yet';
+    teamOf = data.teamOf || {};
+    loadTeams().catch(() => {});
     $('fSeparate').checked = !!data.separate;
     $('mergeNote').textContent = data.separate
       ? 'Each upload is its own list (one per team): lists sent the same day are not merged.'
@@ -72,7 +75,7 @@
         const tdName = document.createElement('td');
         tdName.append(b.name);
         if (b.strategy !== 'list') { const t = document.createElement('span'); t.className = 'tag auto'; t.textContent = data.strategies[b.strategy] || b.strategy; t.style.marginLeft = '6px'; tdName.appendChild(t); }
-        tr.append(tdName, cell(scope.team === 'several' ? 'several' : scope.team || 'anyone'), cell(b.bins, 'num'), cell(b.done, 'num'));
+        tr.append(tdName, cell(scope.team === 'several' ? 'several' : scope.team ? (teamOf[scope.team] ? `${scope.team} · Team ${teamOf[scope.team]}` : scope.team) : 'anyone'), cell(b.bins, 'num'), cell(b.done, 'num'));
         const td = document.createElement('td');
         const bar = document.createElement('div'); bar.className = 'bar';
         const i = document.createElement('i'); i.style.width = (b.bins ? Math.round((b.done / b.bins) * 100) : 0) + '%';
@@ -252,6 +255,120 @@
     } catch (err) { msg($('editMsg'), 'err', 'Not saved', err.message); }
     finally { $('btnEditSave').disabled = false; }
   };
+
+  /* ------------------------------------------------------------ teams for the cycle count
+     A roster: team numbers, who is on each, and who signs in on the team's gun. */
+  let teamOf = {};          // clock-in number -> team number, for the For column
+  const who = (p) => (p.name ? `${p.name} (${p.badge})` : p.badge);
+  async function loadTeams() {
+    if (!sessionId) return;
+    const sid = sessionId;
+    const data = await apiJson(`/api/admin/sessions/${sid}/cycle/teams`);
+    if (sid !== sessionId) return;
+    const dl = $('crewList');
+    dl.innerHTML = '';
+    for (const e of data.employees) { const o = document.createElement('option'); o.value = e.badge; o.label = e.name; o.textContent = e.name; dl.appendChild(o); }
+    const byName = new Map(data.employees.map((e) => [e.name.toUpperCase(), e.badge]));
+    $('teamsSub').textContent = data.teams.length
+      ? `${data.teams.length} team${data.teams.length === 1 ? '' : 's'} · ${data.teams.reduce((n, t) => n + t.members.length, 0)} people`
+      : '';
+    const box = $('teamCards');
+    box.innerHTML = '';
+    if (!data.teams.length) {
+      const e = document.createElement('div'); e.className = 'card muted'; e.id = 'teamsEmpty';
+      e.textContent = 'No teams yet — add team numbers above.';
+      box.appendChild(e);
+      return;
+    }
+    for (const t of data.teams) {
+      const card = document.createElement('div');
+      card.className = 'card cteam';
+      card.dataset.team = t.number;
+      const h = document.createElement('h3');
+      h.append(`Team ${t.number}`);
+      if (t.signedOn) { const tg = document.createElement('span'); tg.className = 'tag MATCH'; tg.textContent = 'signed on'; tg.style.marginLeft = '8px'; h.appendChild(tg); }
+      const people = document.createElement('div');
+      people.className = 'bin-chips';
+      for (const p of t.members) {
+        people.appendChild(chip(who(p) + (p.badge === t.lead ? ' · signs in' : ''), { cls: p.badge === t.lead ? 'new' : '', title: p.badge === t.lead ? 'Signs in on the team\'s gun' : 'On this team',
+          onAction: async () => {
+            try { await apiJson(`/api/admin/sessions/${sessionId}/cycle/teams/${t.id}/members/${encodeURIComponent(p.badge)}`, { method: 'DELETE' }); await loadTeams(); await refresh(); }
+            catch (err) { msg($('teamsMsg'), 'err', err.message); }
+          } }));
+      }
+      const none = document.createElement('div'); none.className = 'muted'; none.textContent = t.members.length ? '' : 'Nobody on this team yet.';
+      // add a person: clock-in number, or a name from the crew list
+      const add = document.createElement('div'); add.className = 'bin-entry'; add.style.marginTop = '8px';
+      const inp = document.createElement('input'); inp.setAttribute('list', 'crewList'); inp.placeholder = 'Clock-in number or name'; inp.title = 'Type or scan, then Enter'; inp.autocomplete = 'off'; inp.className = 'cteam-add';
+      const go = document.createElement('button'); go.className = 'fit'; go.textContent = 'Add';
+      const doAdd = async () => {
+        const raw = inp.value.trim();
+        if (!raw) return;
+        const badge = byName.get(raw.toUpperCase()) || raw.toUpperCase();
+        try {
+          const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/teams/${t.id}/members`, { badge });
+          msg($('teamsMsg'), 'ok', `${r.name || r.badge} is on team ${r.number}.`, r.movedFrom ? `Moved from team ${r.movedFrom}.` : r.lead ? 'They sign in on the team\'s gun.' : '');
+          await loadTeams();
+          const again = document.querySelector(`.cteam[data-team="${CSS.escape(t.number)}"] .cteam-add`);
+          if (again) again.focus();
+          await refresh();
+        } catch (err) { msg($('teamsMsg'), 'err', err.message); }
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } });
+      go.onclick = doAdd;
+      add.append(inp, go);
+      // who signs in on the gun
+      const leadRow = document.createElement('div'); leadRow.className = 'inline'; leadRow.style.marginTop = '10px'; leadRow.style.alignItems = 'flex-end';
+      const lw = document.createElement('div'); lw.className = 'auto';
+      const ll = document.createElement('label'); ll.textContent = 'Signs in on the gun';
+      const sel = document.createElement('select'); sel.className = 'cteam-lead';
+      for (const p of t.members) { const o = document.createElement('option'); o.value = p.badge; o.textContent = who(p); sel.appendChild(o); }
+      if (!t.members.length) { const o = document.createElement('option'); o.value = ''; o.textContent = '— add someone first'; sel.appendChild(o); sel.disabled = true; }
+      sel.value = t.lead;
+      sel.onchange = async () => {
+        try { await postJson(`/api/admin/sessions/${sessionId}/cycle/teams/${t.id}`, { lead: sel.value }); await loadTeams(); }
+        catch (err) { msg($('teamsMsg'), 'err', err.message); }
+      };
+      lw.append(ll, sel);
+      leadRow.appendChild(lw);
+      if (t.lead) {
+        const use = document.createElement('div'); use.className = 'auto muted cteam-use';
+        use.append('Use ');
+        const b = document.createElement('b'); b.textContent = t.lead; use.appendChild(b);
+        use.append(' in a list\'s For box ');
+        const cp = document.createElement('button'); cp.className = 'sm ghost'; cp.textContent = 'Copy';
+        cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(t.lead).catch(() => {}); cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1200); };
+        use.appendChild(cp);
+        leadRow.appendChild(use);
+      }
+      const rmw = document.createElement('div'); rmw.className = 'auto'; rmw.style.marginLeft = 'auto';
+      const rm = document.createElement('button'); rm.className = 'sm danger'; rm.textContent = 'Remove team';
+      rm.onclick = async () => {
+        if (!confirm(`Remove team ${t.number}${t.members.length ? ` and its ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}` : ''}? Counts already made are kept.`)) return;
+        try { await apiJson(`/api/admin/sessions/${sessionId}/cycle/teams/${t.id}`, { method: 'DELETE' }); msg($('teamsMsg'), 'ok', `Team ${t.number} removed.`); await loadTeams(); await refresh(); }
+        catch (err) { msg($('teamsMsg'), 'err', err.message); }
+      };
+      rmw.appendChild(rm);
+      leadRow.appendChild(rmw);
+      card.append(h, people, none, add, leadRow);
+      box.appendChild(card);
+    }
+  }
+  const addTeam = async () => {
+    if (!needSession($('teamsMsg'))) return;
+    const n = $('fTeamNo').value.trim();
+    if (!n) return msg($('teamsMsg'), 'warn', 'Type a team number first');
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/teams`, { number: n });
+      $('fTeamNo').value = '';
+      msg($('teamsMsg'), 'ok', `Team ${r.number} added.`, 'Now add the people on it.');
+      await loadTeams();
+      const inp = document.querySelector(`.cteam[data-team="${CSS.escape(r.number)}"] .cteam-add`);
+      if (inp) inp.focus();
+    } catch (err) { msg($('teamsMsg'), 'err', err.message); }
+  };
+  $('btnTeamAdd').onclick = addTeam;
+  $('fTeamNo').addEventListener('keydown', (e) => { if (e.key === 'Enter') addTeam(); });
 
   /* one list per team: lists sent the same day stay apart */
   $('fSeparate').onchange = async () => {
@@ -707,8 +824,7 @@
     renderListChips();
   }
 
-  async function fileToCsv(file) {
-    if (!/\.xls[xm]?$/i.test(file.name)) return file.text();
+  async function loadXlsx() {
     if (!window.XLSX) {
       await new Promise((res, rej) => {
         const sc = document.createElement('script');
@@ -717,9 +833,38 @@
         document.head.appendChild(sc);
       });
     }
+  }
+  async function fileToCsv(file) {
+    if (!/\.xls[xm]?$/i.test(file.name)) return file.text();
+    await loadXlsx();
     const wb = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
     return window.XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
   }
+
+  /* A file to start from: the Bin column the uploader reads, a bin a row, and how to use it */
+  async function downloadSample(e) {
+    e.preventDefault();
+    try { await loadXlsx(); } catch (err) { return msg($('cycleMsg'), 'err', err.message); }
+    const X = window.XLSX;
+    const bins = ['F01A001', 'F01A002', 'F01A003', 'F01B001', 'F01B002', 'F02A001', 'F02A002', 'F02B001', 'F03A001', 'F03A002'];
+    const sheet = X.utils.aoa_to_sheet([['Bin'], ...bins.map((b) => [b])]);
+    sheet['!cols'] = [{ wch: 14 }];
+    const how = X.utils.aoa_to_sheet([
+      ['How to use this file'],
+      ['1. Replace the example bins in the Bins sheet with yours: one bin code a row, under the Bin heading. Keep the heading.'],
+      ['2. One file per team: give each team different bins.'],
+      ['3. Save it, then on Cycle counts → Lists choose it under "…or a file".'],
+      ['4. Name the list after the team, put the clock-in number that signs in on its gun in For, and Send to the scanners.'],
+      ['Only the first sheet is read, and only its Bin column; other columns are ignored. A bin listed twice is counted once.'],
+    ]);
+    how['!cols'] = [{ wch: 110 }];
+    const wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, sheet, 'Bins');
+    X.utils.book_append_sheet(wb, how, 'How to');
+    X.writeFile(wb, 'cycle-count-list-sample.xlsx');
+  }
+  $('btnSampleXlsx').onclick = downloadSample;
+  $('btnSampleXlsx2').onclick = downloadSample;
 
   $('fListBins').addEventListener('input', countHint);
   $('fListFile').onchange = async () => {

@@ -24,7 +24,7 @@
     '/admin': [['progress', 'Progress'], ['map', 'Map'], ['teams', 'Team plan'], ['alerts', 'Alerts & messages']],
     '/full': [['counts', 'Counts'], ['new', 'New count']],
     '/inventory': [['overview', 'Overview'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
-    '/cycle': [['today', 'Lists'], ['open', 'Still open'], ['results', 'Results'], ['setup', 'Program & data']],
+    '/cycle': [['today', 'Lists'], ['teams', 'Teams'], ['open', 'Still open'], ['results', 'Results'], ['setup', 'Program & data']],
     '/teams': [['crew', 'Teams'], ['people', 'Employees'], ['gear', 'Gear sizes'], ['rules', 'Equipment rules']],
     '/settings': [['start', 'Count rules'], ['lists', 'Lists & racking'], ['gun', 'Scanners'], ['erp', 'Connections'], ['backups', 'Backups & log'], ['logins', 'Logins & access'], ['advanced', 'Site']],
     '/front': [['moves', 'Pallets to move back'], ['desk', 'Move desk'], ['bins', 'Front-placed bins']],

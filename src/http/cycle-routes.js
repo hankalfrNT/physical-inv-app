@@ -1,6 +1,7 @@
 import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, setSeparateLists, splitList, suggestBins, undoEdit } from '../routes/cycles.js';
 import { accuracyBreakdown, accuracyTrend, binHistory, cycleSchedule, dropDraft, lastCounts, repeatBins, resultsCsv, runSchedule, saveCycleSchedule, scheduleDraft, scheduledBins, sendWeekly, walkSheet, weeklySummary } from '../routes/cycle-more.js';
 import { allowed } from '../routes/access.js';
+import { listCycleTeams, addCycleTeam, removeCycleTeam, addMember, removeMember, setLead, teamOfBadge, teamLabel } from '../routes/cycle-teams.js';
 import { audit } from '../routes/admin-ops.js';
 import { db, getSession } from '../db.js';
 import { localDate, localHour, siteTimezone } from '../util/localtime.js';
@@ -27,7 +28,40 @@ export async function cycleRoutes(c) {
       pallets: db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(Number(m[1])).n,
       siteDate: localDate(), siteTimezone: siteTimezone(), siteHour: localHour(),
       separate: !!(db.prepare('SELECT cycle_separate FROM sessions WHERE id = ?').get(Number(m[1])) || {}).cycle_separate,
+      teamOf: teamOfBadge(m[1]),
     });
+  }
+  /* --- teams for a cycle count: team numbers and who is on each */
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/teams$/)) && method === 'GET') {
+    return sendJson(req, res, 200, listCycleTeams(m[1]));
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/teams$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const r = addCycleTeam(m[1], body.number);
+    audit(actor, 'added a cycle count team', `team ${r.number}`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/teams\/(\d+)$/)) && method === 'DELETE') {
+    const r = removeCycleTeam(m[1], m[2]);
+    audit(actor, 'removed a cycle count team', `team ${r.number} (${r.members} on it)`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/teams\/(\d+)$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const r = setLead(m[1], m[2], body.lead);
+    audit(actor, 'changed who signs in for a cycle count team', `team ${r.number}: ${teamLabel(r.lead)}`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/teams\/(\d+)\/members$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const r = addMember(m[1], m[2], body.badge);
+    audit(actor, 'added a person to a cycle count team', `${teamLabel(r.badge)} to team ${r.number}${r.movedFrom ? ` (moved from team ${r.movedFrom})` : ''}`, m[1]);
+    return sendJson(req, res, 200, r);
+  }
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/teams\/(\d+)\/members\/([^/]+)$/)) && method === 'DELETE') {
+    const r = removeMember(m[1], m[2], decodeURIComponent(m[3]));
+    audit(actor, 'took a person off a cycle count team', `${teamLabel(r.badge)} off team ${r.number}`, m[1]);
+    return sendJson(req, res, 200, r);
   }
   // one list per upload (a list per team), or one list a day
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/separate$/)) && method === 'POST') {

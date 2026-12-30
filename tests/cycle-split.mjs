@@ -134,6 +134,24 @@ await page.screenshot({ path: `${S}screenshots/cycle-split.png` });
 await page.click('#btnSplitGo'); await page.waitForTimeout(1200);
 check('Page: Split shares it out and says how', /Shared “Page list” between 3 counters/.test(clean(await page.textContent('#cycleMsg'))), clean(await page.textContent('#cycleMsg')).slice(0, 140));
 check('Page: the list now reads For several', /several/.test(clean(await page.textContent('#batchTable'))));
+
+/* ---------------- a sample Excel file to start from ---------------- */
+await page.evaluate(() => window.appApi.showSub('today')); await page.waitForTimeout(300);
+check('Page: a sample Excel file is offered beside the file picker, and in the guide', await page.isVisible('#btnSampleXlsx') && await page.isVisible('#btnSampleXlsx2'));
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSampleXlsx')]);
+const samplePath = `${S}screenshots/cycle-count-list-sample.xlsx`;
+await dl.saveAs(samplePath);
+check('Page: it downloads as an Excel file', dl.suggestedFilename() === 'cycle-count-list-sample.xlsx', dl.suggestedFilename());
+const sheets = await page.evaluate(async (b64) => {
+  const wb = window.XLSX.read(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), { type: 'array' });
+  return { names: wb.SheetNames, first: window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }) };
+}, (await import('node:fs')).readFileSync(samplePath).toString('base64'));
+check('…a Bins sheet headed Bin, with example bins, and a How to sheet', sheets.names.join() === 'Bins,How to' && sheets.first[0][0] === 'Bin' && sheets.first.length === 11, JSON.stringify(sheets.names));
+await page.setInputFiles('#fListFile', samplePath); await page.waitForTimeout(800);
+await page.fill('#fListName', 'From the sample');
+await page.click('#btnSendList'); await page.waitForTimeout(1200);
+const fromSample = (await get(`/api/admin/sessions/${fresh.id}/cycle/batches`)).batches;
+check('…and the sample, sent as it is, goes out as a list of its ten bins', fromSample.some((x) => x.bins >= 10) || /10 bins|10 bin/.test(clean(await page.textContent('#cycleMsg'))), clean(await page.textContent('#cycleMsg')).slice(0, 140));
 await browser.close();
 
 console.log('\nerrors:', errors.length ? errors : 'none');

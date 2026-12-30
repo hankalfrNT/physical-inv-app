@@ -48,7 +48,7 @@ await admin.goto(BASE + '/cycle');
 await admin.fill('#fPassword', 'changeme'); await admin.click('#btnLogin');
 await admin.waitForSelector('#scrMain.active'); await admin.waitForTimeout(500);
 const tabs = await admin.$$eval('#subTabs button', (b) => b.map((x) => x.firstChild.textContent.trim()));
-check('Cycle page: the tabs are Lists, Still open, Results, Program & data', tabs.join('|') === 'Lists|Still open|Results|Program & data', tabs.join(' | '));
+check('Cycle page: the tabs are Lists, Teams, Still open, Results, Program & data', tabs.join('|') === 'Lists|Teams|Still open|Results|Program & data', tabs.join(' | '));
 check('Cycle page: no batch picker, schedule or coverage left', !(await admin.$('#fCycStrategy')) && !(await admin.$('#fCycAuto')) && !(await admin.$('#coverageCard')));
 await expandSubTabs(admin);
 await admin.selectOption('#fSessionPick', String(sess.id)); await admin.waitForTimeout(1200);

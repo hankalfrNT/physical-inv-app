@@ -60,7 +60,7 @@
     <div class="card upload-guide" id="guideCard">
       <h2>How to upload and assign a list <span class="muted">one list per team, each on its own gun</span></h2>
       <ol class="guide-steps">
-        <li><b>Make one list per team.</b> A CSV or Excel file with a <b>Bin</b> column, or the bin codes typed, scanned or pasted below. Give each team different bins.</li>
+        <li><b>Make one list per team.</b> A CSV or Excel file with a <b>Bin</b> column — start from the <a href="#" id="btnSampleXlsx2">sample (Excel)</a> — or the bin codes typed, scanned or pasted below. Give each team different bins.</li>
         <li><b>Choose the file</b> under <i>…or a file</i> (or put the bins in the <b>Bins</b> box).</li>
         <li><b>Name it</b> after the team, e.g. <i>Team 1 — Freezer</i>.</li>
         <li><b>For:</b> type the clock-in number of the one person who signs in on that team's gun. Only that gun is offered these bins.</li>
@@ -105,6 +105,7 @@
         <div style="flex:1 1 240px">
           <label for="fListFile">…or a file (CSV or Excel)</label>
           <input type="file" id="fListFile" accept=".csv,.tsv,.txt,.xlsx,.xlsm">
+          <div class="muted" style="margin-top:4px">One column headed <b>Bin</b>, a bin a row. <a href="#" id="btnSampleXlsx">⬇ Download a sample (Excel)</a></div>
           <label for="fListName" style="margin-top:10px">Name <span class="muted">optional</span></label>
           <input id="fListName" placeholder="e.g. Freezer F01 recheck">
           <label for="fListFor" style="margin-top:10px" title="Leave blank and anyone signed on to the cycle count can take these bins. A clock-in number keeps them for that person.">For <span class="muted">optional</span></label>
@@ -172,6 +173,23 @@
         <div class="feedback" id="splitMsg"></div>
       </div>
     </div>
+      </div>
+
+      <div data-sub="teams" data-sub-label="Teams">
+    <div class="card" id="teamsCard">
+      <h2>Cycle count teams <span class="muted" id="teamsSub"></span></h2>
+      <div class="hint" style="margin-top:0">
+        A record of who is on which team. One gun per team: the person marked <b>Signs in</b> scans their
+        clock-in number on the gun, and that is the number to put in a list's <b>For</b> box. A person is on one team at a time.
+      </div>
+      <div class="inline" style="margin-top:10px">
+        <div class="auto"><label for="fTeamNo">Team number</label><input id="fTeamNo" placeholder="e.g. 1" style="width:140px" autocomplete="off"></div>
+        <div class="auto"><button class="primary fit" id="btnTeamAdd">Add team</button></div>
+      </div>
+      <div class="feedback" id="teamsMsg"></div>
+      <datalist id="crewList"></datalist>
+    </div>
+    <div id="teamCards" class="cteam-grid"></div>
       </div>
 
       <div data-sub="open" data-sub-label="Still open">

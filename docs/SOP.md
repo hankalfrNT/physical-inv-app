@@ -2541,11 +2541,21 @@ the office sends out a **list of bins** and somebody counts them, blind.
    **One list a day:** bins sent out on a day that already has a list join that day's list —
    the page says *Added … to today's list* — so the day's counting and its results are in one
    place. A name given then names the day's list, if it had none of its own.
+   **A file to start from:** *⬇ Download a sample (Excel)*, beside the file picker, is a sheet
+   headed **Bin** with example bins and a *How to* sheet; replace the bins with yours and keep the
+   heading. Only the first sheet's Bin column is read.
    **One list per team instead:** the guide at the top of *Lists* walks through it. Tick
    **Keep each upload as its own list** first, then send each team's file with its own name and
    **For** set to the clock-in number that team signs in with on its gun. Each upload stays its
    own list, and each gun is offered only its team's bins. Untick it to go back to one list a day;
    lists already kept apart stay apart.
+   **Teams** (the tab after *Lists*) is the record of who is on which team: **Add team** with a
+   team number, then type or scan each person's clock-in number (or start typing their name) on
+   the team's card. One person per team **Signs in on the gun** — the first one added, or pick
+   another — and the card shows that clock-in number to put in the team's list **For**. A person
+   is on one team at a time: adding them to another team moves them. **Remove team** takes its
+   people off with it; counts already made are kept. On *Lists*, **For** shows the team beside
+   the clock-in number.
 
 ![](images/cycle-counts.png)
 

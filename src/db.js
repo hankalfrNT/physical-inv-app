@@ -339,6 +339,23 @@ CREATE TABLE IF NOT EXISTS team_members (
 );
 CREATE INDEX IF NOT EXISTS idx_member_badge ON team_members(badge);
 
+-- Cycle count teams: a roster of team numbers on one cycle program and who is
+-- on each. The lead is the member who signs in on the team's gun.
+CREATE TABLE IF NOT EXISTS cycle_teams (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  number     TEXT    NOT NULL,
+  lead       TEXT,
+  created_at TEXT    NOT NULL,
+  UNIQUE (session_id, number)
+);
+CREATE TABLE IF NOT EXISTS cycle_team_members (
+  team_id INTEGER NOT NULL REFERENCES cycle_teams(id) ON DELETE CASCADE,
+  badge   TEXT    NOT NULL,
+  PRIMARY KEY (team_id, badge)
+);
+CREATE INDEX IF NOT EXISTS idx_cycle_member_badge ON cycle_team_members(badge);
+
 -- One generated day's (or week's) worth of cycle-count bins.
 CREATE TABLE IF NOT EXISTS cycle_batches (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

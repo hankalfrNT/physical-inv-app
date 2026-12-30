@@ -39,6 +39,8 @@ unless the office raises a second count. Count as if the auditor were behind you
    When several groups count at once, the office may **split** the list: your gun then shows
    only your share — a block of aisles of your own. When you finish it, tell the office; they
    can share out what is left and your gun picks up more bins by itself.
+   If you are on a team, only the person the office marked **Signs in** (Cycle counts → Teams)
+   scans their clock-in number on the team's gun.
 6. Work the list. When it is empty, **Sign off this scanner** and put the gun back on charge.
 
 ## 3 — Counting a bin properly

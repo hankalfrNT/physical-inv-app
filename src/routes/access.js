@@ -28,7 +28,7 @@ export const ACCESS = [
 export const TABS = {
   dashboard: [['progress', 'Progress'], ['map', 'Map'], ['teams', 'Team plan'], ['alerts', 'Alerts'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
   inventory: [['overview', 'Overview'], ['second', 'Second counts'], ['adjust', 'Adjustments'], ['reports', 'Reports']],
-  cycle: [['today', 'Lists'], ['open', 'Still open'], ['results', 'Results'], ['setup', 'Program & data']],
+  cycle: [['today', 'Lists'], ['teams', 'Teams'], ['open', 'Still open'], ['results', 'Results'], ['setup', 'Program & data']],
   teams: [['crew', 'Teams & employees'], ['gear', 'Gear sizes'], ['rules', 'Equipment rules']],
   front: [['moves', 'Pallets to move back'], ['desk', 'Move desk'], ['bins', 'Front-placed bins']],
 };
@@ -101,6 +101,7 @@ function tabOf(p, method) {
     if (rest === 'cycle/schedule' && !w) return 'cycle.today';
     if (rest === 'cycle/adjustments') return 'cycle.results';
     if (/^(pallets|labels|fixlist|moved|flagged|value|crew-metrics|lot|uncounted|issues|archives)(\/|$)/.test(rest) || /^export\//.test(rest) || /^print\//.test(rest)) return 'dashboard.reports';
+    if (/^cycle\/teams(\/|$)/.test(rest)) return 'cycle.teams';
     if (rest === 'cycle/open') return 'cycle.open';
     if (/^cycle\/batches\/\d+\/results(\.csv)?$/.test(rest)) return 'cycle.results';
     if (rest === 'cycle/lists' || rest === 'cycle/suggest' || /^cycle\/batches\/\d+\/again$/.test(rest)) return 'cycle.today';

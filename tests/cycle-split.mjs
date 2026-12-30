@@ -82,6 +82,24 @@ check('Undo puts the bins back to who they were for (the first split)', back.len
 check('The split is in the log',
   (await get('/api/admin/audit?limit=30')).some((r) => r.action === 'shared a cycle count list between counters' && /SP01 G01–G02 \(10\)/.test(r.detail)));
 
+/* ---------------- one list per team, kept apart ---------------- */
+const per = await j(await post('/api/admin/sessions', { name: 'One list per team', mode: 'cycle' }));
+const LP = `/api/admin/sessions/${per.id}/cycle`;
+check('A program starts with one list a day', (await get(`${LP}/batches`)).separate === false);
+await post(`${LP}/separate`, { on: true });
+check('…and can keep each upload as its own list', (await get(`${LP}/batches`)).separate === true);
+const t1 = await j(await post(`${LP}/lists`, { text: 'K01A001 K01A002', name: 'Team 1 — Freezer', team: 'SP01' }));
+const t2 = await j(await post(`${LP}/lists`, { text: 'K02A001 K02A002 K02A003', name: 'Team 2 — Cooler', team: 'SP02' }));
+const pl = (await get(`${LP}/batches`)).batches;
+check('Two uploads the same day stay two lists, each with its own name', !t2.merged && pl.length === 2 && pl.some((x) => x.name === 'Team 1 — Freezer') && pl.some((x) => x.name === 'Team 2 — Cooler'),
+  JSON.stringify(pl.map((x) => [x.name, x.bins])));
+const pt1 = (await get(`/api/sessions/${per.id}/recounts?team=SP01`, D)).tasks, pt2 = (await get(`/api/sessions/${per.id}/recounts?team=SP02`, D)).tasks;
+check('Each team\'s gun is offered its own list only', pt1.map((t) => t.bin).join() === 'K01A001,K01A002' && pt2.length === 3, `${pt1.map((t) => t.bin)} | ${pt2.map((t) => t.bin)}`);
+check('Switching it on is in the log', (await get('/api/admin/audit?limit=30')).some((r) => r.action === 'kept each cycle count upload as its own list'));
+await post(`${LP}/separate`, { on: false });
+const t3 = await j(await post(`${LP}/lists`, { text: 'K03A001', name: 'Later' }));
+check('Switched off, the next upload joins the day\'s list again', t3.merged === true, JSON.stringify({ merged: t3.merged }));
+
 /* ---------------- the page ---------------- */
 const fresh = await j(await post('/api/admin/sessions', { name: 'Split page', mode: 'cycle' }));
 const L2 = `/api/admin/sessions/${fresh.id}/cycle`;
@@ -95,6 +113,15 @@ await page.goto(`${BASE}/cycle#today`);
 await signIn(page);
 await page.evaluate((id) => window.appApi.pickSession && window.appApi.pickSession(id), fresh.id); await page.waitForTimeout(1500);
 await page.evaluate(() => window.appApi.showSub('today')); await page.waitForTimeout(400);
+check('Page: the upload guide is at the top of Lists', await page.isVisible('#guideCard') && /How to upload and assign a list/.test(clean(await page.textContent('#guideCard')))
+  && (await page.$$eval('#scrMain [data-sub="today"] > .card', (c) => c[0].id)) === 'guideCard');
+check('Page: …with the steps, For included', (await page.$$eval('#guideCard .guide-steps li', (l) => l.length)) === 6 && /clock-in number/.test(clean(await page.textContent('#guideCard'))));
+check('Page: the keep-apart switch starts off', !(await page.isChecked('#fSeparate')));
+await page.check('#fSeparate'); await page.waitForTimeout(900);
+check('Page: ticking it keeps each upload apart, and the page says so',
+  (await get(`/api/admin/sessions/${fresh.id}/cycle/batches`)).separate === true && /not merged/.test(clean(await page.textContent('#mergeNote'))), clean(await page.textContent('#mergeNote')));
+await page.screenshot({ path: `${S}screenshots/cycle-upload-guide.png` });
+await page.uncheck('#fSeparate'); await page.waitForTimeout(700);
 const splitBtn = page.locator('#batchTable button', { hasText: 'Split' }).first();
 check('Page: each list that has bins waiting has a Split button', await splitBtn.isVisible());
 await splitBtn.click(); await page.waitForTimeout(600);

@@ -57,6 +57,22 @@
 
     <section class="screen" id="scrMain">
       <div data-sub="today" data-sub-label="Lists">
+    <div class="card upload-guide" id="guideCard">
+      <h2>How to upload and assign a list <span class="muted">one list per team, each on its own gun</span></h2>
+      <ol class="guide-steps">
+        <li><b>Make one list per team.</b> A CSV or Excel file with a <b>Bin</b> column, or the bin codes typed, scanned or pasted below. Give each team different bins.</li>
+        <li><b>Choose the file</b> under <i>…or a file</i> (or put the bins in the <b>Bins</b> box).</li>
+        <li><b>Name it</b> after the team, e.g. <i>Team 1 — Freezer</i>.</li>
+        <li><b>For:</b> type the clock-in number of the one person who signs in on that team's gun. Only that gun is offered these bins.</li>
+        <li><b>Send to the scanners.</b> Then do the next team's list the same way.</li>
+        <li><b>On the gun:</b> tap <b>Cycle count</b>, scan that same clock-in number, <b>Sign on &amp; load list</b> — <b>My list</b> shows that team's bins only.</li>
+      </ol>
+      <label class="cb guide-switch"><input type="checkbox" id="fSeparate">
+        <span><b>Keep each upload as its own list</b> — don't merge lists sent the same day. Tick this before sending one list per team.</span></label>
+      <div class="hint" style="margin-top:6px">One big list instead? Send it to anyone, then press <b>Split</b> on it to give each team a block of aisles.</div>
+      <div class="feedback" id="separateMsg"></div>
+    </div>
+
     <div class="card" id="listCard">
       <h2>Send out a list of bins</h2>
       <div class="feedback show warn" id="draftBanner" hidden>
@@ -68,8 +84,8 @@
       </div>
       <div class="hint">
         The bins to count, blind. Type or scan a bin and press <b>Enter</b> — it joins the list and the box is ready
-        for the next. Paste a whole list at once, or choose a file with a <b>Bin</b> column. Everything sent out on the
-        same day goes on that day's one list. Counters go to each bin in turn, scan it, then scan every pallet in it with its quantity.
+        for the next. Paste a whole list at once, or choose a file with a <b>Bin</b> column. <span id="mergeNote">Everything sent out on the
+        same day goes on that day's one list.</span> Counters go to each bin in turn, scan it, then scan every pallet in it with its quantity.
         A bin the program has not seen before is added to its bin list by itself.
       </div>
       <div class="inline" style="margin-top:12px;align-items:flex-start">

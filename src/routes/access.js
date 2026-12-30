@@ -97,7 +97,7 @@ function tabOf(p, method) {
     if (/^adjustments(\/|$)/.test(rest) || rest === 'export/adjustments.csv' || rest === 'export/approved-not-keyed.csv') return 'dashboard.adjust';
     if (/^print\/cycle-list\/\d+$/.test(rest)) return 'cycle.today';
     if (rest === 'cycle/history' || rest === 'cycle/repeats' || (rest === 'cycle/weekly' && !w)) return 'cycle.results';
-    if (/^cycle\/batches\/\d+\/(undo|split)$/.test(rest) || rest === 'cycle/schedule/draft') return 'cycle.today';
+    if (/^cycle\/batches\/\d+\/(undo|split)$/.test(rest) || rest === 'cycle/schedule/draft' || rest === 'cycle/separate') return 'cycle.today';
     if (rest === 'cycle/schedule' && !w) return 'cycle.today';
     if (rest === 'cycle/adjustments') return 'cycle.results';
     if (/^(pallets|labels|fixlist|moved|flagged|value|crew-metrics|lot|uncounted|issues|archives)(\/|$)/.test(rest) || /^export\//.test(rest) || /^print\//.test(rest)) return 'dashboard.reports';

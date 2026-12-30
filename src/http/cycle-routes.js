@@ -1,4 +1,4 @@
-import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, splitList, suggestBins, undoEdit } from '../routes/cycles.js';
+import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, setSeparateLists, splitList, suggestBins, undoEdit } from '../routes/cycles.js';
 import { accuracyBreakdown, accuracyTrend, binHistory, cycleSchedule, dropDraft, lastCounts, repeatBins, resultsCsv, runSchedule, saveCycleSchedule, scheduleDraft, scheduledBins, sendWeekly, walkSheet, weeklySummary } from '../routes/cycle-more.js';
 import { allowed } from '../routes/access.js';
 import { audit } from '../routes/admin-ops.js';
@@ -26,7 +26,15 @@ export async function cycleRoutes(c) {
       bins: db.prepare('SELECT COUNT(*) n FROM locations WHERE session_id = ?').get(Number(m[1])).n,
       pallets: db.prepare('SELECT COUNT(*) n FROM pallets WHERE session_id = ?').get(Number(m[1])).n,
       siteDate: localDate(), siteTimezone: siteTimezone(), siteHour: localHour(),
+      separate: !!(db.prepare('SELECT cycle_separate FROM sessions WHERE id = ?').get(Number(m[1])) || {}).cycle_separate,
     });
+  }
+  // one list per upload (a list per team), or one list a day
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/separate$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const r = setSeparateLists(m[1], !!body.on);
+    audit(actor, r.separate ? 'kept each cycle count upload as its own list' : 'went back to one cycle count list a day', '', m[1]);
+    return sendJson(req, res, 200, r);
   }
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/bins$/)) && method === 'GET') {
     const q = Object.fromEntries(url.searchParams);

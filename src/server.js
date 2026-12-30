@@ -2505,9 +2505,15 @@ startOnedrive();
 startGdrive();
 startTeamsBackup();
 // one list a day: lists sent out on the same day before that rule are folded together, once
+// - once per program, so lists kept apart on purpose (one per team) are never folded later
 for (const { id } of db.prepare("SELECT id FROM sessions WHERE mode = 'cycle'").all()) {
-  try { const n = mergeSameDayLists(id); if (n) console.log(`[cycle] count ${id}: folded ${n} same-day list${n === 1 ? '' : 's'} into the day's list`); }
-  catch (err) { console.warn('[cycle] could not fold same-day lists:', err.message); }
+  const key = `cycleFolded:${id}`;
+  if (db.prepare('SELECT 1 FROM settings WHERE key = ?').get(key)) continue;
+  try {
+    const n = mergeSameDayLists(id);
+    if (n) console.log(`[cycle] count ${id}: folded ${n} same-day list${n === 1 ? '' : 's'} into the day's list`);
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, '1');
+  } catch (err) { console.warn('[cycle] could not fold same-day lists:', err.message); }
 }
 
 server.listen(PORT, HOST, () => {

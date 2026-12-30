@@ -282,7 +282,8 @@ export function createList(sessionId, opts = {}) {
   if (bins.length > 5000) throw Object.assign(new Error(`that is ${bins.length.toLocaleString()} bins - a list takes 5,000 at most`), { status: 400 });
 
   const due = String(opts.due || today()).slice(0, 10);
-  const day = opts.again ? null : listOfDay(id, due);
+  // one list a day - unless the program keeps each upload as its own list (one per team)
+  const day = opts.again || s.cycle_separate ? null : listOfDay(id, due);
   const onDay = new Set(day ? db.prepare('SELECT bin FROM recounts WHERE batch_id = ?').all(day.id).map((r) => r.bin) : []);
   const known = new Set(db.prepare('SELECT code FROM locations WHERE session_id = ?').all(id).map((r) => r.code));
   const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
@@ -407,6 +408,15 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   }
   if (added.length) bumpMasterVersion(id);
   return { batch: getBatch(id, bid), added: picked.length, removed: taking.length + counted.length, removedCounted: counted, voidedLines, approvedHit: [...approvedHit], kept: [], skipped, already, newBins: added.length };
+}
+
+/** Keep each upload as its own list (one per team), or go back to one list a day. */
+export function setSeparateLists(sessionId, on) {
+  const id = Number(sessionId);
+  const s = getSession(id);
+  if (!s || (s.mode || 'full') !== 'cycle') throw Object.assign(new Error('that is not a cycle count'), { status: 404 });
+  db.prepare('UPDATE sessions SET cycle_separate = ? WHERE id = ?').run(on ? 1 : 0, id);
+  return { separate: !!on };
 }
 
 /**
@@ -567,6 +577,8 @@ export function undoEdit(sessionId, batchId) {
  */
 export function mergeSameDayLists(sessionId) {
   const id = Number(sessionId);
+  const sess = getSession(id);
+  if (sess && sess.cycle_separate) return 0;      // kept apart on purpose: one list per team
   const lists = db.prepare("SELECT * FROM cycle_batches WHERE session_id = ? AND strategy = 'list' ORDER BY id").all(id)
     .filter((b) => !scopeOf(b).again && !/ — again\b/.test(b.name || ''));
   const byDay = new Map();

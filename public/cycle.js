@@ -55,6 +55,10 @@
     batches = data.batches;
     $('clockChip').textContent = `${data.siteTimezone} · ${data.siteDate}`;
     $('cycleSub').textContent = batches.length ? `${batches.length} sent out` : 'none sent out yet';
+    $('fSeparate').checked = !!data.separate;
+    $('mergeNote').textContent = data.separate
+      ? 'Each upload is its own list (one per team): lists sent the same day are not merged.'
+      : 'Everything sent out on the same day goes on that day\'s one list.';
     $('dataNow').textContent = `On this program now: ${data.bins.toLocaleString()} bins · ${data.pallets ? `${data.pallets.toLocaleString()} pallets on the inventory report` : 'no inventory report'}`;
 
     table($('batchTable'),
@@ -247,6 +251,17 @@
       await refresh();
     } catch (err) { msg($('editMsg'), 'err', 'Not saved', err.message); }
     finally { $('btnEditSave').disabled = false; }
+  };
+
+  /* one list per team: lists sent the same day stay apart */
+  $('fSeparate').onchange = async () => {
+    const on = $('fSeparate').checked;
+    try {
+      await postJson(`/api/admin/sessions/${sessionId}/cycle/separate`, { on });
+      msg($('separateMsg'), 'ok', on ? 'Each upload is now its own list.' : 'Back to one list a day.',
+        on ? 'Send one list per team, with For set to that team\'s clock-in number.' : 'Lists sent from now on join the day\'s list. Lists already apart stay apart.');
+      await refresh();
+    } catch (err) { $('fSeparate').checked = !on; msg($('separateMsg'), 'err', err.message); }
   };
 
   /* ------------------------------------------------------------ several groups on one list

@@ -2541,6 +2541,11 @@ the office sends out a **list of bins** and somebody counts them, blind.
    **One list a day:** bins sent out on a day that already has a list join that day's list —
    the page says *Added … to today's list* — so the day's counting and its results are in one
    place. A name given then names the day's list, if it had none of its own.
+   **One list per team instead:** the guide at the top of *Lists* walks through it. Tick
+   **Keep each upload as its own list** first, then send each team's file with its own name and
+   **For** set to the clock-in number that team signs in with on its gun. Each upload stays its
+   own list, and each gun is offered only its team's bins. Untick it to go back to one list a day;
+   lists already kept apart stay apart.
 
 ![](images/cycle-counts.png)
 

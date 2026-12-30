@@ -371,6 +371,8 @@ const hasCol = (t, c) => db.prepare(`PRAGMA table_info('${t}')`).all().some((x) 
 if (!hasCol('sessions', 'layout')) db.exec('ALTER TABLE sessions ADD COLUMN layout TEXT');
 /* One send from the office can reach several counts: its rows share a batch. */
 if (!hasCol('messages', 'batch')) db.exec('ALTER TABLE messages ADD COLUMN batch TEXT');
+/* A cycle program that keeps each upload as its own list (one per team), instead of one list a day. */
+if (!hasCol('sessions', 'cycle_separate')) db.exec('ALTER TABLE sessions ADD COLUMN cycle_separate INTEGER NOT NULL DEFAULT 0');
 db.exec('CREATE INDEX IF NOT EXISTS idx_messages_batch ON messages(batch)');
 if (!hasCol('locations', 'level')) db.exec('ALTER TABLE locations ADD COLUMN level TEXT');
 if (!hasCol('counts', 'empty_bin')) db.exec('ALTER TABLE counts ADD COLUMN empty_bin INTEGER NOT NULL DEFAULT 0');

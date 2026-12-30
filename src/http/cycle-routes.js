@@ -1,4 +1,4 @@
-import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, setSeparateLists, splitList, suggestBins, undoEdit } from '../routes/cycles.js';
+import { STRATEGIES, binList, createList, createTeamLists, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, setSeparateLists, splitList, suggestBins, undoEdit } from '../routes/cycles.js';
 import { accuracyBreakdown, accuracyTrend, binHistory, cycleSchedule, dropDraft, lastCounts, repeatBins, resultsCsv, runSchedule, saveCycleSchedule, scheduleDraft, scheduledBins, sendWeekly, walkSheet, weeklySummary } from '../routes/cycle-more.js';
 import { allowed } from '../routes/access.js';
 import { listCycleTeams, addCycleTeam, removeCycleTeam, addMember, removeMember, setLead, teamOfBadge, teamLabel } from '../routes/cycle-teams.js';
@@ -94,6 +94,12 @@ export async function cycleRoutes(c) {
   /* A cycle count is a list of bins an admin sends out: typed, pasted, or a file */
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/lists$/)) && method === 'POST') {
     const body = await readJson(req);
+    /* one upload shared between teams: a list each */
+    if (Array.isArray(body.shares)) {
+      const made = createTeamLists(m[1], body);
+      audit(actor, 'sent out a cycle count list', `shared between ${made.lists.length} teams: ${made.lists.map((l) => `Team ${l.team} ${l.created} bins`).join(', ')}`, m[1]);
+      return sendJson(req, res, 200, made);
+    }
     const made = createList(m[1], body);
     if (made.preview) return sendJson(req, res, 200, made);       // a look before it goes out: nothing written
     audit(actor, made.merged ? 'added bins to the day\'s cycle count list' : 'sent out a cycle count list', `${made.batch.name}: ${made.created} bins${made.added ? `, ${made.added} new to the bin list` : ''}${made.skipped.length ? `, ${made.skipped.length} already on another list` : ''}${body.team ? ` for ${String(body.team).trim().toUpperCase()}` : ''}`, m[1]);

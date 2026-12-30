@@ -12,6 +12,7 @@
   let sessionId = null;
   let batches = [];
   let fileBins = null;      // the bins read from a chosen file: { name, csv }
+  let share = null;      // the teams an upload is shared between, once reviewed
 
   function show(which) {
     $('scrLogin').classList.toggle('active', which === 'login');
@@ -829,6 +830,7 @@
     $('listCountHint').textContent = fileBins ? `From ${fileBins.name}${n ? ` — and ${n} typed bin${n === 1 ? '' : 's'} are ignored while a file is chosen` : ''}`
       : n ? `${n} bin${n === 1 ? '' : 's'}` : 'No bins yet';
     renderListChips();
+    if (share && $('fShareOn').checked) renderShare();      // a bin taken off or added: the teams' shares again
   }
 
   async function loadXlsx() {
@@ -854,15 +856,15 @@
     try { await loadXlsx(); } catch (err) { return msg($('cycleMsg'), 'err', err.message); }
     const X = window.XLSX;
     const bins = ['F01A001', 'F01A002', 'F01A003', 'F01B001', 'F01B002', 'F02A001', 'F02A002', 'F02B001', 'F03A001', 'F03A002'];
-    const sheet = X.utils.aoa_to_sheet([['Bin'], ...bins.map((b) => [b])]);
-    sheet['!cols'] = [{ wch: 14 }];
+    const sheet = X.utils.aoa_to_sheet([['Bin', 'Team'], ...bins.map((b) => [b, ''])]);
+    sheet['!cols'] = [{ wch: 14 }, { wch: 8 }];
     const how = X.utils.aoa_to_sheet([
       ['How to use this file'],
       ['1. Replace the example bins in the Bins sheet with yours: one bin code a row, under the Bin heading. Keep the heading.'],
-      ['2. One file per team: give each team different bins.'],
-      ['3. Save it, then on Cycle counts → Lists choose it under "…or a file".'],
-      ['4. Name the list after the team, put the clock-in number that signs in on its gun in For, and Send to the scanners.'],
-      ['Only the first sheet is read, and only its Bin column; other columns are ignored. A bin listed twice is counted once.'],
+      ['2. Team is optional. Leave it blank and set how many bins each team gets on the page, after Upload to review. Or put a team number (as on Cycle counts → Teams) beside each bin: each team then gets a list of its own with its bins.'],
+      ['3. Save it, then on Cycle counts → Lists choose it under "2 Upload a file" and press Upload to review.'],
+      ['4. Check it. Several teams: tick Share between teams and set how many bins each gets (or let the Team column say). One team: put the clock-in number that signs in on its gun in For. Then Send to the scanners.'],
+      ['Only the first sheet is read, and only its Bin and Team columns; other columns are ignored. A bin listed twice is counted once.'],
     ]);
     how['!cols'] = [{ wch: 110 }];
     const wb = X.utils.book_new();
@@ -887,7 +889,114 @@
      nothing goes to the scanners until Send. A thousand bins or more at once is fine. */
   const fmt = (n) => Number(n).toLocaleString();
   const some = (list, n = 20) => list.slice(0, n).join(', ') + (list.length > n ? ` …and ${fmt(list.length - n)} more` : '');
-  function hideReview() { $('reviewBox').hidden = true; $('reviewLines').innerHTML = ''; }
+  function hideReview() { $('reviewBox').hidden = true; $('reviewLines').innerHTML = ''; share = null; $('shareBox').hidden = true; $('shareNoTeams').hidden = true; $('fShareOn').checked = false; $('shareBody').hidden = true; $('fListFor').disabled = false; }
+
+  /* ---- one upload shared between teams: each team's bins, a list of its own.
+     By count: the bins in walk order, a block for each team in turn. Or, when the
+     file has a Team column, the file says which team counts which bin. */
+  // share: { teams: [{number, signsIn, name, people}], fileTeams: {bin: team} | null, counts: {team: n}, off: Set }
+  const walkOrder = (bins) => ($('fListKeepOrder').checked ? bins : [...bins].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
+  function shareSetup(r) {
+    // a second look (For changed, Share ticked) reads the box, not the file: the file's teams stay
+    const fresh = r.fileTeams && Object.keys(r.fileTeams).length ? r.fileTeams : null;
+    const fileTeams = fresh || (share && share.fileTeams) || null;
+    const keep = share;
+    share = { teams: r.teams || [], fileTeams, counts: keep ? keep.counts : {}, off: keep ? keep.off : new Set() };
+    $('shareBox').hidden = !share.teams.length && !fileTeams;
+    $('shareNoTeams').hidden = !!(share.teams.length || fileTeams);
+    if (fresh) { $('fShareOn').checked = true; }
+    if ($('fShareOn').checked && !Object.keys(share.counts).length) shareEven();
+    renderShare();
+  }
+  function shareEven() {
+    if (!share || share.fileTeams) return;
+    const on = share.teams.filter((t) => !share.off.has(t.number));
+    const n = typedBins().length;
+    on.forEach((t, i) => { share.counts[t.number] = Math.floor(n / on.length) + (i < n % on.length ? 1 : 0); });
+    share.teams.filter((t) => share.off.has(t.number)).forEach((t) => { share.counts[t.number] = 0; });
+  }
+  /* what each team would be sent now: [{team, bins}], and what is wrong, if anything */
+  function sharePlan() {
+    const bins = walkOrder(typedBins());
+    if (share.fileTeams) {
+      const by = new Map();
+      const none = [];
+      for (const b of bins) { const t = share.fileTeams[b]; if (!t) none.push(b); else { if (!by.has(t)) by.set(t, []); by.get(t).push(b); } }
+      const known = new Set(share.teams.map((t) => String(t.number).toUpperCase()));
+      const unknown = [...by.keys()].filter((t) => !known.has(String(t).toUpperCase()));
+      const problem = unknown.length ? `Team ${unknown.join(', ')} in the file ${unknown.length === 1 ? 'is' : 'are'} not on Cycle counts → Teams — add ${unknown.length === 1 ? 'it' : 'them'} there first.`
+        : none.length ? `${fmt(none.length)} bin${none.length === 1 ? ' has' : 's have'} no team in the file (${some(none, 8)}) — give ${none.length === 1 ? 'it' : 'them'} one, or take ${none.length === 1 ? 'it' : 'them'} off the list.` : '';
+      return { shares: [...by].map(([team, b]) => ({ team, bins: b })), total: bins.length, given: bins.length - none.length, problem };
+    }
+    const shares = [];
+    let at = 0;
+    for (const t of share.teams) {
+      if (share.off.has(t.number)) continue;
+      const n = Math.max(0, Math.floor(Number(share.counts[t.number]) || 0));
+      shares.push({ team: t.number, bins: bins.slice(at, at + n) });
+      at += n;
+    }
+    const given = Math.min(at, bins.length);
+    const problem = at > bins.length ? `That is ${fmt(at)} bins given out, and the list has ${fmt(bins.length)} — take ${fmt(at - bins.length)} off.`
+      : at < bins.length ? `${fmt(bins.length - at)} bin${bins.length - at === 1 ? ' is' : 's are'} not given to a team yet — add ${bins.length - at === 1 ? 'it' : 'them'}, or Share evenly.` : '';
+    return { shares: shares.filter((x) => x.bins.length), total: bins.length, given, problem };
+  }
+  function renderShare() {
+    if (!share) return;
+    const on = $('fShareOn').checked;
+    $('shareBody').hidden = !on;
+    $('fListFor').disabled = on;
+    if (!on) return;
+    const file = !!share.fileTeams;
+    const fileCount = {};
+    if (file) for (const b of typedBins()) { const t = share.fileTeams[b]; if (t) fileCount[t] = (fileCount[t] || 0) + 1; }
+    $('shareFrom').textContent = file ? 'From the file’s Team column: each bin goes to the team the file gives it.'
+      : 'The bins in walk order, a block for each team in turn — so each team keeps to its own aisles.';
+    const rows = file
+      ? [...new Set([...Object.keys(fileCount), ...share.teams.map((t) => t.number)])].filter((n) => fileCount[n])
+        .map((n) => share.teams.find((t) => String(t.number).toUpperCase() === String(n).toUpperCase()) || { number: n, signsIn: '', name: '', missing: true })
+      : share.teams;
+    $('shareRows').innerHTML = '';
+    for (const t of rows) {
+      const tr = document.createElement('tr');
+      const off = !file && share.off.has(t.number);
+      tr.className = off ? 'off' : '';
+      tr.dataset.team = t.number;
+      const c0 = document.createElement('td');
+      if (!file) {
+        const cb = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !off, title: 'Give this team a share' });
+        cb.onchange = () => { if (cb.checked) share.off.delete(t.number); else share.off.add(t.number); shareEven(); renderShare(); };
+        c0.appendChild(cb);
+      }
+      const c1 = document.createElement('td'); c1.textContent = `Team ${t.number}`;
+      const c2 = document.createElement('td');
+      c2.textContent = t.missing ? 'not on the Teams tab' : t.signsIn ? `${t.name ? `${t.name} (${t.signsIn})` : t.signsIn}` : 'nobody on it yet';
+      if (t.missing || !t.signsIn) c2.className = 'bad';
+      const c3 = document.createElement('td'); c3.className = 'num';
+      if (file) c3.textContent = fmt(fileCount[t.number] || 0);
+      else {
+        const inp = Object.assign(document.createElement('input'), { type: 'number', min: 0, step: 1, value: off ? 0 : (share.counts[t.number] ?? 0), disabled: off });
+        inp.oninput = () => { share.counts[t.number] = Number(inp.value) || 0; shareTotal(); };
+        c3.appendChild(inp);
+      }
+      tr.append(c0, c1, c2, c3);
+      $('shareRows').appendChild(tr);
+    }
+    $('btnShareEven').hidden = file;
+    shareTotal();
+  }
+  function shareTotal() {
+    const p = sharePlan();
+    const el = $('shareTotal');
+    el.textContent = p.problem || `All ${fmt(p.total)} bins given out — ${p.shares.length} list${p.shares.length === 1 ? '' : 's'} on Send: ${p.shares.map((x) => `Team ${x.team} ${fmt(x.bins.length)}`).join(' · ')}.`;
+    el.className = 'auto share-total ' + (p.problem ? 'bad' : 'good');
+  }
+  $('fShareOn').onchange = () => {
+    if ($('fShareOn').checked && share && !share.fileTeams && !Object.keys(share.counts).length) shareEven();
+    renderShare();
+    if (typedBins().length) reviewNow(null).catch(() => {});      // the review's For and today's-list lines follow
+  };
+  $('btnShareEven').onclick = () => { shareEven(); renderShare(); };
   async function reviewNow(fromFile) {
     const body = { name: $('fListName').value, team: $('fListFor').value.trim(), keepOrder: $('fListKeepOrder').checked, preview: true };
     if (fromFile) body.csv = fromFile.csv; else body.text = $('fListBins').value;
@@ -899,20 +1008,25 @@
     if (r.skipped.length) add(`${fmt(r.skipped.length)} already waiting on another list — left off: ${some(r.skipped)}.`, 'warn');
     if (r.already.length) add(`${fmt(r.already.length)} on today's list already — left off: ${some(r.already)}.`, 'warn');
     if (r.repeats) add(`${fmt(r.repeats)} listed twice — counted once.`);
-    if (!r.forBadge) add('For is blank: anyone signed on to the cycle count can take these bins. Put a clock-in number in For to give them to one team.', 'warn');
+    const shared = (r.fileTeams && Object.keys(r.fileTeams).length) || (share && share.fileTeams && $('fShareOn').checked) || $('fShareOn').checked;
+    if (shared) add('Shared between teams: each team’s bins go out as a list of its own, for the person who signs in for it.', 'ok');
+    else if (!r.forBadge) add('For is blank: anyone signed on to the cycle count can take these bins. Put a clock-in number in For to give them to one team.', 'warn');
     else if (!r.forKnown) add(`For ${r.forBadge} is not on the crew list — check the clock-in number.`, 'err');
     else add(`For ${r.forName ? `${r.forName} (${r.forBadge})` : r.forBadge}${r.forTeam ? ` · Team ${r.forTeam}` : ' — not on a team (Cycle counts → Teams)'}.`, 'ok');
-    add(r.joins ? `Joins today's list “${r.joins}”.` : 'Goes out as its own list.');
+    if (!shared) add(r.joins ? `Joins today's list “${r.joins}”.` : 'Goes out as its own list.');
+    if (r.fileTeams && Object.keys(r.fileTeams).length) add(`The file has a Team column: ${fmt(new Set(Object.values(r.fileTeams)).size)} team${new Set(Object.values(r.fileTeams)).size === 1 ? '' : 's'} — each gets a list of its own (below).`, 'ok');
     $('reviewLines').innerHTML = '';
     for (const [t, cls] of lines) { const li = document.createElement('li'); li.textContent = t; if (cls) li.className = cls; $('reviewLines').appendChild(li); }
     $('reviewFile').textContent = fromFile ? `from ${fromFile.name}` : '';
     $('reviewBox').hidden = false;
+    shareSetup(r);
     return r;
   }
   $('btnUploadReview').onclick = async () => {
     if (!needSession($('cycleMsg')) || !fileBins) return;
     const f = fileBins;
     $('btnUploadReview').disabled = true;
+    share = null; $('fShareOn').checked = false;          // a new file: its own teams, if it has any
     try {
       const r = await reviewNow(f);
       // the reviewed bins are what gets sent: into the box, the file let go
@@ -938,6 +1052,22 @@
     const body = { name: $('fListName').value, team: $('fListFor').value.trim(), keepOrder: $('fListKeepOrder').checked };
     if (fileBins) body.csv = fileBins.csv; else body.text = $('fListBins').value;
     if (!fileBins && !typedBins().length) return msg($('cycleMsg'), 'err', 'No bins to send', 'Type or paste the bin codes, or choose a file.');
+    /* shared between teams: a list each */
+    if (share && $('fShareOn').checked && !$('reviewBox').hidden && !fileBins) {
+      const p = sharePlan();
+      if (p.problem) return msg($('cycleMsg'), 'err', 'Not sent — the teams’ shares do not add up', p.problem);
+      $('btnSendList').disabled = true;
+      try {
+        const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/lists`, { name: $('fListName').value, keepOrder: $('fListKeepOrder').checked, shares: p.shares });
+        const skipped = r.lists.reduce((n, l) => n + (l.skipped || []).length, 0);
+        msg($('cycleMsg'), 'ok', `Sent ${r.lists.length} list${r.lists.length === 1 ? '' : 's'}, one per team: ${r.lists.map((l) => `Team ${l.team} — ${fmt(l.created)} bins for ${l.for}`).join(' · ')}.`,
+          (skipped ? `${fmt(skipped)} already waiting on another list, left there. ` : '') + 'Each team’s gun is offered only its own list.');
+        $('fListBins').value = ''; $('fListFile').value = ''; fileBins = null; $('fListName').value = ''; countHint(); hideReview(); syncUploadBtn();
+        await refresh();
+      } catch (err) { msg($('cycleMsg'), 'err', 'Not sent', err.message); }
+      finally { $('btnSendList').disabled = false; renderShare(); }
+      return;
+    }
     $('btnSendList').disabled = true;
     try {
       const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/lists`, body);

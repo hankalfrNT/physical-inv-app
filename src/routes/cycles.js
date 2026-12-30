@@ -5,7 +5,7 @@ import { parseBinCode } from '../util/bincode.js';
 import { parseCsv } from '../util/csv.js';
 import { differedBins } from './cycle-more.js';
 import { openSignons } from './idle.js';
-import { teamOfBadge } from './cycle-teams.js';
+import { teamOfBadge, listCycleTeams } from './cycle-teams.js';
 
 /* the most bins one list takes - a whole zone's worth uploaded at once */
 export const MAX_LIST_BINS = 10000;
@@ -194,6 +194,8 @@ export function deleteBatch(sessionId, batchId) {
 const BIN_HEADERS = new Set(['location', 'locations', 'loc', 'bin', 'bins', 'bincode', 'binlocation', 'binlocations',
   'locationcode', 'slot', 'code', 'warehouselocation', 'binlocationcode']);
 const headerKey = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// an optional column in the file saying which team counts each bin
+const TEAM_HEADERS = new Set(['team', 'teams', 'teamno', 'teamnumber', 'teamnum', 'group', 'crew', 'cycleteam']);
 
 /**
  * The bins an admin gave, in the order given, each once. Typed or pasted text
@@ -203,24 +205,67 @@ const headerKey = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '')
  */
 export function readBins({ bins, text, csv } = {}) {
   let raw = [];
+  let teamsRaw = null;            // the file's Team column, row for row, when it has one
   if (Array.isArray(bins)) raw = bins;
   else if (csv != null && String(csv).trim()) {
     const rows = parseCsv(String(csv)).filter((r) => r.some((c) => String(c).trim()));
     if (rows.length) {
       const col = rows[0].findIndex((h) => BIN_HEADERS.has(headerKey(h)));
       raw = col >= 0 ? rows.slice(1).map((r) => r[col]) : rows.map((r) => r.find((c) => String(c).trim()));
+      const tcol = col >= 0 ? rows[0].findIndex((h) => TEAM_HEADERS.has(headerKey(h))) : -1;
+      if (tcol >= 0) teamsRaw = rows.slice(1).map((r) => String(r[tcol] ?? '').trim().replace(/^team\s*/i, ''));
     }
   } else if (text != null) raw = String(text).split(/[\s,;]+/);
   const seen = new Set();
   const out = [];
+  const teamOf = {};
   let repeats = 0;
-  for (const b of raw) {
+  raw.forEach((b, i) => {
     const code = norm(b);
-    if (!code) continue;
-    if (seen.has(code)) { repeats++; continue; }
+    if (!code) return;
+    if (seen.has(code)) { repeats++; return; }
     seen.add(code); out.push(code);
+    if (teamsRaw && teamsRaw[i]) teamOf[code] = teamsRaw[i];
+  });
+  return { bins: out, repeats, ...(teamsRaw ? { teamOf } : {}) };
+}
+
+/* who signs in for a team: its lead, or else the first person on it */
+const signsIn = (t) => t.lead || (t.members[0] || {}).badge || '';
+
+/**
+ * One upload shared between teams: each team's bins go out as a list of its
+ * own, for the clock-in number that signs in for that team. Every share is
+ * checked before any list is made, so a bad share sends nothing.
+ */
+export function createTeamLists(sessionId, { shares, name, keepOrder, due } = {}) {
+  const id = Number(sessionId);
+  if (!Array.isArray(shares) || !shares.length) throw Object.assign(new Error('no teams to share the list between'), { status: 400 });
+  const teams = new Map(listCycleTeams(id).teams.map((t) => [String(t.number).toUpperCase(), t]));
+  const seen = new Set();
+  const plan = [];
+  for (const sh of shares) {
+    const t = teams.get(String(sh.team ?? '').trim().replace(/^team\s*/i, '').toUpperCase());
+    if (!t) throw Object.assign(new Error(`team ${sh.team} is not on Cycle counts → Teams - add it there first`), { status: 400 });
+    const badge = signsIn(t);
+    if (!badge) throw Object.assign(new Error(`team ${t.number} has nobody on it - add the person who signs in for it on Teams`), { status: 400 });
+    const bins = readBins({ bins: sh.bins || [] }).bins;
+    if (!bins.length) continue;
+    const twice = bins.filter((b) => seen.has(b));
+    if (twice.length) throw Object.assign(new Error(`${twice.slice(0, 5).join(', ')} given to two teams`), { status: 400 });
+    bins.forEach((b) => seen.add(b));
+    plan.push({ team: t.number, badge, bins });
   }
-  return { bins: out, repeats };
+  if (!plan.length) throw Object.assign(new Error('no bins given to any team'), { status: 400 });
+  const base = String(name || '').trim().slice(0, 64) || String(due || today()).slice(0, 10);
+  // every share looked at first: a share with nothing it can send stops the lot
+  for (const p of plan) {
+    const look = createList(id, { bins: p.bins, team: p.badge, keepOrder, due, own: true, preview: true });
+    if (!look.bins.length) throw Object.assign(new Error(`nothing to send for team ${p.team} - every one of its bins is already waiting on another list`), { status: 409 });
+  }
+  const lists = plan.map((p) => ({ team: p.team, for: p.badge,
+    ...createList(id, { bins: p.bins, team: p.badge, keepOrder, due, own: true, name: `${base} · Team ${p.team}` }) }));
+  return { lists, created: lists.reduce((n, l) => n + l.created, 0) };
 }
 
 /* A list's name when the admin gave none: its day and how many bins */
@@ -253,7 +298,7 @@ function putOnList(id, batchId, picked, team, name, known) {
 /* The day's list of a program, if one has been sent out that day (not a send-again) */
 const listOfDay = (id, due) => db.prepare(
   "SELECT * FROM cycle_batches WHERE session_id = ? AND strategy = 'list' AND due_date = ? ORDER BY id").all(id, due)
-  .find((b) => !scopeOf(b).again);
+  .find((b) => !scopeOf(b).again && !scopeOf(b).own);      // a team's own list is never joined
 
 /* A list's name and who it is for, once bins have joined it */
 function settleList(id, batchId) {
@@ -281,13 +326,13 @@ export function createList(sessionId, opts = {}) {
   if (s.status !== 'open') throw Object.assign(new Error('this cycle count is closed - reopen it first'), { status: 409 });
   if ((s.mode || 'full') !== 'cycle') throw Object.assign(new Error('lists of bins are for a cycle count'), { status: 400 });
 
-  const { bins, repeats } = readBins(opts);
+  const { bins, repeats, teamOf: fileTeamOf } = readBins(opts);
   if (!bins.length) throw Object.assign(new Error('no bins in that list - type or paste the bin codes, or choose a file with a bin column'), { status: 400 });
   if (bins.length > MAX_LIST_BINS) throw Object.assign(new Error(`that is ${bins.length.toLocaleString()} bins - a list takes ${MAX_LIST_BINS.toLocaleString()} at most; split the file in two`), { status: 400 });
 
   const due = String(opts.due || today()).slice(0, 10);
   // one list a day - unless the program keeps each upload as its own list (one per team)
-  const day = opts.again || s.cycle_separate ? null : listOfDay(id, due);
+  const day = opts.again || opts.own || s.cycle_separate ? null : listOfDay(id, due);
   const onDay = new Set(day ? db.prepare('SELECT bin FROM recounts WHERE batch_id = ?').all(day.id).map((r) => r.bin) : []);
   const known = new Set(db.prepare('SELECT code FROM locations WHERE session_id = ?').all(id).map((r) => r.code));
   const waiting = new Set(db.prepare("SELECT bin FROM recounts WHERE session_id = ? AND reason = 'CYCLE' AND status != 'done'").all(id).map((r) => r.bin));
@@ -303,6 +348,9 @@ export function createList(sessionId, opts = {}) {
       forBadge, forKnown: !forBadge || !!db.prepare('SELECT 1 FROM employees WHERE badge = ?').get(forBadge),
       forName: forBadge ? ((db.prepare('SELECT name FROM employees WHERE badge = ?').get(forBadge) || {}).name || '') : '',
       forTeam: forBadge ? (teamOfBadge(id)[forBadge] || '') : '',
+      // the teams on Cycle counts -> Teams, to share the list between, and the file's own Team column
+      teams: listCycleTeams(id).teams.map((t) => ({ number: t.number, signsIn: signsIn(t), name: t.lead ? t.leadName : (t.members[0] || {}).name || '', people: t.members.length })),
+      ...(fileTeamOf ? { fileTeams: Object.fromEntries(sorted.filter((b) => fileTeamOf[b]).map((b) => [b, fileTeamOf[b]])) } : {}),
     };
   }
   if (!picked.length) {
@@ -327,7 +375,7 @@ export function createList(sessionId, opts = {}) {
       batchId = db.prepare(
         `INSERT INTO cycle_batches (session_id, name, due_date, target, strategy, scope, auto, created_at)
          VALUES (?, ?, ?, ?, 'list', ?, 0, ?)`
-      ).run(id, name, due, picked.length, JSON.stringify({ list: true, team: team || '', ...(opts.again ? { again: true } : {}) }), now()).lastInsertRowid;
+      ).run(id, name, due, picked.length, JSON.stringify({ list: true, team: team || '', ...(opts.again ? { again: true } : {}), ...(opts.own ? { own: true } : {}) }), now()).lastInsertRowid;
       added = putOnList(id, batchId, picked, team, name, known);
     }
     settleList(id, batchId);
@@ -595,7 +643,7 @@ export function mergeSameDayLists(sessionId) {
   const sess = getSession(id);
   if (sess && sess.cycle_separate) return 0;      // kept apart on purpose: one list per team
   const lists = db.prepare("SELECT * FROM cycle_batches WHERE session_id = ? AND strategy = 'list' ORDER BY id").all(id)
-    .filter((b) => !scopeOf(b).again && !/ — again\b/.test(b.name || ''));
+    .filter((b) => !scopeOf(b).again && !scopeOf(b).own && !/ — again\b/.test(b.name || ''));
   const byDay = new Map();
   for (const b of lists) { if (!byDay.has(b.due_date)) byDay.set(b.due_date, []); byDay.get(b.due_date).push(b); }
   let folded = 0;

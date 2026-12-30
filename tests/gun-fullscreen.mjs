@@ -53,6 +53,30 @@ check('Installed and opened "standalone" (status bar showing): it still asks', (
 check('Installed and opened "minimal-ui" (a browser bar showing): it still asks', (await signOnAs('minimal-ui', 'FS-MIN')) > 0);
 check('Already opened full screen: nothing to ask for', (await signOnAs('fullscreen', 'FS-FULL')) === 0);
 
+/* the sign-on screen of a gun opened a given way, before anyone signs on */
+async function signOnScreen(mode, { insecure = false } = {}) {
+  const dev = await j(await post('/api/admin/devices', { name: `FS-LOOK-${mode}-${insecure ? 'x' : 's'}` }));
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 800 } });
+  await ctx.addInitScript(([m, ins]) => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q) => (/display-mode/.test(q) ? { matches: q.includes(`display-mode: ${m}`), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : real(q));
+    if (ins) Object.defineProperty(window, 'isSecureContext', { get: () => false });
+  }, [mode, insecure]);
+  const gun = await ctx.newPage();
+  gun.on('pageerror', (e) => errors.push(`${mode}: ${e.message}`));
+  await gun.goto(`${BASE}/?d=${dev.uid}`);
+  await gun.waitForSelector('#scrSignon.active'); await gun.waitForTimeout(500);
+  const out = { button: await gun.isVisible('#btnFullScreen'), insecure: await gun.isVisible('#insecureHint'), display: await gun.evaluate(() => document.documentElement.dataset.display) };
+  await ctx.close();
+  return out;
+}
+let look = await signOnScreen('standalone');
+check('Installed, a status bar showing: Hide the browser bar is offered there too, and the page says how it was opened', look.button && look.display === 'installed-with-bar' && !look.insecure, JSON.stringify(look));
+look = await signOnScreen('standalone', { insecure: true });
+check('Installed on a site that is not https: the gun says the address bar stays, and why', look.insecure, JSON.stringify(look));
+look = await signOnScreen('fullscreen');
+check('Opened full screen: nothing offered', !look.button && !look.insecure && look.display === 'fullscreen', JSON.stringify(look));
+
 // the site's switch: Settings → Scanners → Take the whole screen
 const layout = await j(await fetch(`${BASE}/api/admin/scanner-layout`, { headers: A }));
 await post('/api/admin/scanner-layout', { ...layout, fullScreen: false });

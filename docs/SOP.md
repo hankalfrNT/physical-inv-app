@@ -949,7 +949,12 @@ own stylesheet, so it cannot drift from reality.
   prefer. An installed app that still opens with a status bar or a browser bar showing
   asks for the whole screen too. Untick it for a site that would rather keep the browser bar.
   If a site's scanners stay out of full screen, check this box first: each site's database
-  keeps its own setting.
+  keeps its own setting. **If the address bar stays on the installed app**, the icon was
+  most likely made from an old link (another address, or one that redirects): the page then
+  opens outside the installed app's address and Chrome keeps its address banner up. Delete
+  the home-screen icon and install it again from the exact live https address. On a site
+  that is not https the gun says so on its sign-on screen. *Hide the browser bar for this
+  shift* is offered on the sign-on screen whenever a bar is showing.
 - **Keep the screen awake** — holds the display on while a team is counting, instead of
   it sleeping between bays.
 - **Buzz on a good or bad scan** — useful with ear defenders.
@@ -2551,12 +2556,23 @@ the office sends out a **list of bins** and somebody counts them, blind.
    the program, which are already waiting on another list and will be left off, who **For** is
    and their team, and whether it goes out as its own list. Nothing goes out until **Send to the
    scanners**. A list takes up to 10,000 bins, so a whole zone at once is fine.
+   **Share one upload between teams:** after *Upload to review*, tick **Share between teams**.
+   Every team on *Cycle counts → Teams* is listed with who signs in for it and how many bins
+   it gets — shared evenly to start. Untick a team to leave it out, or type any number for a
+   team; the line underneath says what Send will do, or what does not add up (Send waits until
+   every bin is given to a team). The bins go in walk order, a block per team in turn, so each
+   team keeps to its own aisles. **Send to the scanners** then makes a list for each team,
+   named *Name · Team N*, for the person who signs in for that team. A team's list is never
+   joined by a later upload. **Or let the file say:** a **Team** column beside **Bin** (the
+   sample has one, blank) gives each bin to that team; Share between teams is then ticked by
+   itself and the counts are the file's. A team in the file that is not on the Teams tab, or a
+   bin with no team, is named and nothing is sent until it is put right.
    **Teams on Still open and Results:** both have a **Team** column — the team of the clock-in
    number the bin is for, or that counted it — and Results has a **Team** picker to show one
    team's counts; its CSV has the Team column too.
    **A file to start from:** *⬇ Download a sample (Excel)*, beside the file picker, is a sheet
-   headed **Bin** with example bins and a *How to* sheet; replace the bins with yours and keep the
-   heading. Only the first sheet's Bin column is read.
+   headed **Bin** and **Team** with example bins and a *How to* sheet; replace the bins with yours
+   and keep the headings. Team is optional. Only the first sheet's Bin and Team columns are read.
    **One list per team instead:** the guide at the top of *Lists* walks through it. Tick
    **Keep each upload as its own list** first, then send each team's file with its own name and
    **For** set to the clock-in number that team signs in with on its gun. Each upload stays its

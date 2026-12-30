@@ -104,6 +104,11 @@
     </div>
     <button class="link" id="btnInstall" hidden>Install on this scanner</button>
     <button class="link" id="btnFullScreen" hidden>Hide the browser bar for this shift</button>
+    <!-- the installed app with the address still showing: on a site that is not https the browser keeps it there -->
+    <div class="feedback show warn" id="insecureHint" hidden>
+      <b>The address bar stays on this site</b>
+      <div>This site is not on a secure (https) address, so the browser keeps its address bar showing, installed or not. Ask IT to put the site on https.</div>
+    </div>
     <!-- the scanner's own details - its ID, the screen, the build - are kept for support (readable in the page) but not shown:
          a counter sees only the cached-list line at the foot of the screen -->
     <button class="link" id="btnChangeDevice" hidden>Change scanner ID</button>

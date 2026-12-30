@@ -3648,10 +3648,20 @@
        for the rest of the shift. The browser says so once, with a banner
        carrying the address - that is the price, and it beats the bar coming
        back on every pallet. */
-    $('btnFullScreen').hidden = !inTab || !document.documentElement.requestFullscreen;
+    /* The bar can show on the installed app too: opened "standalone" or "minimal-ui",
+       or full screen dropped by the device. Hide the browser bar is offered wherever a
+       bar is over the screen, not only in a browser tab. */
+    const full = window.matchMedia('(display-mode: fullscreen)').matches || !!document.fullscreenElement;
+    const bar = !full && !PRACTICE && !EMBEDDED && layoutCfg().fullScreen !== false;
+    $('btnFullScreen').hidden = !bar || !document.documentElement.requestFullscreen;
+    // for support: how the app was opened, readable in the page
+    document.documentElement.dataset.display = full ? 'fullscreen' : standalone() ? 'installed-with-bar' : 'tab';
+    /* installed, and still a bar: a site that is not https keeps the address showing */
+    if ($('insecureHint')) $('insecureHint').hidden = !(bar && standalone() && window.isSecureContext === false);
   }
   renderInstallHint();
   window.matchMedia('(display-mode: standalone)').addEventListener?.('change', renderInstallHint);
+  document.addEventListener('fullscreenchange', renderInstallHint);
 
   $('btnStart').onclick = signon;
   $('btnRefreshSessions').onclick = loadSessions;

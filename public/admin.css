@@ -1195,6 +1195,14 @@ details.bin-text summary { cursor: pointer; color: var(--muted); font-size: 13px
 .review-box li.ok::marker { color: var(--ok, #3fb950); }
 .review-box li.warn { color: var(--warn, #d29922); }
 .review-box li.err { color: var(--danger, #f85149); }
+.share-box { margin-top: 12px; display: grid; gap: 8px; }
+.share-table { width: auto; min-width: 360px; border-collapse: collapse; margin-top: 6px; }
+.share-table th, .share-table td { padding: 4px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+.share-table th.num, .share-table td.num { text-align: right; }
+.share-table input[type=number] { width: 90px; text-align: right; }
+.share-table tr.off td:not(:first-child) { opacity: .45; }
+.share-total.bad { color: var(--danger, #f85149); font-weight: 600; }
+.share-total.good { color: var(--ok, #3fb950); font-weight: 600; }
 .upload-guide .guide-steps { margin: 6px 0 12px; padding-left: 22px; display: grid; gap: 6px; line-height: 1.5; }
 .upload-guide .guide-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
 .upload-guide .guide-switch input { margin-top: 3px; }

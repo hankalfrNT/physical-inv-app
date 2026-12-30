@@ -107,7 +107,7 @@ await cyc.waitForTimeout(16000); await tick(cyc); await tick(cyc);
 const banner = clean(await cyc.textContent('#recountBanner').catch(() => ''));
 check('Cycle gun: straight back to the first bin of the six', await cyc.isVisible('#scrScan.active') && /T01A002/.test(banner), banner);
 check('…and it says the trainer reset it', /trainer reset this count/i.test(clean(await cyc.textContent('#scanMsg'))), clean(await cyc.textContent('#scanMsg')));
-await cscan('T01A002'); await cscan('TRN-1002'); await cscan('32'); await cscan('T01A002'); await cscan('TRN-1003'); await cscan('28');
+await cscan('T01A002'); await cscan('TRN-1002'); await cyc.click('#btnMoreLabels').catch(() => {}); await cscan('32'); await cscan('TRN-1003'); await cscan('28');
 await cyc.click('#btnRecountDone').catch(() => {}); await cyc.waitForTimeout(1500); await tick(cyc);
 const st = await j(await fetch(`${BASE}/api/admin/training`, { headers: A }));
 check('…and counting it again lands on the new list: one of six done', st.cycle.done === 1 && st.cycle.lines === 2, JSON.stringify(st.cycle));

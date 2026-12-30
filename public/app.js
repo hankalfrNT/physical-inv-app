@@ -98,6 +98,8 @@
   const prompts = () => state.session?.prompts || FALLBACK_PROMPTS;
   const LAYOUT_FALLBACK = { showNextBin: true, confirmOver: 1000, vibrate: true, portrait: true, autoUpdate: true };
   const layoutCfg = () => state.session?.layout_cfg || LAYOUT_FALLBACK;
+  /* the cycle bin being counted was opened for more than one label */
+  const binMany = () => !!(state.recount && state.binLabels && state.binLabels.id === state.recount.id);
 
   /* Which questions this count asks, in the order the site configured.
      lot and expiry are opt-in per count: a frozen-food count needs them for a
@@ -134,6 +136,7 @@
     lastBin: '',       // the bin being worked, so the guide stays on it while tags remain
     lastPallet: null,  // { id, bin } - what a second label would belong to
     multi: null,       // a pallet with more than one label: { labels, base steps, bin }
+    binLabels: null,   // a cycle bin with more than one label in it: { id (the bin's task), labels }
     override: null,    // { title, why, rows, apply(reasonText) }
     recounts: [],      // second-count tasks offered to this team
     recount: null,     // the task being worked, if any
@@ -533,7 +536,7 @@
       const voids = (await wrap(tx('lines', 'readonly').getAll()))
         .filter((l) => l.voidedLocal && l.synced === 1 && !l.voidSynced);
       for (const l of voids) {
-        await api(`/api/sessions/${l.sessionId}/void`, { method: 'POST', body: JSON.stringify({ clientId: l.clientId }) });
+        await api(`/api/sessions/${l.sessionId}/void`, { method: 'POST', body: JSON.stringify({ clientId: l.clientId, reopen: !!l.reopen }) });
         await wrap(tx('lines', 'readwrite').put({ ...l, voidSynced: true }));
       }
       await pullCountedPallets();
@@ -880,7 +883,7 @@
       state.draft = {};
       state.stepIndex = 0;
       // a new crew starts clean: not in the bin the last crew left off in
-      state.lastBin = ''; state.lastPallet = null; state.redoBin = ''; state.multi = null;
+      state.lastBin = ''; state.lastPallet = null; state.redoBin = ''; state.multi = null; state.binLabels = null;
       $('hdrTitle').textContent = state.mode === 'move' ? 'Front2Back' : state.mode === 'missing' ? 'Not in Location' : `#${session.id} · ${session.name}`;
       $('btnToAssign').hidden = !session.guided && session.mode !== 'cycle';
       if (session.mode === 'cycle') $('btnToAssign').textContent = 'My list';
@@ -1191,8 +1194,13 @@
     state.stepIndex = 0;
     state.recountLines = (await wrap(tx('lines', 'readonly').getAll()))
       .filter((l) => l.recountId === task.id && !l.voidedLocal && !l.emptyBin).length;
-    /* back to a cycle bin this gun has already counted pallets in: carry on in it */
+    state.binLabels = null;
+    /* back to a cycle bin this gun has already counted pallets in: carry on in it,
+       label after label, until All labels in this location */
     if (task.kind === 'cycle' && state.recountLines) {
+      const here = (await wrap(tx('lines', 'readonly').getAll()))
+        .filter((l) => l.recountId === task.id && !l.voidedLocal && !l.emptyBin).map((l) => l.palletId);
+      state.binLabels = { id: task.id, labels: here };
       state.draft = { location: task.bin };
       state.stepIndex = state.steps.indexOf('pallet');
     }
@@ -1252,6 +1260,7 @@
     await metaSet('recountsDoneLocal', state.recountsDoneLocal);
     if (t.kind === 'cycle') state.cycleRun = { done: ((state.cycleRun && state.cycleRun.done) || 0) + 1 };
     state.recount = null;
+    state.binLabels = null;
     await flushRecountsDone();
     /* several groups on one cycle list: the office may have shared it out, or
        shared out what was left, since this gun loaded it - ask before walking on */
@@ -1557,13 +1566,18 @@
     }
     /* a cycle count names the bin it is in: go to it, then pallet after pallet in it */
     const cyc = state.recount && state.recount.kind === 'cycle' ? state.recount : null;
+    const many = cyc && binMany();
     if (cyc && !state.multi) {
       if (step === 'bin' && !state.draft.emptyBin) $('prompt').textContent = `Go to ${cyc.bin} — scan the BIN`;
-      if (step === 'pallet') $('prompt').textContent = state.recountLines ? `Scan the NEXT PALLET in ${cyc.bin}` : `Scan a PALLET in ${cyc.bin}`;
+      if (step === 'pallet') $('prompt').textContent = many ? `Scan LABEL ${state.binLabels.labels.length + 1} in ${cyc.bin}` : `Scan a PALLET in ${cyc.bin}`;
+      if (step === 'qty' && many) $('prompt').textContent = `Enter QUANTITY on label ${state.binLabels.labels.length + 1}`;
     }
     $('btnRecountDone').textContent = cyc
-      ? (state.recountLines ? `Next bin — ${state.recountLines} pallet${state.recountLines === 1 ? '' : 's'} counted here` : 'Next bin')
+      ? (many ? `All labels in this location (${state.binLabels.labels.length})` : 'Next bin')
       : 'Bin done — nothing more here';
+    /* one label is the quick case: its quantity ends the bin. More than one is said
+       on the first label's quantity screen, before the quantity goes in */
+    $('btnMoreLabels').hidden = !(cyc && step === 'qty' && !many && !state.recountLines && !state.multi);
     $('btnRecountSkip').textContent = cyc ? 'Leave for someone else' : 'Leave for another team';
     const f = $('fScan');
     f.value = '';
@@ -1596,12 +1610,13 @@
        anything is scanned, or with only the bin in (bin first) - and, once a
        label is in, Done ends it. */
     const lineStart = !state.draft.palletId && !state.draft.emptyBin && (state.stepIndex === 0 || (step === 'pallet' && !!state.draft.location));
-    $('btnMultiLabel').hidden = !!state.multi || !lineStart;
+    // a cycle bin has its own More than 1 label in this bin
+    $('btnMultiLabel').hidden = !!state.multi || !lineStart || !!cyc;
     $('btnMultiDone').hidden = !state.multi || step !== 'pallet' || !state.multi.labels.length;
     $('btnMultiDone').textContent = state.multi ? `Done — that was every label (${state.multi.labels.length})` : 'Done';
     // the pallet just counted has another label: offered at the start of the next line
     // (wherever the line starts: at the pallet on a pallet-first site, at the bin on a bin-first one)
-    $('btnSameLabel').hidden = !state.lastPallet || !!state.multi || !!state.draft.palletId || !!state.draft.emptyBin || !!state.draft.location || !(state.stepIndex === 0 || step === 'pallet');
+    $('btnSameLabel').hidden = !!cyc || !state.lastPallet || !!state.multi || !!state.draft.palletId || !!state.draft.emptyBin || !!state.draft.location || !(state.stepIndex === 0 || step === 'pallet');
     if (state.lastPallet) $('btnSameLabel').textContent = `Another label on the pallet just counted (${state.lastPallet.id})`;
     /* A barcode that will not read is not a reason to walk away from a pallet -
        or from a bin. Offered on both steps that scan a label, worded for the one
@@ -1951,6 +1966,13 @@
       if (state.multi && state.multi.labels.includes(value)) {
         beep('err');
         feedback($('scanMsg'), 'err', `${value} is already counted on this pallet`, 'Scan the next label, or tap Done if that was every label.');
+        $('fScan').value = ''; focusScan();
+        return;
+      }
+      /* a bin with more than one label: the same label twice is a misread */
+      if (binMany() && state.binLabels.labels.includes(value)) {
+        beep('err');
+        feedback($('scanMsg'), 'err', `${value} is already counted in this bin`, 'Scan the next label, or tap All labels in this location.');
         $('fScan').value = ''; focusScan();
         return;
       }
@@ -2588,13 +2610,26 @@
       return;
     }
     if (!line.emptyBin && !state.multi) showUndo(line);
-    if (state.recount && state.recount.kind === 'cycle' && !line.emptyBin) {
-      /* a cycle count stays in the bin: the next pallet in it, or Next bin */
+    if (state.recount && state.recount.kind === 'cycle' && !line.emptyBin && !binMany()) {
+      /* one label in the bin: its quantity ends the bin, on to the next */
       state.recountLines = (state.recountLines || 0) + 1;
+      state.draft = {}; state.stepIndex = 0;
+      const bin = state.recount.bin;
+      state.binClosed = state.recount;      // Undo takes the gun back into it
+      await finishRecount(false);
+      const box = scanning() ? $('scanMsg') : $('assignMsg');
+      if (state.recount) feedback(box, 'ok', `Bin ${bin} done — 1 label: ${line.palletId} × ${line.qty}`, `Now bin ${state.recount.bin} — ${describeBin(state.recount.bin)}`);
+      if (updateReady) setTimeout(() => applyUpdate(), 1500);
+      return;
+    }
+    if (state.recount && state.recount.kind === 'cycle' && !line.emptyBin) {
+      /* more than one label: stay in the bin for the next, or All labels in this location */
+      state.recountLines = (state.recountLines || 0) + 1;
+      state.binLabels.labels.push(line.palletId);
       state.draft = { location: line.location, aisle: d.aisle, unknownLocation: d.unknownLocation, binLabelIssue: d.binLabelIssue };
       state.stepIndex = state.steps.indexOf('pallet');
       renderStep();
-      feedback($('scanMsg'), 'ok', `Counted ${line.palletId}`, `${line.qty} @ ${line.location} · scan the next pallet in this bin, or tap Next bin.`);
+      feedback($('scanMsg'), 'ok', `Label ${state.binLabels.labels.length} counted: ${line.palletId}`, `${line.qty} @ ${line.location} · scan the next label, or tap All labels in this location.`);
       if (updateReady) setTimeout(() => applyUpdate(), 1500);
       return;
     }
@@ -3315,13 +3350,13 @@
   /* Void a line on this gun, and on the server once it is there (the sync loop
      sends it later if not). The line as it is stored now is the one voided: it
      may have synced since it was shown. */
-  async function voidLine(l) {
-    const cur = (await wrap(lineTx().get(l.clientId))) || l;
+  async function voidLine(l, { reopen = false } = {}) {
+    const cur = { ...((await wrap(lineTx().get(l.clientId))) || l), ...(reopen ? { reopen: true } : {}) };
     await wrap(lineTx().put({ ...cur, voidedLocal: true }));
     await wrap(tx('dup', 'readwrite').delete(cur.palletId));
     if (cur.synced && online()) {
       try {
-        await api(`/api/sessions/${cur.sessionId}/void`, { method: 'POST', body: JSON.stringify({ clientId: cur.clientId }) });
+        await api(`/api/sessions/${cur.sessionId}/void`, { method: 'POST', body: JSON.stringify({ clientId: cur.clientId, reopen: !!cur.reopen }) });
         await wrap(lineTx().put({ ...cur, voidedLocal: true, voidSynced: true }));
       } catch { /* the sync loop retries it */ }
     }
@@ -3348,12 +3383,32 @@
     const l = state.undoLine;
     hideUndo();
     if (!l) return;
-    await voidLine(l);
+    /* the only label in a cycle bin, whose quantity closed the bin: back into it */
+    const closed = state.binClosed && l.recountId === state.binClosed.id && (!state.recount || state.recount.id !== l.recountId) ? state.binClosed : null;
+    await voidLine(l, { reopen: !!closed });
     updateChips();
+    if (closed) {
+      state.binClosed = null;
+      state.recountsDoneLocal = (state.recountsDoneLocal || []).filter((x) => x !== closed.id);
+      await metaSet('recountsDoneLocal', state.recountsDoneLocal);
+      if (!(state.recounts || []).some((t) => t.id === closed.id)) { state.recounts = [closed, ...(state.recounts || [])]; await metaSet('recounts', state.recounts); }
+      if (state.cycleRun) state.cycleRun = { done: Math.max(0, (state.cycleRun.done || 1) - 1) };
+      state.recount = closed;
+      state.recountLines = 0;
+      state.binLabels = null;
+      state.draft = { location: closed.bin };
+      state.stepIndex = Math.max(0, state.steps.indexOf('pallet'));
+      showScreen('scrScan');
+      renderStep();
+      feedback($('scanMsg'), 'warn', `Undone: ${l.palletId} — back in ${closed.bin}`, 'Scan the pallet again and enter what you count.');
+      focusScan();
+      return;
+    }
     if (l.location) tagsInBin.set(l.location, Math.max(0, (tagsInBin.get(l.location) || 1) - 1));
     if (state.recount && l.recountId === state.recount.id) {
       // still in the bin: count that pallet again
       if (state.recount.kind === 'cycle') state.recountLines = Math.max(0, (state.recountLines || 1) - 1);
+      if (binMany()) state.binLabels.labels = state.binLabels.labels.filter((p) => p !== l.palletId);
       state.draft = { location: l.location };
       state.stepIndex = Math.max(0, state.steps.indexOf('pallet'));
       renderStep();
@@ -3680,7 +3735,7 @@
     }
     // signing off ends the crew: the next team scans their own badges in
     state.team = '';
-    state.lastBin = ''; state.lastPallet = null; state.redoBin = ''; state.multi = null; state.draft = {}; state.stepIndex = 0;
+    state.lastBin = ''; state.lastPallet = null; state.redoBin = ''; state.multi = null; state.binLabels = null; state.draft = {}; state.stepIndex = 0;
     state.session = null;
     state.assignment = null;
     state.crew = null;
@@ -3699,6 +3754,13 @@
   };
   $('btnSameLabel').onclick = () => { startSameLabel(); };
   $('btnMultiLabel').onclick = startMultiLabel;
+  $('btnMoreLabels').onclick = () => {
+    if (!state.recount || state.recount.kind !== 'cycle') return;
+    state.binLabels = { id: state.recount.id, labels: [] };
+    renderStep();      // the same quantity step, now for label 1
+    feedback($('scanMsg'), 'ok', `More than 1 label in ${state.recount.bin}`, 'Enter this label\'s quantity, then scan each next label with its own. Tap All labels in this location when they are all in.');
+    focusScan();
+  };
   $('btnMultiDone').onclick = async () => { finishMultiLabel(); if (state.recount) await finishRecountIfComplete(); };
   $('btnSos').onclick = openSos;
   $('btnReasonKeyboard').onclick = () => {

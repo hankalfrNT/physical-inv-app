@@ -167,19 +167,23 @@ check('Gun: no crew or equipment banner on a cycle count', await gun.$eval('#cre
 await gun.click('#btnRecounts'); await gun.waitForSelector('#scrScan.active'); await gun.waitForTimeout(400);
 check('Gun: how far down the list - 1 of 2', /1 of 2/.test(await T('#recountBanner')), (await T('#recountBanner')).slice(0, 60));
 await scan('F13A001'); await scan('YX1'); await scan('70');
+check('Gun: one label - its quantity closes the bin and goes on to the next', /2 of 2/.test(await T('#recountBanner')) && /Bin F13A001 done — 1 label: YX1 × 70/.test(await T('#scanMsg')), `${(await T('#recountBanner')).slice(0, 60)} / ${await T('#scanMsg')}`);
 check('Gun: Undo offered for the pallet just counted', !(await gun.isHidden('#btnUndoLast')) && /Undo YX1 — 70/.test(await T('#btnUndoLast')), await T('#btnUndoLast'));
-await gun.click('#btnUndoLast'); await gun.waitForTimeout(600);
-check('…Undo voids it and asks for the pallet again, still in the bin', /Undone: YX1 in F13A001/.test(await T('#scanMsg')) && (await T('#prompt')) === 'Scan a PALLET in F13A001' && await gun.isHidden('#btnUndoLast'),
+await gun.click('#btnUndoLast'); await gun.waitForTimeout(800);
+check('…Undo voids it and takes the gun back into that bin for the pallet again', /Undone: YX1 — back in F13A001/.test(await T('#scanMsg')) && (await T('#prompt')) === 'Scan a PALLET in F13A001' && /bin F13A001/.test(await T('#recountBanner')) && await gun.isHidden('#btnUndoLast'),
   `${await T('#scanMsg')} / ${await T('#prompt')}`);
-await scan('YX1'); await scan('7');
+let reopened = null;
+for (const bt of (await get(`${L}/batches`)).batches) reopened = reopened || (await get(`${L}/batches/${bt.id}/results`)).bins.find((x) => x.bin === 'F13A001' && x.status !== 'done');
+check('…and on the server the bin is open again for this counter', reopened && reopened.status === 'taken', JSON.stringify(reopened));
+await scan('YX1'); await gun.click('#btnMoreLabels'); await scan('7');
 check('…and the next scan takes Undo away', !(await gun.isHidden('#btnUndoLast')));
 await scan('YX2');
 check('…as soon as it is read', await gun.isHidden('#btnUndoLast'));
 await scan('3');
 await gun.click('#btnRecountDone'); await gun.waitForTimeout(900);
-check('Gun: Next bin - 2 of 2', /2 of 2/.test(await T('#recountBanner')), (await T('#recountBanner')).slice(0, 60));
+check('Gun: All labels in this location - 2 of 2', /2 of 2/.test(await T('#recountBanner')), (await T('#recountBanner')).slice(0, 60));
 await scan('F13A002'); await scan('YX3'); await scan('4');
-await gun.click('#btnRecountDone'); await gun.waitForTimeout(1200);
+await gun.waitForTimeout(1200);
 check('Gun: the last bin done - List finished, with how many', /List finished/.test(await T('#assignCard')) && /2 bins counted/.test(await T('#assignCard')), await T('#assignCard'));
 await wait(800);
 const lines = await get(`${L}/history?bin=F13A001`);

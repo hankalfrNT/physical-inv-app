@@ -679,8 +679,17 @@ export function listResults(sessionId, batchId) {
     }
   }
   rows.sort((a, b) => (order.get(a.bin) ?? 0) - (order.get(b.bin) ?? 0) || String(a.at || '~').localeCompare(String(b.at || '~')));
+  /* every label found in a bin, numbered in the order it was scanned: 2 of 3 */
+  const labelsIn = new Map();
+  for (const r of rows) if (r.at && r.pallet !== 'EMPTY') labelsIn.set(r.bin, (labelsIn.get(r.bin) || 0) + 1);
+  const seen = new Map();
+  for (const r of rows) {
+    if (!r.at || r.pallet === 'EMPTY') continue;
+    seen.set(r.bin, (seen.get(r.bin) || 0) + 1);
+    r.label = `${seen.get(r.bin)} of ${labelsIn.get(r.bin)}`;
+  }
   const bins = tasks.map((t) => ({ bin: t.bin, aisle: t.aisle || '', level: t.level || '', status: t.status,
-    by: who(t.done_by_team || t.team), doneAt: t.done_at || null }));
+    by: who(t.done_by_team || t.team), doneAt: t.done_at || null, labels: labelsIn.get(t.bin) || 0 }));
   const counted = rows.filter((r) => r.at && r.pallet !== 'EMPTY');
   return {
     batch, hasReport, rows, bins,

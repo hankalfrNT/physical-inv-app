@@ -110,11 +110,13 @@ check('Gun: the wrong bin is refused', /This cycle count is for bin F01A001/.tes
 await scan('F01A001');
 check('Gun: after the bin, a pallet in it', (await T('#prompt')) === 'Scan a PALLET in F01A001' && !(await gun.isHidden('#btnEmpty')), await T('#prompt'));
 await scan('PLT01001A');
-check('Gun: then the quantity', /QUANTITY/.test(await T('#prompt')), await T('#prompt'));
+check('Gun: then the quantity, with More than 1 label in this bin offered', /QUANTITY/.test(await T('#prompt')) && !(await gun.isHidden('#btnMoreLabels')), await T('#prompt'));
+await gun.click('#btnMoreLabels'); await gun.waitForTimeout(200);
+check('Gun: More than 1 label: the quantity is for label 1', (await T('#prompt')) === 'Enter QUANTITY on label 1' && await gun.isHidden('#btnMoreLabels'), await T('#prompt'));
 await scan('40');
-check('Gun: the gun stays in the bin for the next pallet', (await T('#prompt')) === 'Scan the NEXT PALLET in F01A001' && /scan the next pallet in this bin, or tap Next bin/.test(await T('#scanMsg')),
+check('Gun: the gun stays in the bin for the next label', (await T('#prompt')) === 'Scan LABEL 2 in F01A001' && /scan the next label, or tap All labels in this location/.test(await T('#scanMsg')),
   `${await T('#prompt')} / ${(await T('#scanMsg')).slice(0, 90)}`);
-check('Gun: a bin with a pallet counted in it offers no Empty, and Next bin says how many', await gun.isHidden('#btnEmpty') && (await T('#btnRecountDone')) === 'Next bin — 1 pallet counted here', await T('#btnRecountDone'));
+check('Gun: a bin with a label counted in it offers no Empty, and the button says how many', await gun.isHidden('#btnEmpty') && (await T('#btnRecountDone')) === 'All labels in this location (1)', await T('#btnRecountDone'));
 await scan('ANY-PALLET-77');
 check('Gun: any pallet ID is taken - no "not on the list" question', await gun.isHidden('#overrideBox').catch(() => true) && /QUANTITY/.test(await T('#prompt')), `${await T('#prompt')} / ${(await T('#scanMsg')).slice(0, 80)}`);
 await scan('5');
@@ -130,8 +132,8 @@ check('Gun: …and once the bin is scanned, Next bin asks whether it is empty', 
 await gun.click('#btnEmptyYes'); await gun.waitForTimeout(900);
 check('Gun: an empty bin is recorded and the next bin comes up', /^CYCLE COUNT · bin F01B001/.test(await T('#recountBanner')), (await T('#recountBanner')).slice(0, 40));
 await scan('F01B001'); await scan('PLT01002A'); await scan('48');
-await gun.click('#btnRecountDone'); await gun.waitForTimeout(1200);
-check('Gun: the last bin done ends the list', (await gun.$('#scrAssign.active')) !== null && /Cycle count list done/.test(await T('#assignMsg')), (await T('#assignMsg')).slice(0, 80));
+await gun.waitForTimeout(1200);
+check('Gun: the last bin, one label: its quantity ends the bin and the list', (await gun.$('#scrAssign.active')) !== null && /Cycle count list done/.test(await T('#assignMsg')), (await T('#assignMsg')).slice(0, 80));
 for (let i = 0; i < 20 && (await j(await fetch(`${BASE}/api/admin/sessions/${sess.id}/cycle/batches`, { headers: A }))).batches.find((b) => b.name === 'Freezer recheck').done < 3; i++) await gun.waitForTimeout(500);
 
 // what the list found, with no report on the program
@@ -153,7 +155,7 @@ check('Results: a pallet the report puts in a counted bin, not found there, is l
   by('PLT01001B').bin === 'F01B001' && by('PLT01001B').difference === -96 && /not found/.test(by('PLT01001B').note), JSON.stringify(by('PLT01001B')));
 check('Results: a pallet found elsewhere on the list is not also listed as not found in its own bin', res.rows.filter((r) => r.pallet === 'PLT01002A').length === 1);
 const csv = await (await fetch(`${BASE}/api/admin/sessions/${sess.id}/cycle/batches/${listId}/results.csv`, { headers: A })).text();
-check('Results: the CSV has the report columns', /^Bin,Pallet,Counted qty,Item,Description,UOM,Report qty,Report bin,Difference,Note,Counted by,Team,Counted at/.test(csv) && /PLT01001B/.test(csv), csv.split('\n')[0]);
+check('Results: the CSV has the report columns', /^Bin,Pallet,Label,Counted qty,Item,Description,UOM,Report qty,Report bin,Difference,Note,Counted by,Team,Counted at/.test(csv) && /PLT01001B/.test(csv), csv.split('\n')[0]);
 const csv2 = await (await fetch(`${BASE}/api/admin/sessions/${sess.id}/cycle/batches/${file.batch.id}/results.csv`, { headers: A })).text();
 check('Results: a list not yet counted still downloads, every bin on it marked Not counted yet', (csv2.match(/Not counted yet/g) || []).length === 2, csv2.split('\n').slice(0, 3).join(' / '));
 

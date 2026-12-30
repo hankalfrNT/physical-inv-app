@@ -721,7 +721,7 @@
       d.querySelector('.l').textContent = l;
       $('resultsStats').appendChild(d);
     }
-    const cols = [{ label: 'Bin' }, { label: 'Pallet' }, { label: 'Counted', num: true },
+    const cols = [{ label: 'Bin' }, { label: 'Pallet' }, { label: 'Label' }, { label: 'Counted', num: true },
       ...(r.hasReport ? [{ label: 'Item' }, { label: 'Report qty', num: true }, { label: 'Report bin' }, { label: 'Difference', num: true }] : []),
       { label: 'Note' }, ...(adj.on ? [{ label: 'Adjustment' }] : []), { label: 'Counted by' }, { label: 'Team' }, { label: 'When' }];
     const when = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
@@ -734,7 +734,7 @@
     const shown = tSel.value ? r.rows.filter((x) => x.team === tSel.value) : r.rows;
     table($('resultsTable'), cols, shown, (x) => {
       const tr = document.createElement('tr');
-      tr.append(binCell(x.bin), cell(x.pallet), cell(x.qty == null ? '—' : x.qty, 'num'));
+      tr.append(binCell(x.bin), cell(x.pallet), cell(x.label || '—'), cell(x.qty == null ? '—' : x.qty, 'num'));
       if (r.hasReport) {
         tr.append(cell(x.item ? `${x.item}${x.description ? ' — ' + x.description : ''}` : '—'), cell(x.expected == null ? '—' : x.expected, 'num'), cell(x.expectedBin || '—'));
         const d = cell(x.difference == null ? '—' : (x.difference > 0 ? '+' : '') + x.difference, 'num');

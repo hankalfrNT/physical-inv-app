@@ -637,7 +637,19 @@ async function handleHandheld(req, res, url, m) {
     const info = db
       .prepare('UPDATE counts SET voided = 1 WHERE session_id = ? AND client_id = ?')
       .run(Number(m[1]), String(body.clientId));
-    return sendJson(req, res, 200, { voided: info.changes });
+    /* Undo of the only label in a cycle bin the gun had closed on its quantity:
+       the bin goes back to the counter who had it, to count again */
+    let reopened = false;
+    if (body.reopen) {
+      const c = db.prepare('SELECT recount_id, team FROM counts WHERE session_id = ? AND client_id = ?').get(Number(m[1]), String(body.clientId));
+      const r = c && c.recount_id ? db.prepare("SELECT * FROM recounts WHERE id = ? AND reason = 'CYCLE' AND status = 'done'").get(c.recount_id) : null;
+      const left = r ? db.prepare('SELECT COUNT(*) n FROM counts WHERE recount_id = ? AND voided = 0').get(r.id).n : 1;
+      if (r && !left) {
+        db.prepare("UPDATE recounts SET status = 'taken', team = ?, done_at = NULL, done_by_team = NULL WHERE id = ?").run(c.team || r.team, r.id);
+        reopened = true;
+      }
+    }
+    return sendJson(req, res, 200, { voided: info.changes, reopened });
   }
 
   return false;

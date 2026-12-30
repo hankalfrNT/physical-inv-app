@@ -2580,12 +2580,23 @@ the office sends out a **list of bins** and somebody counts them, blind.
    the next. **Start counting the list**, then for each bin:
    - **Go to the bin and scan it** — the gun names it (*Go to F01A001 — scan the BIN*) and
      refuses any other;
-   - **scan a pallet, type its quantity** — and again for the next pallet in the same bin;
-     the gun stays in the bin. **Any pallet ID is taken**: there is no *not on the list*
-     question, and the gun never shows what the system thinks is there;
-   - **Next bin** when every pallet in it is counted. Nothing in the bin: with the bin
-     scanned, **Bin is EMPTY**, then Yes. Cannot get to it: **Leave for someone else**.
-     *Next bin* will not leave a bin with nothing recorded in it.
+   - **One label in the bin:** scan it and type its quantity. That ends the bin, and the gun
+     goes straight on to the next one;
+   - **More than one label in the bin:** scan the first label, and on its quantity screen tap
+     **More than 1 label in this bin** *before* typing the quantity. Type label 1's quantity;
+     the gun stays in the bin and asks for *LABEL 2*, then its quantity, and so on. The same
+     label twice is refused as a misread. Tap **All labels in this location (n)** when every
+     label is in. A gun that comes back to a bin it has already counted labels in carries on
+     at the next label;
+   - **Any pallet ID is taken**: there is no *not on the list* question, and the gun never
+     shows what the system thinks is there. Pallets not on the inventory report, or that it
+     puts in another bin, are sorted out on **Results**;
+   - **Undo** right after a quantity puts that label right. On a one-label bin it takes the
+     gun back into that bin;
+   - nothing in the bin: with the bin scanned, **Bin is EMPTY**, then Yes. Cannot get to it:
+     **Leave for someone else**. *Next bin* will not leave a bin with nothing recorded in it.
+   - **Results** number every label found in a bin, in the order scanned: *Label 2 of 3*.
+     The CSV has the same **Label** column.
 
 > **The cycle counter's training film.** `docs/training/scanner-training-cycle-en.mp4` (Spanish:
 > `-cycle-es.mp4`) was filmed on the earlier flow — the pallet first and the bin after it,

@@ -615,7 +615,7 @@
         },
         {
           title: 'Count the list on the gun',
-          do: 'On the gun: Cycle count at the top of the sign-on screen, sign on with a clock-in number alone, Start counting the list. For each bin: scan the bin, scan every pallet in it with its quantity, then Next bin. Any pallet ID is taken. Nothing there: scan the bin, Bin is EMPTY. Cannot get to it: Leave for someone else.',
+          do: 'On the gun: Cycle count at the top of the sign-on screen, sign on with a clock-in number alone, Start counting the list. For each bin: scan the bin, then the label and its quantity - one label ends the bin. More than one label: tap More than 1 label in this bin on the first quantity screen, then each label with its quantity, then All labels in this location. Any pallet ID is taken. Nothing there: scan the bin, Bin is EMPTY. Cannot get to it: Leave for someone else.',
           where: S('/cycle', 'open', 'Cycle counts → Still open'),
           watch: [
             { see: 'Gun: "This cycle count is for bin …"', means: 'A different bin was scanned.', fix: 'Go to the bin the gun names and scan its label.' },
@@ -623,6 +623,7 @@
           ],
           ask: [
             { q: 'Do cycle counters need a team number?', a: 'No, a clock-in number is enough.' },
+            { q: 'A bin has more than one pallet - what do I do?', a: 'Scan the first label. On its quantity screen tap More than 1 label in this bin, before typing the quantity. Then each next label with its own quantity, and All labels in this location when they are all in. Results show every label in the bin: 1 of 3, 2 of 3, 3 of 3.' },
             { q: 'There is no Wi-Fi in that part of the warehouse — can I still count the list?', a: 'Yes. The gun keeps the list it loaded at sign-on, says No signal, and carries on; everything goes up when the signal is back.' },
             { q: 'I scanned the wrong pallet or quantity — how do I take it back?', a: 'Undo, under the message, right after it is saved (for half a minute, until the next scan). Later: History on the gun.' },
             { q: 'Does the gun ask whether a pallet is on the list on a cycle count?', a: 'No. A cycle count takes any pallet ID; the Results tab compares it with the inventory report afterwards, when there is one.' },

@@ -1,4 +1,4 @@
-import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, suggestBins, undoEdit } from '../routes/cycles.js';
+import { STRATEGIES, binList, createList, deleteBatch, editList, generateBatch, listBatches, listResults, previewBatch, sendAgain, splitList, suggestBins, undoEdit } from '../routes/cycles.js';
 import { accuracyBreakdown, accuracyTrend, binHistory, cycleSchedule, dropDraft, lastCounts, repeatBins, resultsCsv, runSchedule, saveCycleSchedule, scheduleDraft, scheduledBins, sendWeekly, walkSheet, weeklySummary } from '../routes/cycle-more.js';
 import { allowed } from '../routes/access.js';
 import { audit } from '../routes/admin-ops.js';
@@ -92,6 +92,13 @@ export async function cycleRoutes(c) {
   // the day's list on paper, in walk order
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/print\/cycle-list\/(\d+)$/)) && method === 'GET') {
     return send(req, res, 200, walkSheet(m[1], m[2], { office: url.searchParams.get('office') === '1' }), { 'content-type': 'text/html; charset=utf-8' });
+  }
+  // share a list out between several counters, or share out what is left
+  if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/split$/)) && method === 'POST') {
+    const body = await readJson(req);
+    const r = splitList(m[1], m[2], { counters: body.counters, preview: !!body.preview });
+    if (!r.preview) audit(actor, 'shared a cycle count list between counters', `${r.batch.name}: ${r.shares.map((x) => `${x.badge} ${x.aisles} (${x.bins})`).join(', ')}`, m[1]);
+    return sendJson(req, res, 200, r);
   }
   // undo the last Edit on a list
   if ((m = p.match(/^\/api\/admin\/sessions\/(\d+)\/cycle\/batches\/(\d+)\/undo$/)) && method === 'POST') {

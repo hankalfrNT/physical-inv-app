@@ -2579,6 +2579,17 @@ the office sends out a **list of bins** and somebody counts them, blind.
    the adjustments. The scanners have the change at their next refresh.
    A list can come off the scanners altogether: **Remove** on the Lists tab, or **Clear rest**
    once some of it is counted. Counts already recorded are kept.
+
+   **Several groups at once.** One gun and one clock-in number per group. A list sent to
+   *anyone* is walked in the same order by every gun, so the groups would all start in the same
+   aisle and leapfrog each other. Instead, after sending the list press **Split** on it, type the
+   groups' clock-in numbers (or tap the people signed on now) and check the preview: each gets a
+   block of aisles next to each other, about the same number of bins. **Split** saves it; each
+   gun has only its own share from its next refresh, and a bin shared to someone else is refused
+   on any other gun. When a group finishes early, press **Split** again — it now reads
+   **Share out what's left** — and give the clock-in numbers still working, with the one that
+   finished: the bins still waiting are shared out again. A bin being counted, or counted,
+   always stays where it is. **Undo edit** puts every bin back to who it was for.
 9. **The next list, filled for you.** Above *Send to the scanners*, **Fill the box from** puts bins in
    the box: *Bins not counted in…* (the days you give — never-counted bins first, then the
    oldest) or *Bins that differed last time* (the bins whose last count on a list did not match

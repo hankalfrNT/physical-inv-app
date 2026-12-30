@@ -36,6 +36,9 @@ unless the office raises a second count. Count as if the auditor were behind you
 5. **My list** shows the bins sent out to you; **Start counting the list** takes you to the
    first. Several people can be on the same list: each takes their own bins, and a bin
    somebody else has taken is not offered to you. A list made *for* you is yours alone.
+   When several groups count at once, the office may **split** the list: your gun then shows
+   only your share — a block of aisles of your own. When you finish it, tell the office; they
+   can share out what is left and your gun picks up more bins by itself.
 6. Work the list. When it is empty, **Sign off this scanner** and put the gun back on charge.
 
 ## 3 — Counting a bin properly

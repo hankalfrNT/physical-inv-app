@@ -1249,6 +1249,9 @@
     if (t.kind === 'cycle') state.cycleRun = { done: ((state.cycleRun && state.cycleRun.done) || 0) + 1 };
     state.recount = null;
     await flushRecountsDone();
+    /* several groups on one cycle list: the office may have shared it out, or
+       shared out what was left, since this gun loaded it - ask before walking on */
+    if (t.kind === 'cycle') await refreshRecounts();
     const next = nextRecountTask();
     const why = auto ? ' — every pallet expected there is counted' : '';
     if (next) {

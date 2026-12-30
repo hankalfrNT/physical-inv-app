@@ -96,6 +96,11 @@
         edit.title = 'Rename it, change who it is for, put bins on or take them off';
         edit.onclick = () => openEditor(b);
         if (b.strategy !== 'list') edit.style.display = 'none';
+        const split = document.createElement('button');
+        split.className = 'sm'; split.textContent = 'Split'; split.style.marginLeft = '6px';
+        split.title = 'Share the bins still waiting between several counters, a block of aisles each';
+        split.onclick = () => openSplit(b);
+        if (b.strategy !== 'list' || b.done >= b.bins) split.style.display = 'none';
         const print = document.createElement('button');
         print.className = 'sm'; print.textContent = 'Print'; print.style.marginLeft = '6px';
         print.title = 'The bins still to count, on paper, in the order the gun walks them';
@@ -106,7 +111,7 @@
         office.title = 'The same walk sheet with each bin\'s last count beside it - for the office, not the counter: the count is blind';
         office.onclick = () => window.open(`/api/admin/sessions/${sessionId}/print/cycle-list/${b.id}?${new URLSearchParams({ t: api.token, office: '1' })}`, '_blank');
         if (b.done >= b.bins) office.style.display = 'none';
-        tdAct.append(res, edit, print, office, again);
+        tdAct.append(res, edit, split, print, office, again);
         if (b.undo) {
           const undo = document.createElement('button');
           undo.className = 'sm ghost'; undo.textContent = 'Undo edit'; undo.style.marginLeft = '6px';
@@ -164,6 +169,7 @@
   /* ------------------------------------------------------------ changing a list that is out */
   let editing = null;      // { b, bins: [{bin, status}], remove: Set, add: [] }
   async function openEditor(b) {
+    splitting = null; $('listSplit').hidden = true;
     clearMsg($('editMsg'));
     const r = await apiJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}/results`);
     let scope = {};
@@ -241,6 +247,78 @@
       await refresh();
     } catch (err) { msg($('editMsg'), 'err', 'Not saved', err.message); }
     finally { $('btnEditSave').disabled = false; }
+  };
+
+  /* ------------------------------------------------------------ several groups on one list
+     Six groups on one list sent to anyone all walk it in the same order and
+     leapfrog each other down one aisle. Split gives each a block of aisles. */
+  let splitting = null;      // the list being shared out
+  let splitTimer = null;
+  const splitWho = () => [...new Set($('fSplitWho').value.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
+  async function splitPreview() {
+    const b = splitting;
+    if (!b) return;
+    const who = splitWho();
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}/split`, { counters: who, preview: true });
+      if (b !== splitting) return;
+      const on = $('splitOn');
+      on.innerHTML = '';
+      for (const p of r.signedOn) {
+        const c = chip(p.name ? `${p.name} (${p.badge})` : p.badge, { cls: who.includes(p.badge) ? 'done' : '', title: who.includes(p.badge) ? 'Added' : 'Add to the counters',
+          action: who.includes(p.badge) ? '✓' : '+',
+          onAction: () => { if (!splitWho().includes(p.badge)) { $('fSplitWho').value = [...splitWho(), p.badge].join(' '); splitPreview(); } } });
+        on.appendChild(c);
+      }
+      $('splitOnLabel').hidden = !r.signedOn.length;
+      $('btnSplitGo').textContent = r.counted || r.kept.length ? "Share out what's left" : 'Split';
+      const box = $('splitPreview');
+      box.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'muted';
+      head.textContent = `${r.waiting} bin${r.waiting === 1 ? '' : 's'} waiting to share out`
+        + (r.counted ? ` · ${r.counted} counted already` : '') + (r.kept.length ? ` · ${r.kept.length} being counted, left with whoever has them` : '');
+      box.appendChild(head);
+      for (const sh of r.shares) {
+        const row = document.createElement('div');
+        row.className = 'split-row';
+        const who1 = document.createElement('b'); who1.textContent = sh.name ? `${sh.name} (${sh.badge})` : sh.badge;
+        row.append(who1, ` — ${sh.aisles || 'nothing'} · ${sh.bins} bin${sh.bins === 1 ? '' : 's'}`);
+        box.appendChild(row);
+      }
+      clearMsg($('splitMsg'));
+    } catch (err) {
+      if (b === splitting) { $('splitPreview').innerHTML = ''; msg($('splitMsg'), 'warn', err.message); }
+    }
+  }
+  async function openSplit(b) {
+    editing = null; $('listEdit').hidden = true;
+    splitting = b;
+    $('splitTitle').textContent = `Share “${b.name}” between counters`;
+    $('fSplitWho').value = '';
+    $('splitPreview').innerHTML = '';
+    clearMsg($('splitMsg'));
+    $('listSplit').hidden = false;
+    await splitPreview();
+    $('listSplit').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('fSplitWho').focus();
+  }
+  $('fSplitWho').addEventListener('input', () => { clearTimeout(splitTimer); splitTimer = setTimeout(splitPreview, 300); });
+  $('btnSplitCancel').onclick = () => { splitting = null; $('listSplit').hidden = true; };
+  $('btnSplitGo').onclick = async () => {
+    const b = splitting;
+    if (!b) return;
+    const who = splitWho();
+    if (who.length < 2) return msg($('splitMsg'), 'warn', 'Type at least two clock-in numbers', 'One per group, with a space between them — or tap the people signed on.');
+    $('btnSplitGo').disabled = true;
+    try {
+      const r = await postJson(`/api/admin/sessions/${sessionId}/cycle/batches/${b.id}/split`, { counters: who });
+      splitting = null; $('listSplit').hidden = true;
+      msg($('cycleMsg'), 'ok', `Shared “${r.batch.name}” between ${r.shares.length} counters.`,
+        r.shares.map((x) => `${x.name || x.badge}: ${x.aisles} (${x.bins})`).join(' · ') + '. Each gun has its share at its next refresh. Undo puts it back.');
+      await refresh();
+    } catch (err) { msg($('splitMsg'), 'err', 'Not shared out', err.message); }
+    finally { $('btnSplitGo').disabled = false; }
   };
 
   /* ------------------------------------------------------------ again, fill, accuracy */
@@ -551,7 +629,7 @@
     if (onAction) {
       const x = document.createElement('button');
       x.type = 'button'; x.textContent = action || '✕';
-      x.title = action === '↺' ? 'Put it back' : `Take ${text} off`;
+      x.title = action === '↺' ? 'Put it back' : action === '+' ? `Add ${text}` : action === '✓' ? 'Added' : `Take ${text} off`;
       x.setAttribute('aria-label', x.title);
       x.onclick = onAction;
       c.appendChild(x);

@@ -601,11 +601,13 @@
           watch: [
             { see: '"every bin on that list is already waiting to be counted on another list"', means: 'Those bins are on a list nobody has finished.', fix: 'Let that list be counted, or Remove it on the Lists tab and send yours.' },
             { see: '"no bins in that list"', means: 'The box was empty, or the file has no bin column.', fix: 'Type or paste the codes, or use a file with a Bin / Bin Location column.' },
+            { see: 'Two groups counting in the same aisle', means: 'The list is for anyone, so every gun walks it in the same order.', fix: 'Split the list between the groups\' clock-in numbers: a block of aisles each.' },
             { see: '"Added … to today\'s list"', means: 'A list had already gone out today; these bins joined it.', fix: 'Nothing to do — the day\'s counting and its results are one list.' },
           ],
           ask: [
             { q: 'Can I change a list after it has gone out?', a: 'Yes: Edit on the list. Rename it, change For, put bins on (type or scan, Enter) or take them off (✕), then Save changes. A bin already counted (✓) can come off too: its counts leave that list\'s results, accuracy and adjustments (the lines are voided, not deleted). Undo edit puts the last change back, counts and all.' },
             { q: 'Can I have it on paper?', a: 'Print on a list still being counted: a walk sheet with its bins in walk order and lines to write on.' },
+            { q: 'Several groups are counting the same list - how do I keep them apart?', a: 'One gun and one clock-in number per group. Split on the list, type their clock-in numbers (or tap the people signed on), check the preview and press Split: each gets a block of aisles next to each other, about the same number of bins, and each gun is offered only its own share. When a group finishes early, Split again (it reads Share out what\'s left) with everyone still working plus the one that finished. Undo edit puts it back.' },
           ],
         },
         {

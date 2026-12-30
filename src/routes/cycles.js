@@ -4,6 +4,7 @@ import { localDate } from '../util/localtime.js';
 import { parseBinCode } from '../util/bincode.js';
 import { parseCsv } from '../util/csv.js';
 import { differedBins } from './cycle-more.js';
+import { openSignons } from './idle.js';
 
 /*
  * Cycle counting.
@@ -406,6 +407,99 @@ export function editList(sessionId, batchId, { name, team, add, remove } = {}) {
   }
   if (added.length) bumpMasterVersion(id);
   return { batch: getBatch(id, bid), added: picked.length, removed: taking.length + counted.length, removedCounted: counted, voidedLines, approvedHit: [...approvedHit], kept: [], skipped, already, newBins: added.length };
+}
+
+/**
+ * Share a list out between several counters - one gun and one clock-in number
+ * per group - so six groups are not all walking the same aisle, leapfrogging
+ * bin by bin. The bins still waiting are cut into runs of whole aisles, next
+ * to each other, about the same number of bins each. A bin being counted, or
+ * counted, stays where it is. Done again later it is "share out what's left".
+ * Undo puts every bin back to who it was for.
+ */
+export function splitList(sessionId, batchId, { counters = [], preview = false } = {}) {
+  const id = Number(sessionId);
+  const bid = Number(batchId);
+  const b = db.prepare("SELECT * FROM cycle_batches WHERE session_id = ? AND id = ? AND strategy = 'list'").get(id, bid);
+  if (!b) throw Object.assign(new Error('list not found'), { status: 404 });
+  const s = getSession(id);
+  if (!s || s.status !== 'open') throw Object.assign(new Error('this cycle count is closed - reopen it first'), { status: 409 });
+
+  const nameOf = (badge) => (db.prepare('SELECT name FROM employees WHERE badge = ?').get(badge) || {}).name || '';
+  const signedOn = [...new Set(openSignons(id).map((r) => r.team).filter(Boolean))].map((badge) => ({ badge, name: nameOf(badge) }));
+
+  const list = (Array.isArray(counters) ? counters : String(counters || '').split(/[\s,;]+/)).map(norm).filter(Boolean);
+  const who = [...new Set(list)];
+  const rows = db.prepare('SELECT r.id, r.bin, r.status, r.team, l.aisle FROM recounts r LEFT JOIN locations l ON l.session_id = r.session_id AND l.code = r.bin WHERE r.batch_id = ? ORDER BY r.id').all(bid);
+  const waiting = rows.filter((r) => r.status === 'open');
+  const kept = rows.filter((r) => r.status === 'taken').map((r) => ({ bin: r.bin, team: r.team }));
+  const counted = rows.filter((r) => r.status === 'done').length;
+  const base = { signedOn, waiting: waiting.length, counted, kept };
+  if (!who.length && preview) return { ...base, preview: true, shares: [] };
+  if (who.length < 2) throw Object.assign(new Error('give at least two clock-in numbers to share the list between'), { status: 400 });
+  if (who.length > 12) throw Object.assign(new Error('a list can be shared between 12 counters at most'), { status: 400 });
+  const unknown = who.filter((x) => !db.prepare('SELECT 1 FROM employees WHERE badge = ?').get(x));
+  if (unknown.length) throw Object.assign(new Error(`not on the crew list: ${unknown.join(', ')} - check the clock-in number, or add them under Teams & crew`), { status: 400 });
+  if (!waiting.length) throw Object.assign(new Error('every bin on this list is counted or being counted - nothing left to share out'), { status: 409 });
+
+  /* aisles in order, each with its waiting bins in order */
+  const byNum = (a, c) => String(a).localeCompare(String(c), undefined, { numeric: true });
+  const groups = new Map();
+  for (const r of waiting) {
+    const a = r.aisle || parseBinCode(r.bin).aisle || String(r.bin).slice(0, 3);
+    if (!groups.has(a)) groups.set(a, []);
+    groups.get(a).push(r);
+  }
+  const aisles = [...groups.keys()].sort(byNum).map((a) => ({ aisle: a, bins: groups.get(a).sort((x, y) => byNum(x.bin, y.bin)) }));
+
+  /* cut into runs next to each other: whole aisles when there are enough of them, bins when not */
+  const units = aisles.length >= who.length
+    ? aisles
+    : aisles.flatMap((a) => a.bins.map((r) => ({ aisle: a.aisle, bins: [r] })));
+  const shares = [];
+  let i = 0;
+  let left = waiting.length;
+  for (let k = 0; k < who.length; k++) {
+    const target = left / (who.length - k);
+    const mine = [];
+    let n = 0;
+    const last = k === who.length - 1;
+    const mustLeave = who.length - k - 1;        // one unit at least for each counter still to come
+    while (i < units.length - mustLeave) {
+      const u = units[i];
+      // stop when the next aisle takes this share further from its fair part (the last takes the rest)
+      if (!last && n > 0 && Math.abs(n + u.bins.length - target) > Math.abs(n - target)) break;
+      mine.push(u); n += u.bins.length; i++;
+    }
+    left -= n;
+    const names = [...new Set(mine.map((u) => u.aisle))];
+    shares.push({
+      badge: who[k], name: nameOf(who[k]), bins: n,
+      aisles: names.length ? (names.length === 1 ? names[0] : `${names[0]}–${names[names.length - 1]}`) : '',
+      ids: mine.flatMap((u) => u.bins.map((r) => r.id)),
+    });
+  }
+  const out = { ...base, preview: !!preview, shares: shares.map(({ ids, ...x }) => x) };
+  if (preview) return out;
+
+  const before = {
+    at: now(), name: b.name, scope: b.scope,
+    open: db.prepare("SELECT bin, team, for_team, status FROM recounts WHERE batch_id = ? AND status != 'done' ORDER BY id").all(bid),
+    counted: [],
+  };
+  db.exec('BEGIN');
+  try {
+    db.prepare('UPDATE cycle_batches SET undo = ? WHERE id = ?').run(JSON.stringify(before), bid);
+    const set = db.prepare("UPDATE recounts SET team = ?, for_team = ? WHERE id = ? AND status = 'open'");
+    for (const sh of shares) for (const rid of sh.ids) set.run(sh.badge, sh.badge, rid);
+    settleList(id, bid);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  // the bin list itself is unchanged; each gun picks up its own share on its next refresh
+  return { ...out, batch: getBatch(id, bid) };
 }
 
 /**

@@ -137,6 +137,24 @@
         </div>
         <div class="feedback" id="editMsg"></div>
       </div>
+      <div class="list-edit" id="listSplit" hidden>
+        <h3 id="splitTitle">Share the list between counters</h3>
+        <div class="hint" style="margin-top:0">
+          For several groups at once: one gun and one clock-in number per group. Each gets a block of aisles
+          next to each other, about the same number of bins, so nobody walks the same aisle. A bin being counted,
+          or counted, stays where it is. When a group finishes early, come back and <b>Share out what's left</b>.
+        </div>
+        <div class="muted" id="splitOnLabel" style="margin-top:10px">Signed on now — tap to add:</div>
+        <div class="bin-chips" id="splitOn"></div>
+        <label for="fSplitWho" style="margin-top:10px">Clock-in numbers <span class="muted">one per group, 2 to 12</span></label>
+        <input id="fSplitWho" placeholder="e.g. E1001 E1002 E1003" autocomplete="off" spellcheck="false">
+        <div class="split-preview" id="splitPreview"></div>
+        <div class="inline" style="margin-top:10px">
+          <div class="auto"><button class="primary" id="btnSplitGo">Split</button></div>
+          <div class="auto"><button class="ghost" id="btnSplitCancel">Cancel</button></div>
+        </div>
+        <div class="feedback" id="splitMsg"></div>
+      </div>
     </div>
       </div>
 

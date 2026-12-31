@@ -2563,7 +2563,10 @@ the office sends out a **list of bins** and somebody counts them, blind.
    every bin is given to a team). The bins go in walk order, a block per team in turn, so each
    team keeps to its own aisles. **Send to the scanners** then makes a list for each team,
    named *Name · Team N*, for the person who signs in for that team. A team's list is never
-   joined by a later upload. **Or let the file say:** a **Team** column beside **Bin** (the
+   joined by a later upload. **On the scanner,** anyone on a team — the person who signs in
+   for it or anyone else on it — is offered that team's lists and nothing else; a teammate
+   can take a team bin nobody has started. Lists sent with *For* blank go only to people
+   who are on no team. **Or let the file say:** a **Team** column beside **Bin** (the
    sample has one, blank) gives each bin to that team; Share between teams is then ticked by
    itself and the counts are the file's. A team in the file that is not on the Teams tab, or a
    bin with no team, is named and nothing is sent until it is put right.

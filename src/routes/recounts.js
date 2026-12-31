@@ -1,5 +1,6 @@
 import { db, norm, getSession } from '../db.js';
 import { palletReport } from './reports.js';
+import { crewOf } from './cycle-teams.js';
 import { parseBinCode } from '../util/bincode.js';
 import { loadLayout } from '../util/layouts.js';
 
@@ -408,7 +409,15 @@ export function tasksForTeam(sessionId, team) {
     if (blockOf.has(a) && blockOf.get(a) === blockOf.get(where)) return 1;
     return 2 + Math.abs(num(a) - num(where));
   };
-  return db
+  /* On a cycle count, someone on a team (Cycle counts -> Teams) is offered only that
+     team's lists: their own bins, and a teammate's that nobody has started. Bins sent
+     for nobody go to people on no team. Second and third counts are as before. */
+  const crew = crewOf(id, t);
+  const teamCycle = crew ? db.prepare(
+    `SELECT id, bin, pallet_id, reason, status, team, batch_id, round FROM recounts
+      WHERE session_id = ? AND reason = 'CYCLE' AND status = 'open' AND team IS NOT NULL AND team != ?`).all(id, t)
+    .filter((r) => crew.has(norm(r.team))) : [];
+  return [...db
     .prepare(
       `SELECT id, bin, pallet_id, reason, status, team, batch_id, round
          FROM recounts
@@ -417,6 +426,7 @@ export function tasksForTeam(sessionId, team) {
         ORDER BY CASE WHEN team = ? THEN 0 ELSE 1 END, bin`
     )
     .all(id, t, t, t, t)
+    .filter((r) => !(crew && r.reason === 'CYCLE' && r.team == null)), ...teamCycle]
     .map((r) => ({ id: r.id, bin: r.bin, palletId: r.pallet_id, round: r.reason === 'CYCLE' ? 1 : (Number(r.round) === 3 ? 3 : 2),
                    reason: Number(r.round) === 3 ? `Third count — ${REASONS[r.reason] || r.reason}` : (REASONS[r.reason] || r.reason),
                    kind: r.reason === 'CYCLE' ? 'cycle' : 'recount', mine: r.team === t, status: r.status, batch: r.batch_id || 0 }))
@@ -431,7 +441,9 @@ export function takeRecount(sessionId, recountId, team) {
   const r = db.prepare('SELECT * FROM recounts WHERE id = ? AND session_id = ?').get(Number(recountId), Number(sessionId));
   if (!r) throw Object.assign(new Error('recount not found'), { status: 404 });
   if (r.status === 'done') throw Object.assign(new Error('this recount is already done'), { status: 409 });
-  if (r.team && r.team !== t) throw Object.assign(new Error(`team ${r.team} already has this recount`), { status: 409 });
+  /* a cycle bin made for a teammate and not started yet: anyone on that team may take it */
+  const teammates = r.reason === 'CYCLE' && r.status === 'open' && r.team && r.team !== t ? crewOf(sessionId, t) : null;
+  if (r.team && r.team !== t && !(teammates && teammates.has(norm(r.team)))) throw Object.assign(new Error(`team ${r.team} already has this recount`), { status: 409 });
   if (Number(r.round) === 3) {
     // a supervisor who hands it to a team has made the call; an open one goes to a team that did neither count
     if (!r.team && [r.first_team, r.second_team].includes(t)) throw Object.assign(new Error('a third team must do the third count - not one that did the first or the second'), { status: 409 });

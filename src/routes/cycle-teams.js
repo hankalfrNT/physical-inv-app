@@ -109,6 +109,16 @@ export function setLead(sessionId, teamId, badge) {
 }
 
 /** Clock-in number -> team number, for showing the team beside a list's For. */
+/** Everyone on the same cycle-count team as this clock-in number, it included - or null when it is on none. */
+export function crewOf(sessionId, badge) {
+  const b = norm(badge);
+  if (!b) return null;
+  const t = db.prepare(
+    'SELECT m.team_id FROM cycle_team_members m JOIN cycle_teams t ON t.id = m.team_id WHERE t.session_id = ? AND m.badge = ?').get(Number(sessionId), b);
+  if (!t) return null;
+  return new Set([b, ...db.prepare('SELECT badge FROM cycle_team_members WHERE team_id = ?').all(t.team_id).map((r) => norm(r.badge))]);
+}
+
 export function teamOfBadge(sessionId) {
   const out = {};
   for (const r of db.prepare(

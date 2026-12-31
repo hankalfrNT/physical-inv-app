@@ -69,6 +69,33 @@ await gun.click('#btnCycleOpen'); await gun.waitForSelector('#scrCycleOpen.activ
 const open = await gun.$$eval('#cycleOpenList .item .top', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim().slice(0, 7)));
 check('On the scanner: Bins still open lists only the team\'s bins', open.sort().join(',') === 'K01A001,K01A002,K01A003', open.join(','));
 check('…and says how many', /3/.test(clean(await gun.textContent('#cycleOpenSum'))), clean(await gun.textContent('#cycleOpenSum')));
+
+/* shift change: the next person on the gun never sees the last person's list */
+const T = async (sel) => clean(await gun.textContent(sel));
+const gunBins = () => gun.evaluate(() => 0).then(async () => T('#recountCount'));
+const signOn = async (badge) => {
+  await gun.waitForSelector('#scrSignon.active'); await gun.waitForTimeout(300);
+  if (!(await gun.isVisible('#btnModeCycle'))) { /* mode already picked */ } else { await gun.click('#btnModeCycle'); await gun.waitForTimeout(200); }
+  await gun.selectOption('#fSession', String(sess.id));
+  await gun.fill('#fEmployee', badge); await gun.press('#fEmployee', 'Enter');
+  await gun.click('#btnStart'); await gun.waitForSelector('#scrAssign.active', { timeout: 90000 }); await gun.waitForTimeout(500);
+};
+await gun.click('#btnCycleOpenBack'); await gun.waitForSelector('#scrAssign.active');
+check('My list says whose list it is', /List for Tom Two \(#TO02\)/.test(await T('#recountFor')), await T('#recountFor'));
+await gun.click('#btnSignoff');
+await signOn('TO03');
+check('Signed off, then 2nd shift (team 2) signs on: only team 2\'s bins, as their list', (await T('#recountCount')) === '2' && /Tess Three/.test(await T('#recountFor')), `${await T('#recountCount')} · ${await T('#recountFor')}`);
+// handed over without Sign off: the app is opened again and the next person signs on
+await gun.reload(); await signOn('TO01');
+check('Handed over without Sign off: the next person gets their own team\'s bins, not the last person\'s', (await T('#recountCount')) === '2' && /Tia One/.test(await T('#recountFor')), `${await T('#recountCount')} · ${await T('#recountFor')}`);
+// the list cannot be loaded at sign-on: an empty list and a message, never the last person's
+await gun.route('**/recounts?team=*', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server busy"}' }));
+await gun.reload(); await signOn('TO03');
+const nothing = !(await gun.isVisible('#btnRecounts')) && !(await gun.isVisible('#btnCycleOpen'));
+check('List could not load at sign-on: the gun shows none of the last person\'s bins, and says tap Refresh', nothing && /Could not load your list/.test(await T('#assignMsg')), `${await T('#recountCount')} · ${await T('#assignMsg')}`);
+await gun.unroute('**/recounts?team=*');
+await gun.click('#btnAssignRefresh'); await gun.waitForTimeout(800);
+check('…and Refresh loads their own list', (await T('#recountCount')) === '2', await T('#recountCount'));
 await browser.close();
 check('No script errors', !errors.length, errors.join(' | '));
 console.log(`\n${results.filter(Boolean).length}/${results.length} team offer checks passed`);

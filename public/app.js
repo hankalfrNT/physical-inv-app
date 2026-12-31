@@ -867,6 +867,8 @@
       await metaSet('session', session);
       await metaSet('lastSessionId', session.id);
       await applyTrialClear(session);
+      // somebody else on this gun: none of the last person's list comes with it
+      if (((await metaGet('team')) || '') !== team || (state.team && state.team !== team)) await forgetPerson();
       await metaSet('team', team);
       await metaSet('employees', state.employees);
 
@@ -898,7 +900,7 @@
           });
           await metaSet('assignment', state.assignment);
           if (state.assignment.crew) { state.crew = state.assignment.crew; await metaSet('crew', state.crew); updateChips(); }
-          await refreshRecounts();
+          await refreshRecounts(true);
         } catch (err) {
           // the scanner is still another team's: no sign-on at all
           if (err.code === 'signedOn') {
@@ -954,15 +956,32 @@
   }
 
   /* ------------------------------------------------------------ assignment */
-  async function refreshRecounts() {
+  async function refreshRecounts(strict) {
     if (!state.session || !online()) return;
     try {
       const r = await api(`/api/sessions/${state.session.id}/recounts?team=${encodeURIComponent(state.team)}`);
       state.recounts = r.tasks || [];
       state.recountsAt = new Date().toISOString();
+      state.listError = '';
       await metaSet('recounts', state.recounts);
       await metaSet('recountsAt', state.recountsAt);
-    } catch { /* keep the cached list */ }
+    } catch (err) {
+      /* at sign-on the gun holds nobody else's list: an empty one, and it says so */
+      if (strict) { state.recounts = []; state.listError = err.message || 'no answer'; await metaSet('recounts', []); }
+      /* otherwise keep the cached list */
+    }
+  }
+
+  /* The last person's cycle work leaves the gun with them: their list, their bin in
+     progress, their progress. Counted lines stay and still go up under their number. */
+  async function forgetPerson() {
+    if (state.session && state.team && online()) await flushRecountsDone().catch(() => {});
+    hideUndo();
+    state.recount = null; state.recounts = []; state.recountsAt = null; state.recountsSkipped = [];
+    state.cycleRun = null; state.binLabels = null; state.binClosed = null; state.listError = '';
+    state.assignment = null;
+    await metaSet('recounts', []); await metaSet('recountsAt', null);
+    await metaSet('assignment', null); await metaSet('team', '');
   }
 
   async function refreshAssignment(silent) {
@@ -1060,6 +1079,9 @@
       $('btnRecounts').hidden = !tasks.length;
       $('recountCount').textContent = tasks.length;
       $('recountCardTitle').textContent = 'Cycle count';
+      { const who = soloName() || state.team || ''; $('recountFor').hidden = !who; $('recountFor').textContent = who ? `List for ${who}${soloName() ? ` (#${state.team})` : ''}` : ''; }
+      if (state.listError) feedback($('assignMsg'), 'err', 'Could not load your list — tap Refresh', state.listError);
+      else if (!online() && !tasks.length) feedback($('assignMsg'), 'warn', 'No signal', 'Connect to Wi-Fi to load your list.');
       $('recountCardSub').textContent = tasks.length
         ? 'bins on your list — scan every pallet in each, or mark it empty.'
         : 'Nothing on your list right now. Tap Refresh once the office has sent out a list of bins.';
@@ -1091,6 +1113,7 @@
     $('btnCycleOpen').hidden = true;
     $('btnCount').hidden = false;
     clearFeedback($('assignMsg'));
+    $('recountFor').hidden = true;
     const tasks = (state.recounts || []).filter((t) => !(state.recountsDoneLocal || []).includes(t.id));
     const cycle = tasks.filter((t) => t.kind === 'cycle').length;
     // a list made only of cycle bins - an empty list on a full count is still an aisle, not a list
@@ -3797,6 +3820,7 @@
         .catch(() => { /* the twelve-hour cut-off covers a sign-off that never arrived */ });
     }
     // signing off ends the crew: the next team scans their own badges in
+    await forgetPerson();
     state.team = '';
     state.lastBin = ''; state.lastPallet = null; state.redoBin = ''; state.multi = null; state.binLabels = null; state.draft = {}; state.stepIndex = 0;
     state.session = null;

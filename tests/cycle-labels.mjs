@@ -91,6 +91,32 @@ await scan('M01A003'); await scan('ML-X5');
 check('Each new bin offers More than 1 label again', !(await gun.isHidden('#btnMoreLabels')));
 await scan('2');
 await gun.waitForTimeout(600);
+check('After a one-label close: More labels in that bin is offered, beside Undo', await gun.isVisible('#btnReopenBin') && (await T('#btnReopenBin')) === 'More labels in M01A003' && await gun.isVisible('#btnUndoLast'), await T('#btnReopenBin'));
+await gun.click('#btnReopenBin'); await gun.waitForTimeout(600);
+check('…tapped: back in that bin at label 2, the first label kept', /bin M01A003/.test(await T('#recountBanner')) && (await T('#prompt')) === 'Scan LABEL 2 in M01A003' && (await T('#btnRecountDone')) === 'All labels in this location (1)',
+  `${(await T('#recountBanner')).slice(0, 40)} / ${await T('#prompt')} / ${await T('#btnRecountDone')}`);
+const lang = async () => { await gun.click('#btnLang'); await gun.waitForTimeout(300); };
+await lang();
+check('In Spanish: the label prompt and the bin button read in Spanish', (await T('#prompt')) === 'Escanea la ETIQUETA 2 en M01A003' && (await T('#btnRecountDone')) === 'Todas las etiquetas de esta ubicación (1)', `${await T('#prompt')} / ${await T('#btnRecountDone')}`);
+await lang();
+await scan('ML-X6'); await scan('3');
+await gun.click('#btnRecountDone'); await gun.waitForTimeout(900);
+check('All labels in this location: on to the last bin', /bin M01A004/.test(await T('#recountBanner')), (await T('#recountBanner')).slice(0, 40));
+
+/* ---- the last bin, one label: Undo and More labels on the list-done screen */
+await scan('M01A004'); await scan('ML-X7'); await scan('1');
+await gun.waitForTimeout(900);
+check('Last bin closed on one label: the list-done screen offers Undo and More labels', await gun.isVisible('#scrAssign.active') && await gun.isVisible('#lastBinRow')
+  && (await T('#btnUndoAssign')) === 'Undo ML-X7 — 1' && (await T('#btnReopenAssign')) === 'More labels in M01A004', `${await T('#btnUndoAssign')} / ${await T('#btnReopenAssign')}`);
+await gun.click('#btnUndoAssign'); await gun.waitForTimeout(800);
+check('…Undo there takes the gun back into the bin for the label again', /bin M01A004/.test(await T('#recountBanner')) && (await T('#prompt')) === 'Scan a PALLET in M01A004', await T('#prompt'));
+await scan('ML-X7'); await scan('6');
+await gun.waitForTimeout(900);
+await gun.click('#btnReopenAssign'); await gun.waitForTimeout(800);
+check('…and More labels there opens it again at label 2', (await T('#prompt')) === 'Scan LABEL 2 in M01A004', await T('#prompt'));
+await gun.click('#btnRecountDone'); await gun.waitForTimeout(1000);
+check('…All labels in this location ends the list', await gun.isVisible('#scrAssign.active') && /Cycle count list done/.test(await T('#assignMsg')), await T('#assignMsg'));
+await gun.waitForTimeout(600);
 
 /* ---- Results */
 const res = await get(`${L}/batches/${batchId}/results`);
@@ -101,8 +127,10 @@ check('Results: the first bin has every label, numbered 1 of 3, 2 of 3, 3 of 3',
 check('…the voided label is not among them, the quantities are what was counted', a.map((r) => r.qty).join('|') === '10|5|7');
 check('…and the label the report does not know says so', a[2].note === 'Not on the inventory report', a[2].note);
 check('Results: the one-label bin is 1 of 1', rowsIn('M01A002').map((r) => r.label).join('|') === '1 of 1');
+check('Results: the bin opened again has both labels, 1 of 2 and 2 of 2', rowsIn('M01A003').map((r) => `${r.pallet}:${r.label}`).join('|') === 'ML-X5:1 of 2|ML-X6:2 of 2', JSON.stringify(rowsIn('M01A003').map((r) => [r.pallet, r.label])));
+check('Results: the label undone on the list-done screen is gone, its recount stands', rowsIn('M01A004').map((r) => `${r.pallet}:${r.qty}`).join('|') === 'ML-X7:6', JSON.stringify(rowsIn('M01A004').map((r) => [r.pallet, r.qty])));
 const bins = Object.fromEntries(res.bins.map((b) => [b.bin, b]));
-check('Results: each bin says how many labels', bins.M01A001.labels === 3 && bins.M01A002.labels === 1 && bins.M01A004.labels === 0 && bins.M01A001.status === 'done' && bins.M01A002.status === 'done',
+check('Results: each bin says how many labels', bins.M01A001.labels === 3 && bins.M01A002.labels === 1 && bins.M01A003.labels === 2 && bins.M01A004.labels === 1 && Object.values(bins).every((b) => b.status === 'done'),
   JSON.stringify(res.bins.map((b) => [b.bin, b.labels, b.status])));
 const csv = await fetch(`${BASE}${L}/batches/${batchId}/results.csv`, { headers: A }).then((r) => r.text());
 check('Results CSV: a Label column after Pallet', /^Bin,Pallet,Label,Counted qty/.test(csv) && /ML-P2,2 of 3/.test(csv), csv.split('\n').slice(0, 2).join(' / '));

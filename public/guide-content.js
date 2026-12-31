@@ -625,6 +625,7 @@
           ],
           ask: [
             { q: 'Do cycle counters need a team number?', a: 'No, a clock-in number is enough.' },
+            { q: 'I forgot to tap More than 1 label and the gun moved on - now what?', a: 'Tap More labels in BIN, beside Undo, within half a minute. It opens that bin again at label 2 and keeps the label already counted. After the last bin it is on the list-done screen.' },
             { q: 'A bin has more than one pallet - what do I do?', a: 'Scan the first label. On its quantity screen tap More than 1 label in this bin, before typing the quantity. Then each next label with its own quantity, and All labels in this location when they are all in. Results show every label in the bin: 1 of 3, 2 of 3, 3 of 3.' },
             { q: 'There is no Wi-Fi in that part of the warehouse — can I still count the list?', a: 'Yes. The gun keeps the list it loaded at sign-on, says No signal, and carries on; everything goes up when the signal is back.' },
             { q: 'I scanned the wrong pallet or quantity — how do I take it back?', a: 'Undo, under the message, right after it is saved (for half a minute, until the next scan). Later: History on the gun.' },

@@ -45,6 +45,13 @@ check('…and a second scanner on the team cannot take it from them', clash.stat
 const k2 = (await get(`/api/sessions/${sess.id}/recounts?team=TO03`, D)).tasks.find((t) => t.bin === 'K02A001');
 check('Another team cannot take a team\'s bin', (await post(`/api/sessions/${sess.id}/recounts/${k2.id}/take`, { team: 'TO01' }, D)).status === 409);
 
+// a teammate who took a team bin and leaves it untouched: it goes back to the team
+const k2b = (await get(`/api/sessions/${sess.id}/recounts?team=TO02`, D)).tasks.find((t) => t.bin === 'K01A002');
+await post(`/api/sessions/${sess.id}/recounts/${k2b.id}/take`, { team: 'TO02' }, D);
+check('…a team bin a teammate has taken is not offered to the rest of the team', !(await bins('TO01')).includes('K01A002'), await bins('TO01'));
+const left = await j(await post(`/api/sessions/${sess.id}/recounts/${k2b.id}/leave`, { team: 'TO02' }, D));
+check('Leave on a teammate\'s untouched team bin: it goes back to the team, open for anyone on it', left.released && left.status === 'open' && (await bins('TO01')).includes('K01A002') && (await bins('TO02')).includes('K01A002'), JSON.stringify({ released: left.released, status: left.status, team: left.team }));
+
 /* the scanner */
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
 const gun = await (await browser.newContext({ viewport: { width: 480, height: 800 } })).newPage();

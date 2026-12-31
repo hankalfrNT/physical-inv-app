@@ -464,9 +464,30 @@ export function leaveRecount(sessionId, recountId, team) {
   if (r.reason !== 'CYCLE' || r.status !== 'taken' || r.team !== t) return { ...r, released: false };
   const forOne = r.for_team || '';     // sent out for this one person: it stays theirs
   const counted = db.prepare('SELECT COUNT(*) n FROM counts WHERE session_id = ? AND recount_id = ? AND voided = 0').get(r.session_id, r.id).n;
+  /* a teammate took a bin made for the team's sign-in person, and left it untouched:
+     it goes back to the team, for anyone on it to take */
+  if (forOne && norm(forOne) !== t && !counted) {
+    db.prepare("UPDATE recounts SET team = ?, status = 'open', taken_at = NULL WHERE id = ?").run(forOne, r.id);
+    return { ...db.prepare('SELECT * FROM recounts WHERE id = ?').get(r.id), released: true };
+  }
   if (forOne || counted) return { ...r, released: false };
   db.prepare("UPDATE recounts SET team = NULL, status = 'open', taken_at = NULL WHERE id = ?").run(r.id);
   return { ...db.prepare('SELECT * FROM recounts WHERE id = ?').get(r.id), released: true };
+}
+
+/**
+ * A cycle bin the gun closed on its first label, opened again by the counter who
+ * closed it: there is another label in it. What was counted there stays.
+ */
+export function reopenRecount(sessionId, recountId, team) {
+  const t = norm(team);
+  const r = db.prepare('SELECT * FROM recounts WHERE id = ? AND session_id = ?').get(Number(recountId), Number(sessionId));
+  if (!r) throw Object.assign(new Error('recount not found'), { status: 404 });
+  if (r.reason !== 'CYCLE') throw Object.assign(new Error('only a cycle count bin can be opened again'), { status: 409 });
+  if (r.status !== 'done') return r;                       // open or taken still: nothing to do
+  if (norm(r.done_by_team || r.team) !== t) throw Object.assign(new Error(`team ${r.done_by_team || r.team} closed this bin`), { status: 409 });
+  db.prepare("UPDATE recounts SET status = 'taken', team = ?, done_at = NULL, done_by_team = NULL WHERE id = ?").run(t, r.id);
+  return db.prepare('SELECT * FROM recounts WHERE id = ?').get(r.id);
 }
 
 export function finishRecount(sessionId, recountId, team) {

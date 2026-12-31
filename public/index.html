@@ -144,6 +144,11 @@
     <button class="ghost" id="btnCycleOpen" hidden>Bins still open</button>
     <button class="ghost" id="btnSignoff">Sign off this scanner</button>
     <div class="feedback" id="assignMsg"></div>
+    <!-- the last bin closed on one label: Undo and More labels, here too -->
+    <div class="row" id="lastBinRow" hidden>
+      <button class="ghost" id="btnUndoAssign">Undo</button>
+      <button class="ghost" id="btnReopenAssign">More labels in this bin</button>
+    </div>
   </section>
 
   <!-- ---------------- counting ---------------- -->
@@ -212,6 +217,8 @@
 
     <div class="feedback" id="scanMsg"></div>
     <button id="btnUndoLast" class="ghost undo-last" hidden>Undo</button>
+    <!-- a bin closed on its first label, and there was another: back into it, the label kept -->
+    <button id="btnReopenBin" class="ghost undo-last" hidden>More labels in this bin</button>
 
     <div class="row">
       <button id="btnToAssign" class="ghost">My aisle</button>

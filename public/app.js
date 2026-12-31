@@ -198,7 +198,8 @@
   const SCREENS = ['scrDevice', 'scrSignon', 'scrAssign', 'scrScan', 'scrOverride', 'scrHistory', 'scrCycleOpen', 'scrSos', 'scrEmptyRun', 'scrMove', 'scrFind', 'scrIssue'];
   function showScreen(name) {
     for (const s of SCREENS) $(s).classList.toggle('active', s === name);
-    if (name !== 'scrScan' && typeof hideUndo === 'function') hideUndo();
+    if (name !== 'scrScan' && typeof hideUndo === 'function' && !state.keepUndo) hideUndo();
+    if (name !== 'scrAssign' && $('lastBinRow')) $('lastBinRow').hidden = true;
     if ($('moreBox') && !$('moreBox').hidden) { $('moreBox').hidden = true; $('btnMore').setAttribute('aria-expanded', 'false'); $('btnMore').textContent = tr('More ▾'); }
     // which job the gun is on, readable from outside (the Testing Suite's tips follow it)
     document.documentElement.dataset.job = name === 'scrSignon' ? '' : (state.mode || 'full');
@@ -1295,7 +1296,7 @@
       try {
         await api(`/api/sessions/${state.session.id}/recounts/${x.id}/${x.op}`, { method: 'POST', body: JSON.stringify({ team: state.team }) });
       } catch (err) {
-        if (!/already has|different team|already done|not found/.test(err.message)) break;     // the signal went again: keep the rest
+        if (!/already has|different team|already done|not found|closed this bin|only a cycle/.test(err.message)) break;     // the signal went again: keep the rest
         if (x.op === 'take' && !/not found/.test(err.message)) lost.push((state.recounts || []).find((t) => t.id === x.id)?.bin || `#${x.id}`);
       }
       state.recountQueue = state.recountQueue.filter((y) => y !== x);
@@ -2615,8 +2616,10 @@
       state.recountLines = (state.recountLines || 0) + 1;
       state.draft = {}; state.stepIndex = 0;
       const bin = state.recount.bin;
-      state.binClosed = state.recount;      // Undo takes the gun back into it
-      await finishRecount(false);
+      const closing = state.recount;
+      state.keepUndo = true;                // the last bin: Undo goes to the list-done screen with it
+      try { await finishRecount(false); } finally { state.keepUndo = false; }
+      offerClosedBin(line, closing);        // Undo, or More labels in it
       const box = scanning() ? $('scanMsg') : $('assignMsg');
       if (state.recount) feedback(box, 'ok', `Bin ${bin} done — 1 label: ${line.palletId} × ${line.qty}`, `Now bin ${state.recount.bin} — ${describeBin(state.recount.bin)}`);
       if (updateReady) setTimeout(() => applyUpdate(), 1500);
@@ -3378,13 +3381,63 @@
     clearTimeout(undoTimer);
     state.undoLine = null;
     if ($('btnUndoLast')) $('btnUndoLast').hidden = true;
+    if ($('btnReopenBin')) $('btnReopenBin').hidden = true;
+    if ($('lastBinRow')) $('lastBinRow').hidden = true;
+  }
+  /* A cycle bin closed on its first label: Undo, and More labels in it, for half a
+     minute - on the next bin's screen, or on the list-done screen after the last bin. */
+  function offerClosedBin(line, t) {
+    state.undoLine = line;
+    state.binClosed = t;
+    const more = `More labels in ${t.bin}`;
+    if (scanning()) {
+      $('btnUndoLast').hidden = false;
+      $('btnUndoLast').textContent = `Undo ${line.palletId} — ${line.qty}`;
+      $('btnReopenBin').hidden = false;
+      $('btnReopenBin').textContent = more;
+    } else {
+      $('lastBinRow').hidden = false;
+      $('btnUndoAssign').textContent = `Undo ${line.palletId} — ${line.qty}`;
+      $('btnReopenAssign').textContent = more;
+    }
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 30000);
+  }
+  /* There was another label in the bin just closed: back into it, the label counted kept */
+  async function reopenClosedBin() {
+    const t = state.binClosed;
+    hideUndo();
+    if (!t) return;
+    state.binClosed = null;
+    const local = (state.recountsDoneLocal || []).includes(t.id);
+    if (local) {
+      // its Done has not gone up yet: taking it back on the gun is enough
+      state.recountsDoneLocal = state.recountsDoneLocal.filter((x) => x !== t.id);
+      await metaSet('recountsDoneLocal', state.recountsDoneLocal);
+    } else if (online()) {
+      try { await api(`/api/sessions/${state.session.id}/recounts/${t.id}/reopen`, { method: 'POST', body: JSON.stringify({ team: state.team }) }); }
+      catch (err) { feedback(scanning() ? $('scanMsg') : $('assignMsg'), 'err', `Could not open ${t.bin} again`, err.message); return; }
+    } else await queueRecountOp('reopen', t.id);
+    if (!(state.recounts || []).some((x) => x.id === t.id)) { state.recounts = [t, ...(state.recounts || [])]; await metaSet('recounts', state.recounts); }
+    if (state.cycleRun) state.cycleRun = { done: Math.max(0, (state.cycleRun.done || 1) - 1) };
+    const here = (await wrap(tx('lines', 'readonly').getAll()))
+      .filter((l) => l.recountId === t.id && !l.voidedLocal && !l.emptyBin).map((l) => l.palletId);
+    state.recount = t;
+    state.recountLines = here.length;
+    state.binLabels = { id: t.id, labels: here };
+    state.draft = { location: t.bin };
+    state.stepIndex = Math.max(0, state.steps.indexOf('pallet'));
+    showScreen('scrScan');
+    renderStep();
+    feedback($('scanMsg'), 'ok', `Back in ${t.bin}`, `${here.length} label${here.length === 1 ? '' : 's'} counted here. Scan the next label, then All labels in this location.`);
+    focusScan();
   }
   async function undoLast() {
     const l = state.undoLine;
+    /* the only label in a cycle bin, whose quantity closed the bin: back into it */
+    const closed = l && state.binClosed && l.recountId === state.binClosed.id && (!state.recount || state.recount.id !== l.recountId) ? state.binClosed : null;
     hideUndo();
     if (!l) return;
-    /* the only label in a cycle bin, whose quantity closed the bin: back into it */
-    const closed = state.binClosed && l.recountId === state.binClosed.id && (!state.recount || state.recount.id !== l.recountId) ? state.binClosed : null;
     await voidLine(l, { reopen: !!closed });
     updateChips();
     if (closed) {
@@ -3869,6 +3922,9 @@
   $('moreBox').addEventListener('click', (e) => { if (e.target.closest('button')) setMore(false); });
   $('fScan').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('moreBox').hidden) setMore(false); });
   $('btnUndoLast').onclick = () => { undoLast().catch((err) => feedback($('scanMsg'), 'err', 'Could not undo', err.message)); };
+  $('btnUndoAssign').onclick = () => { undoLast().catch((err) => feedback($('assignMsg'), 'err', 'Could not undo', err.message)); };
+  $('btnReopenBin').onclick = () => { reopenClosedBin().catch((err) => feedback($('scanMsg'), 'err', 'Could not open the bin again', err.message)); };
+  $('btnReopenAssign').onclick = () => { reopenClosedBin().catch((err) => feedback($('assignMsg'), 'err', 'Could not open the bin again', err.message)); };
   $('btnHistoryBack').onclick = () => {
     if (state.historyReturn === 'scrAssign') { renderAssignment(); showScreen('scrAssign'); }
     else { showScreen('scrScan'); renderStep(); }

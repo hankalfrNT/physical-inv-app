@@ -40,8 +40,11 @@ check('It carries the headline numbers', d.pct > 0 && d.bins.total === 13673 && 
 check('It carries one row per team, with the aisle they are in', d.teams.length === 1 && d.teams[0].team === '1' && d.teams[0].aisle === 'F01' && d.teams[0].crew === 2,
   JSON.stringify(d.teams[0]));
 check('It counts the second counts that are open', d.recounts.open > 0, JSON.stringify(d.recounts));
-check('Every aisle carries its levels with how far each is', d.aisles.find((a) => a.aisle === 'F01').levels.length >= 3 && d.aisles.find((a) => a.aisle === 'F01').levels[0].level === 'A' && d.aisles.find((a) => a.aisle === 'F01').levels[0].pct > 0 && d.shiftNow && d.shiftNow.shift, JSON.stringify(d.aisles.find((a) => a.aisle === 'F01').levels));
-/* the wall shows the teams counting now on the shift that is on: a team that signed off, and the other shift's team, are not on it */
+check('Every aisle carries its levels with how far each is', d.aisles.find((a) => a.aisle === 'F01').levels.length >= 3 && d.aisles.find((a) => a.aisle === 'F01').levels[0].level === 'A' && d.aisles.find((a) => a.aisle === 'F01').levels[0].pct > 0, JSON.stringify(d.aisles.find((a) => a.aisle === 'F01').levels));
+// the shift on now: one of them in shift hours, none between them (the default shifts leave 22:00-06:00 out)
+check('It says which shift is on now - or none, outside shift hours', d.shiftNow && 'shift' in d.shiftNow, JSON.stringify(d.shiftNow));
+/* the wall shows the teams counting now on the shift that is on: a team that signed off, and the other shift's team, are not on it.
+   Outside shift hours no shift is on, so there is no "other shift" to leave out: the check waits for shift hours. */
 {
   const other = d.shiftNow.shift === '1' ? '2' : '1';
   await fetch(`${BASE}/api/admin/people/teams`, { method: 'POST', headers: A, body: JSON.stringify({ name: '9', shift: other }) });
@@ -53,7 +56,8 @@ check('Every aisle carries its levels with how far each is', d.aisles.find((a) =
   await fetch(`${BASE}/api/sessions/${sess.id}/signon`, { method: 'POST', headers: D5, body: JSON.stringify({ team: '5', employees: ['E1005'], deviceId: 'BOARD-05' }) });
   await fetch(`${BASE}/api/sessions/${sess.id}/signoff`, { method: 'POST', headers: D5, body: JSON.stringify({ team: '5', deviceId: 'BOARD-05' }) });
   const dd = await j(await fetch(`${BASE}/api/board`));
-  check('Teams on the wall: the one counting on this shift; not team 9 on the other shift, not team 5 that signed off', dd.teams.map((t) => t.team).join() === '1' && dd.teamsHidden === 2, JSON.stringify({ shown: dd.teams.map((t) => t.team), hidden: dd.teamsHidden, shift: dd.shiftNow }));
+  if (!d.shiftNow.shift) console.log('NOTE  outside shift hours - the on-this-shift check is not run now');
+  else check('Teams on the wall: the one counting on this shift; not team 9 on the other shift, not team 5 that signed off', dd.teams.map((t) => t.team).join() === '1' && dd.teamsHidden === 2, JSON.stringify({ shown: dd.teams.map((t) => t.team), hidden: dd.teamsHidden, shift: dd.shiftNow }));
 }
 check('It carries every aisle with its progress', d.aisles.length === 28 && d.aisles.some((a) => a.aisle === 'F01' && a.counted > 0),
   `${d.aisles.length} aisles`);

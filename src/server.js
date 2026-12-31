@@ -42,7 +42,7 @@ import { needsYou } from './routes/needs.js';
 import { withEntries, markEntered, markFromFile, worksheetRows, WORKSHEET_COLUMNS, withErpMarks } from './routes/erp-entries.js';
 import { aisleOverview, listAssignments, setBlock, setWalk, WALKS, autoBlock, queueAssignments, setAssignmentStatus, deleteAssignment, reorderAssignments, teamStatus, applyLayoutBlocks, partnerOf, planRows, planTeams, PLAN_COLUMNS, planNext, markLevelDone } from './routes/assignments.js';
 import { sourcesOf, progress, palletReport, uncountedBins, rawCounts, exceptions, mapData, findLot, labelsToReplace, fixLabel, movedPallets, movedRows, MOVED_COLUMNS, flaggedLines, valueReconciliation, VALUE_COLUMNS } from './routes/reports.js';
-import { listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle, tasksForTeam, takeRecount, finishRecount, leaveRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins, assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
+import { listRecounts, createRecount, generateFromVariances, autoAfterCounts, autoAfterAisle, tasksForTeam, takeRecount, finishRecount, leaveRecount, reopenRecount, updateRecount, deleteRecount, raiseThirdCount, thirdCountsForBins, assignOpenToRecountTeam, reassignRecounts, bulkRecounts, handOutRecounts, recountResults } from './routes/recounts.js';
 import { cycleTick, notifyFinished } from './routes/cycle-more.js';
 import { mergeSameDayLists, levelsOnOpenTasks } from './routes/cycles.js';
 import { listEmployees, upsertEmployee, updateEmployee, setGear, gearReport, deleteEmployee, importEmployees, importHelpers, listTeams, createTeam, deleteTeam, setTeamShift, assignMember, getConfig, setConfig, getEmployee, crewCheck, crewShortfall, importTeamSheet, shiftWord, checkCrewWorkbook, applyCrewWorkbook } from './routes/people.js';
@@ -621,6 +621,11 @@ async function handleHandheld(req, res, url, m) {
     openSession(m[1]);
     const body = await readJson(req);
     return sendJson(req, res, 200, leaveRecount(m[1], m[2], body.team));
+  }
+  if ((m = p.match(/^\/api\/sessions\/(\d+)\/recounts\/(\d+)\/reopen$/)) && method === 'POST') {
+    openSession(m[1]);
+    const body = await readJson(req);
+    return sendJson(req, res, 200, reopenRecount(m[1], m[2], body.team));
   }
   if ((m = p.match(/^\/api\/sessions\/(\d+)\/recounts\/(\d+)\/done$/)) && method === 'POST') {
     openSession(m[1]);
